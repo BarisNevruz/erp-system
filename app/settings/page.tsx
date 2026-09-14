@@ -62,14 +62,14 @@ type Holiday = {
 };
 
 type WhatsAppGroup = {
-  id: number;
+  id: number | string;
   groupName: string;
   link: string;
   active: boolean;
 };
 
 type WhatsAppContact = {
-  id: number;
+  id: number | string;
   name: string;
   phone: string;
   active: boolean;
@@ -122,16 +122,12 @@ export default function SettingsPage() {
     setPeople(JSON.parse(localStorage.getItem("erp_people") || "[]"));
     setMailGroups(JSON.parse(localStorage.getItem("erp_mail_groups") || "[]"));
     setHolidays(JSON.parse(localStorage.getItem("erp_holidays") || "[]"));
-    setWhatsappGroups(
-      JSON.parse(localStorage.getItem("erp_whatsapp_groups") || "[]")
-    );
-    setWhatsappContacts(
-      JSON.parse(localStorage.getItem("erp_whatsapp_contacts") || "[]")
-    );
 
     loadUsers();
     loadCustomers();
     loadProductTypes();
+    loadWhatsAppGroups();
+    loadWhatsAppContacts();
   }, []);
 
   async function loadCustomers() {
@@ -348,16 +344,6 @@ export default function SettingsPage() {
     localStorage.setItem("erp_holidays", JSON.stringify(list));
   }
 
-  function saveWhatsAppGroups(list: WhatsAppGroup[]) {
-    setWhatsappGroups(list);
-    localStorage.setItem("erp_whatsapp_groups", JSON.stringify(list));
-  }
-
-  function saveWhatsAppContacts(list: WhatsAppContact[]) {
-    setWhatsappContacts(list);
-    localStorage.setItem("erp_whatsapp_contacts", JSON.stringify(list));
-  }
-
   function addPerson() {
     if (!name || !department) {
       alert("Kişi adı ve birim zorunludur.");
@@ -422,46 +408,138 @@ export default function SettingsPage() {
     setHolidayDesc("");
   }
 
-  function addWhatsAppGroup() {
-    if (!waGroupName || !waLink) {
+  async function loadWhatsAppGroups() {
+    try {
+      const { data, error } = await supabase
+        .from("whatsapp_groups")
+        .select("id, group_name, link, active")
+        .order("group_name", { ascending: true });
+
+      if (error) throw error;
+
+      setWhatsappGroups(
+        (data ?? []).map((item: any) => ({
+          id: item.id,
+          groupName: item.group_name,
+          link: item.link,
+          active: item.active,
+        }))
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Bilinmeyen bağlantı hatası";
+      alert("WhatsApp grup listesi alınamadı: " + message);
+    }
+  }
+
+  async function loadWhatsAppContacts() {
+    try {
+      const { data, error } = await supabase
+        .from("whatsapp_contacts")
+        .select("id, name, phone, active")
+        .order("name", { ascending: true });
+
+      if (error) throw error;
+
+      setWhatsappContacts(data ?? []);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Bilinmeyen bağlantı hatası";
+      alert("WhatsApp kişi listesi alınamadı: " + message);
+    }
+  }
+
+  async function addWhatsAppGroup() {
+    if (!waGroupName.trim() || !waLink.trim()) {
       alert("WhatsApp grup adı ve link zorunludur.");
       return;
     }
 
-    saveWhatsAppGroups([
-      ...whatsappGroups,
-      {
-        id: Date.now(),
-        groupName: waGroupName,
-        link: waLink,
+    try {
+      const { error } = await supabase.from("whatsapp_groups").insert({
+        group_name: waGroupName.trim(),
+        link: waLink.trim(),
         active: true,
-      },
-    ]);
+      });
 
-    setWaGroupName("Yönetim");
-    setWaLink("");
+      if (error) throw error;
+
+      setWaGroupName("Yönetim");
+      setWaLink("");
+      await loadWhatsAppGroups();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Bilinmeyen bağlantı hatası";
+      alert("WhatsApp grubu eklenemedi: " + message);
+    }
   }
 
-  function addWhatsAppContact() {
-    if (!waContactName || !waContactPhone) {
+  async function deleteWhatsAppGroup(id: number | string) {
+    if (!confirm("Bu WhatsApp grubunu silmek istiyor musunuz?")) return;
+
+    try {
+      const { error } = await supabase
+        .from("whatsapp_groups")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+      await loadWhatsAppGroups();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Bilinmeyen bağlantı hatası";
+      alert("WhatsApp grubu silinemedi: " + message);
+    }
+  }
+
+  async function addWhatsAppContact() {
+    if (!waContactName.trim() || !waContactPhone.trim()) {
       alert("İsim ve telefon numarası zorunludur.");
       return;
     }
 
     const cleanPhone = waContactPhone.replace(/\D/g, "");
 
-    saveWhatsAppContacts([
-      ...whatsappContacts,
-      {
-        id: Date.now(),
-        name: waContactName,
+    if (!cleanPhone) {
+      alert("Geçerli bir telefon numarası giriniz.");
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from("whatsapp_contacts").insert({
+        name: waContactName.trim(),
         phone: cleanPhone,
         active: true,
-      },
-    ]);
+      });
 
-    setWaContactName("");
-    setWaContactPhone("");
+      if (error) throw error;
+
+      setWaContactName("");
+      setWaContactPhone("");
+      await loadWhatsAppContacts();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Bilinmeyen bağlantı hatası";
+      alert("WhatsApp kişisi eklenemedi: " + message);
+    }
+  }
+
+  async function deleteWhatsAppContact(id: number | string) {
+    if (!confirm("Bu WhatsApp kişisini silmek istiyor musunuz?")) return;
+
+    try {
+      const { error } = await supabase
+        .from("whatsapp_contacts")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+      await loadWhatsAppContacts();
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Bilinmeyen bağlantı hatası";
+      alert("WhatsApp kişisi silinemedi: " + message);
+    }
   }
 
   function updatePerson() {
@@ -689,7 +767,7 @@ export default function SettingsPage() {
                   <td className="td">{w.groupName}</td>
                   <td className="td">{w.link ? "Var" : "Yok"}</td>
                   <td className="td text-center">
-                    <button onClick={() => saveWhatsAppGroups(whatsappGroups.filter((x) => x.id !== w.id))} className="btn-red">Sil</button>
+                    <button onClick={() => deleteWhatsAppGroup(w.id)} className="btn-red">Sil</button>
                   </td>
                 </tr>
               ))}
@@ -710,7 +788,7 @@ export default function SettingsPage() {
                   <td className="td">{c.phone}</td>
                   <td className="td text-center">{c.active ? "Aktif" : "Pasif"}</td>
                   <td className="td text-center">
-                    <button onClick={() => saveWhatsAppContacts(whatsappContacts.filter((x) => x.id !== c.id))} className="btn-red">Sil</button>
+                    <button onClick={() => deleteWhatsAppContact(c.id)} className="btn-red">Sil</button>
                   </td>
                 </tr>
               ))}

@@ -14,15 +14,15 @@ type ActivityRecord = {
 };
 
 type WhatsAppContact = {
-  id: number;
+  id: number | string;
   name: string;
   phone: string;
   active: boolean;
 };
 
 type WhatsAppGroup = {
-  id: number;
-  groupName: string;
+  id: number | string;
+  group_name: string;
   link: string;
   active: boolean;
 };
@@ -35,6 +35,8 @@ export default function ActivityRecordsPage() {
 
   const [contacts, setContacts] = useState<WhatsAppContact[]>([]);
   const [groups, setGroups] = useState<WhatsAppGroup[]>([]);
+  const [whatsappLoading, setWhatsappLoading] = useState(true);
+  const [whatsappError, setWhatsappError] = useState("");
 
   const [selectedContactId, setSelectedContactId] = useState("");
   const [selectedGroupId, setSelectedGroupId] = useState("");
@@ -46,15 +48,55 @@ export default function ActivityRecordsPage() {
 
   useEffect(() => {
     veriGetir();
-
-    setContacts(
-      JSON.parse(localStorage.getItem("erp_whatsapp_contacts") || "[]")
-    );
-
-    setGroups(
-      JSON.parse(localStorage.getItem("erp_whatsapp_groups") || "[]")
-    );
+    whatsappListeleriniGetir();
   }, []);
+
+  async function whatsappListeleriniGetir() {
+    setWhatsappLoading(true);
+    setWhatsappError("");
+
+    try {
+      const [contactResult, groupResult] = await Promise.all([
+        supabase
+          .from("whatsapp_contacts")
+          .select("id, name, phone, active")
+          .eq("active", true)
+          .order("name", { ascending: true }),
+        supabase
+          .from("whatsapp_groups")
+          .select("id, group_name, link, active")
+          .eq("active", true)
+          .order("group_name", { ascending: true }),
+      ]);
+
+      if (contactResult.error) {
+        throw new Error(
+          "WhatsApp kişi listesi alınamadı: " + contactResult.error.message
+        );
+      }
+
+      if (groupResult.error) {
+        throw new Error(
+          "WhatsApp grup listesi alınamadı: " + groupResult.error.message
+        );
+      }
+
+      setContacts(contactResult.data ?? []);
+      setGroups(groupResult.data ?? []);
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "WhatsApp listeleri alınırken bilinmeyen bir hata oluştu.";
+
+      console.error(message, error);
+      setContacts([]);
+      setGroups([]);
+      setWhatsappError(message);
+    } finally {
+      setWhatsappLoading(false);
+    }
+  }
 
   async function veriGetir() {
     const { data, error } = await supabase
@@ -154,9 +196,16 @@ export default function ActivityRecordsPage() {
       return;
     }
 
+    const normalizedPhone = contact.phone.replace(/\D/g, "");
+
+    if (!normalizedPhone) {
+      alert("Seçilen kişinin telefon numarası geçersiz.");
+      return;
+    }
+
     await navigator.clipboard.writeText(message);
 
-    const url = `https://wa.me/${contact.phone}?text=${encodeURIComponent(
+    const url = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(
       message
     )}`;
 
@@ -278,11 +327,20 @@ export default function ActivityRecordsPage() {
               <select
                 value={selectedContactId}
                 onChange={(e) => setSelectedContactId(e.target.value)}
+                disabled={whatsappLoading || Boolean(whatsappError)}
                 className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 mt-2"
               >
-                <option value="">Kişi seçiniz</option>
+                <option value="">
+                  {whatsappLoading
+                    ? "Kişiler yükleniyor..."
+                    : whatsappError
+                      ? "Kişiler yüklenemedi"
+                      : contacts.length === 0
+                        ? "Kayıtlı aktif kişi yok"
+                        : "Kişi seçiniz"}
+                </option>
                 {contacts.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <option key={c.id} value={String(c.id)}>
                     {c.name} - {c.phone}
                   </option>
                 ))}
@@ -303,12 +361,21 @@ export default function ActivityRecordsPage() {
               <select
                 value={selectedGroupId}
                 onChange={(e) => setSelectedGroupId(e.target.value)}
+                disabled={whatsappLoading || Boolean(whatsappError)}
                 className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 mt-2"
               >
-                <option value="">Grup seçiniz</option>
+                <option value="">
+                  {whatsappLoading
+                    ? "Gruplar yükleniyor..."
+                    : whatsappError
+                      ? "Gruplar yüklenemedi"
+                      : groups.length === 0
+                        ? "Kayıtlı aktif grup yok"
+                        : "Grup seçiniz"}
+                </option>
                 {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.groupName}
+                  <option key={g.id} value={String(g.id)}>
+                    {g.group_name}
                   </option>
                 ))}
               </select>
@@ -321,6 +388,12 @@ export default function ActivityRecordsPage() {
               Gruba Gönder
             </button>
           </div>
+
+          {whatsappError && (
+            <p className="mt-4 text-sm font-semibold text-red-600">
+              {whatsappError}
+            </p>
+          )}
         </div>
 
         <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 mb-6 text-slate-900">
