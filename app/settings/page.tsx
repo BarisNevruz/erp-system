@@ -39,11 +39,24 @@ type UserProfile = {
 };
 
 type Person = {
-  id: number;
+  id: string;
   name: string;
   department: string;
-  mailGroup: string;
   active: boolean;
+};
+
+type ProductionWorkerRow = {
+  id: string;
+  full_name: string | null;
+  name: string | null;
+  department: string | null;
+  active: boolean | null;
+};
+
+type StoredPerson = {
+  name?: string;
+  department?: string;
+  active?: boolean;
 };
 
 type MailGroup = {
@@ -81,22 +94,20 @@ export default function SettingsPage() {
   const [customerName, setCustomerName] = useState("");
   const [productTypeName, setProductTypeName] = useState("");
   const [editCustomer, setEditCustomer] = useState<CustomerItem | null>(null);
-  const [editProductType, setEditProductType] = useState<ProductTypeItem | null>(
-    null
-  );
+  const [editProductType, setEditProductType] =
+    useState<ProductTypeItem | null>(null);
 
   const [people, setPeople] = useState<Person[]>([]);
   const [mailGroups, setMailGroups] = useState<MailGroup[]>([]);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [whatsappGroups, setWhatsappGroups] = useState<WhatsAppGroup[]>([]);
   const [whatsappContacts, setWhatsappContacts] = useState<WhatsAppContact[]>(
-    []
+    [],
   );
   const [users, setUsers] = useState<UserProfile[]>([]);
 
   const [name, setName] = useState("");
   const [department, setDepartment] = useState("");
-  const [personMailGroup, setPersonMailGroup] = useState("Yönetim");
 
   const [groupName, setGroupName] = useState("Yönetim");
   const [toMail, setToMail] = useState("");
@@ -119,16 +130,108 @@ export default function SettingsPage() {
   const [editMailGroup, setEditMailGroup] = useState<MailGroup | null>(null);
 
   useEffect(() => {
-    setPeople(JSON.parse(localStorage.getItem("erp_people") || "[]"));
     setMailGroups(JSON.parse(localStorage.getItem("erp_mail_groups") || "[]"));
     setHolidays(JSON.parse(localStorage.getItem("erp_holidays") || "[]"));
 
+    loadPeople();
     loadUsers();
     loadCustomers();
     loadProductTypes();
     loadWhatsAppGroups();
     loadWhatsAppContacts();
   }, []);
+
+  function mapProductionWorkers(rows: ProductionWorkerRow[]): Person[] {
+    return rows.map((worker) => ({
+      id: worker.id,
+      name: worker.full_name || worker.name || "İsimsiz personel",
+      department: worker.department || "",
+      active: worker.active !== false,
+    }));
+  }
+
+  async function loadPeople() {
+    try {
+      const { data, error } = await supabase
+        .from("production_workers")
+        .select("id, full_name, name, department, active")
+        .order("full_name", { ascending: true });
+
+      if (error) throw error;
+
+      let workers = (data || []) as ProductionWorkerRow[];
+      const storedPeopleRaw = localStorage.getItem("erp_people");
+
+      if (storedPeopleRaw) {
+        let storedPeople: StoredPerson[] = [];
+
+        try {
+          const parsed = JSON.parse(storedPeopleRaw);
+          storedPeople = Array.isArray(parsed) ? parsed : [];
+        } catch {
+          localStorage.removeItem("erp_people");
+        }
+
+        const existingNames = new Set(
+          workers.map((worker) =>
+            (worker.full_name || worker.name || "")
+              .trim()
+              .toLocaleLowerCase("tr-TR"),
+          ),
+        );
+
+        const peopleToMigrate = Array.from(
+          new Map(
+            storedPeople
+              .filter((person) => person.name?.trim())
+              .filter(
+                (person) =>
+                  !existingNames.has(
+                    person.name!.trim().toLocaleLowerCase("tr-TR"),
+                  ),
+              )
+              .map((person) => {
+                const personName = person.name!.trim();
+
+                return [
+                  personName.toLocaleLowerCase("tr-TR"),
+                  {
+                    full_name: personName,
+                    name: personName,
+                    department: person.department?.trim() || "",
+                    active: person.active !== false,
+                  },
+                ] as const;
+              }),
+          ).values(),
+        );
+
+        if (peopleToMigrate.length > 0) {
+          const { error: migrationError } = await supabase
+            .from("production_workers")
+            .insert(peopleToMigrate);
+
+          if (migrationError) throw migrationError;
+
+          const { data: refreshedData, error: refreshError } = await supabase
+            .from("production_workers")
+            .select("id, full_name, name, department, active")
+            .order("full_name", { ascending: true });
+
+          if (refreshError) throw refreshError;
+          workers = (refreshedData || []) as ProductionWorkerRow[];
+        }
+
+        localStorage.removeItem("erp_people");
+      }
+
+      setPeople(mapProductionWorkers(workers));
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Bilinmeyen bağlantı hatası";
+      alert("Kişi listesi alınamadı: " + message);
+    }
+  }
 
   async function loadCustomers() {
     const { data, error } = await supabase
@@ -187,7 +290,10 @@ export default function SettingsPage() {
   async function deleteCustomer(id: string) {
     if (!confirm("Bu müşteriyi silmek istiyor musunuz?")) return;
 
-    const { error } = await supabase.from("customer_list").delete().eq("id", id);
+    const { error } = await supabase
+      .from("customer_list")
+      .delete()
+      .eq("id", id);
 
     if (error) {
       alert("Müşteri silme hatası: " + error.message);
@@ -254,7 +360,10 @@ export default function SettingsPage() {
   async function deleteProductType(id: string) {
     if (!confirm("Bu ürün tipini silmek istiyor musunuz?")) return;
 
-    const { error } = await supabase.from("product_types").delete().eq("id", id);
+    const { error } = await supabase
+      .from("product_types")
+      .delete()
+      .eq("id", id);
 
     if (error) {
       alert("Ürün tipi silme hatası: " + error.message);
@@ -305,7 +414,10 @@ export default function SettingsPage() {
   }
 
   async function updateUserRole(id: number, role: string) {
-    const { error } = await supabase.from("profiles").update({ role }).eq("id", id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ role })
+      .eq("id", id);
 
     if (error) {
       alert("Rol güncelleme hatası: " + error.message);
@@ -329,11 +441,6 @@ export default function SettingsPage() {
     loadUsers();
   }
 
-  function savePeople(list: Person[]) {
-    setPeople(list);
-    localStorage.setItem("erp_people", JSON.stringify(list));
-  }
-
   function saveMailGroups(list: MailGroup[]) {
     setMailGroups(list);
     localStorage.setItem("erp_mail_groups", JSON.stringify(list));
@@ -344,26 +451,41 @@ export default function SettingsPage() {
     localStorage.setItem("erp_holidays", JSON.stringify(list));
   }
 
-  function addPerson() {
-    if (!name || !department) {
+  async function addPerson() {
+    const personName = name.trim();
+    const personDepartment = department.trim();
+
+    if (!personName || !personDepartment) {
       alert("Kişi adı ve birim zorunludur.");
       return;
     }
 
-    savePeople([
-      ...people,
-      {
-        id: Date.now(),
-        name,
-        department,
-        mailGroup: personMailGroup,
-        active: true,
-      },
-    ]);
+    if (
+      people.some(
+        (person) =>
+          person.name.trim().toLocaleLowerCase("tr-TR") ===
+          personName.toLocaleLowerCase("tr-TR"),
+      )
+    ) {
+      alert("Bu kişi zaten kayıtlı.");
+      return;
+    }
+
+    const { error } = await supabase.from("production_workers").insert({
+      full_name: personName,
+      name: personName,
+      department: personDepartment,
+      active: true,
+    });
+
+    if (error) {
+      alert("Kişi ekleme hatası: " + error.message);
+      return;
+    }
 
     setName("");
     setDepartment("");
-    setPersonMailGroup("Yönetim");
+    await loadPeople();
   }
 
   function addMailGroup() {
@@ -423,7 +545,7 @@ export default function SettingsPage() {
           groupName: item.group_name,
           link: item.link,
           active: item.active,
-        }))
+        })),
       );
     } catch (error) {
       const message =
@@ -542,16 +664,54 @@ export default function SettingsPage() {
     }
   }
 
-  function updatePerson() {
+  async function updatePerson() {
     if (!editPerson) return;
-    savePeople(people.map((p) => (p.id === editPerson.id ? editPerson : p)));
+
+    const personName = editPerson.name.trim();
+    const personDepartment = editPerson.department.trim();
+
+    if (!personName || !personDepartment) {
+      alert("Kişi adı ve birim zorunludur.");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("production_workers")
+      .update({
+        full_name: personName,
+        name: personName,
+        department: personDepartment,
+        active: editPerson.active,
+      })
+      .eq("id", editPerson.id);
+
+    if (error) {
+      alert("Kişi güncelleme hatası: " + error.message);
+      return;
+    }
+
     setEditPerson(null);
+    await loadPeople();
+  }
+
+  async function togglePersonActive(id: string, active: boolean) {
+    const { error } = await supabase
+      .from("production_workers")
+      .update({ active: !active })
+      .eq("id", id);
+
+    if (error) {
+      alert("Kişi durumu güncellenemedi: " + error.message);
+      return;
+    }
+
+    await loadPeople();
   }
 
   function updateMailGroup() {
     if (!editMailGroup) return;
     saveMailGroups(
-      mailGroups.map((g) => (g.id === editMailGroup.id ? editMailGroup : g))
+      mailGroups.map((g) => (g.id === editMailGroup.id ? editMailGroup : g)),
     );
     setEditMailGroup(null);
   }
@@ -564,7 +724,8 @@ export default function SettingsPage() {
         <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 mb-6 text-slate-900">
           <h1 className="text-3xl font-bold">Ayarlar</h1>
           <p className="text-slate-600 mt-2">
-            Sistem kullanıcıları, müşteri listesi, ürün tipleri, WhatsApp, mail ve genel ayarlar.
+            Sistem kullanıcıları, müşteri listesi, ürün tipleri, WhatsApp, mail
+            ve genel ayarlar.
           </p>
         </div>
 
@@ -589,13 +750,21 @@ export default function SettingsPage() {
               {customers.map((c) => (
                 <tr key={c.id}>
                   <td className="td">{c.name}</td>
-                  <td className="td text-center">{c.active ? "Aktif" : "Pasif"}</td>
+                  <td className="td text-center">
+                    {c.active ? "Aktif" : "Pasif"}
+                  </td>
                   <td className="td text-center">
                     <div className="flex gap-2 justify-center">
-                      <button onClick={() => setEditCustomer(c)} className="btn-blue">
+                      <button
+                        onClick={() => setEditCustomer(c)}
+                        className="btn-blue"
+                      >
                         Düzenle
                       </button>
-                      <button onClick={() => deleteCustomer(c.id)} className="btn-red">
+                      <button
+                        onClick={() => deleteCustomer(c.id)}
+                        className="btn-red"
+                      >
                         Sil
                       </button>
                     </div>
@@ -625,13 +794,21 @@ export default function SettingsPage() {
               {productTypes.map((p) => (
                 <tr key={p.id}>
                   <td className="td">{p.name}</td>
-                  <td className="td text-center">{p.active ? "Aktif" : "Pasif"}</td>
+                  <td className="td text-center">
+                    {p.active ? "Aktif" : "Pasif"}
+                  </td>
                   <td className="td text-center">
                     <div className="flex gap-2 justify-center">
-                      <button onClick={() => setEditProductType(p)} className="btn-blue">
+                      <button
+                        onClick={() => setEditProductType(p)}
+                        className="btn-blue"
+                      >
                         Düzenle
                       </button>
-                      <button onClick={() => deleteProductType(p.id)} className="btn-red">
+                      <button
+                        onClick={() => deleteProductType(p.id)}
+                        className="btn-red"
+                      >
                         Sil
                       </button>
                     </div>
@@ -643,14 +820,32 @@ export default function SettingsPage() {
 
           <Panel title="Kullanıcı Yönetimi" wide>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-              <input value={userFullName} onChange={(e) => setUserFullName(e.target.value)} placeholder="Ad Soyad" className="input" />
-              <input value={userEmail} onChange={(e) => setUserEmail(e.target.value)} placeholder="E-posta" className="input" />
+              <input
+                value={userFullName}
+                onChange={(e) => setUserFullName(e.target.value)}
+                placeholder="Ad Soyad"
+                className="input"
+              />
+              <input
+                value={userEmail}
+                onChange={(e) => setUserEmail(e.target.value)}
+                placeholder="E-posta"
+                className="input"
+              />
 
-              <select value={userRole} onChange={(e) => setUserRole(e.target.value)} className="input">
-                {ROLLER.map((r) => <option key={r}>{r}</option>)}
+              <select
+                value={userRole}
+                onChange={(e) => setUserRole(e.target.value)}
+                className="input"
+              >
+                {ROLLER.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
               </select>
 
-              <button onClick={addUser} className="btn-blue">Kullanıcı Ekle</button>
+              <button onClick={addUser} className="btn-blue">
+                Kullanıcı Ekle
+              </button>
             </div>
 
             <Table headers={["Ad Soyad", "E-posta", "Rol", "Durum", "İşlem"]}>
@@ -659,13 +854,24 @@ export default function SettingsPage() {
                   <td className="td">{u.full_name}</td>
                   <td className="td">{u.email}</td>
                   <td className="td">
-                    <select value={u.role} onChange={(e) => updateUserRole(u.id, e.target.value)} className="input">
-                      {ROLLER.map((r) => <option key={r}>{r}</option>)}
+                    <select
+                      value={u.role}
+                      onChange={(e) => updateUserRole(u.id, e.target.value)}
+                      className="input"
+                    >
+                      {ROLLER.map((r) => (
+                        <option key={r}>{r}</option>
+                      ))}
                     </select>
                   </td>
-                  <td className="td text-center">{u.active ? "Aktif" : "Pasif"}</td>
                   <td className="td text-center">
-                    <button onClick={() => toggleUserActive(u.id, u.active)} className={u.active ? "btn-red" : "btn-green"}>
+                    {u.active ? "Aktif" : "Pasif"}
+                  </td>
+                  <td className="td text-center">
+                    <button
+                      onClick={() => toggleUserActive(u.id, u.active)}
+                      className={u.active ? "btn-red" : "btn-green"}
+                    >
                       {u.active ? "Pasif Yap" : "Aktif Yap"}
                     </button>
                   </td>
@@ -675,27 +881,46 @@ export default function SettingsPage() {
           </Panel>
 
           <Panel title="Kişi Listesi">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Kişi adı" className="input" />
-              <input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Birim" className="input" />
-
-              <select value={personMailGroup} onChange={(e) => setPersonMailGroup(e.target.value)} className="input">
-                {POSTA_GRUPLARI.map((g) => <option key={g}>{g}</option>)}
-              </select>
-
-              <button onClick={addPerson} className="btn-blue">Ekle</button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Kişi adı"
+                className="input"
+              />
+              <input
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+                placeholder="Birim"
+                className="input"
+              />
+              <button onClick={addPerson} className="btn-blue">
+                Ekle
+              </button>
             </div>
 
-            <Table headers={["Kişi", "Birim", "Mail Grubu", "İşlem"]}>
+            <Table headers={["Kişi", "Birim", "Durum", "İşlem"]}>
               {people.map((p) => (
                 <tr key={p.id}>
                   <td className="td">{p.name}</td>
                   <td className="td">{p.department}</td>
-                  <td className="td">{p.mailGroup}</td>
+                  <td className="td text-center">
+                    {p.active ? "Aktif" : "Pasif"}
+                  </td>
                   <td className="td text-center">
                     <div className="flex gap-2 justify-center">
-                      <button onClick={() => setEditPerson(p)} className="btn-blue">Düzenle</button>
-                      <button onClick={() => savePeople(people.filter((x) => x.id !== p.id))} className="btn-red">Sil</button>
+                      <button
+                        onClick={() => setEditPerson(p)}
+                        className="btn-blue"
+                      >
+                        Düzenle
+                      </button>
+                      <button
+                        onClick={() => togglePersonActive(p.id, p.active)}
+                        className={p.active ? "btn-red" : "btn-green"}
+                      >
+                        {p.active ? "Pasif Yap" : "Aktif Yap"}
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -705,13 +930,31 @@ export default function SettingsPage() {
 
           <Panel title="Mail Grupları">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-              <select value={groupName} onChange={(e) => setGroupName(e.target.value)} className="input">
-                {POSTA_GRUPLARI.map((g) => <option key={g}>{g}</option>)}
+              <select
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                className="input"
+              >
+                {POSTA_GRUPLARI.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
               </select>
 
-              <input value={toMail} onChange={(e) => setToMail(e.target.value)} placeholder="TO Mail" className="input" />
-              <input value={ccMail} onChange={(e) => setCcMail(e.target.value)} placeholder="CC Mail" className="input" />
-              <button onClick={addMailGroup} className="btn-blue">Ekle</button>
+              <input
+                value={toMail}
+                onChange={(e) => setToMail(e.target.value)}
+                placeholder="TO Mail"
+                className="input"
+              />
+              <input
+                value={ccMail}
+                onChange={(e) => setCcMail(e.target.value)}
+                placeholder="CC Mail"
+                className="input"
+              />
+              <button onClick={addMailGroup} className="btn-blue">
+                Ekle
+              </button>
             </div>
 
             <Table headers={["Grup", "TO", "CC", "İşlem"]}>
@@ -722,8 +965,22 @@ export default function SettingsPage() {
                   <td className="td">{g.ccMail}</td>
                   <td className="td text-center">
                     <div className="flex gap-2 justify-center">
-                      <button onClick={() => setEditMailGroup(g)} className="btn-blue">Düzenle</button>
-                      <button onClick={() => saveMailGroups(mailGroups.filter((x) => x.id !== g.id))} className="btn-red">Sil</button>
+                      <button
+                        onClick={() => setEditMailGroup(g)}
+                        className="btn-blue"
+                      >
+                        Düzenle
+                      </button>
+                      <button
+                        onClick={() =>
+                          saveMailGroups(
+                            mailGroups.filter((x) => x.id !== g.id),
+                          )
+                        }
+                        className="btn-red"
+                      >
+                        Sil
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -733,9 +990,21 @@ export default function SettingsPage() {
 
           <Panel title="Resmi Tatiller">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-              <input type="date" value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} className="input" />
-              <input value={holidayDesc} onChange={(e) => setHolidayDesc(e.target.value)} placeholder="Açıklama" className="input" />
-              <button onClick={addHoliday} className="btn-blue">Ekle</button>
+              <input
+                type="date"
+                value={holidayDate}
+                onChange={(e) => setHolidayDate(e.target.value)}
+                className="input"
+              />
+              <input
+                value={holidayDesc}
+                onChange={(e) => setHolidayDesc(e.target.value)}
+                placeholder="Açıklama"
+                className="input"
+              />
+              <button onClick={addHoliday} className="btn-blue">
+                Ekle
+              </button>
             </div>
 
             <Table headers={["Tarih", "Açıklama", "İşlem"]}>
@@ -744,7 +1013,14 @@ export default function SettingsPage() {
                   <td className="td">{h.date}</td>
                   <td className="td">{h.description}</td>
                   <td className="td text-center">
-                    <button onClick={() => saveHolidays(holidays.filter((x) => x.id !== h.id))} className="btn-red">Sil</button>
+                    <button
+                      onClick={() =>
+                        saveHolidays(holidays.filter((x) => x.id !== h.id))
+                      }
+                      className="btn-red"
+                    >
+                      Sil
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -753,12 +1029,25 @@ export default function SettingsPage() {
 
           <Panel title="WhatsApp Grupları">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-              <select value={waGroupName} onChange={(e) => setWaGroupName(e.target.value)} className="input">
-                {POSTA_GRUPLARI.map((g) => <option key={g}>{g}</option>)}
+              <select
+                value={waGroupName}
+                onChange={(e) => setWaGroupName(e.target.value)}
+                className="input"
+              >
+                {POSTA_GRUPLARI.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
               </select>
 
-              <input value={waLink} onChange={(e) => setWaLink(e.target.value)} placeholder="WhatsApp grup linki" className="input" />
-              <button onClick={addWhatsAppGroup} className="btn-blue">Ekle</button>
+              <input
+                value={waLink}
+                onChange={(e) => setWaLink(e.target.value)}
+                placeholder="WhatsApp grup linki"
+                className="input"
+              />
+              <button onClick={addWhatsAppGroup} className="btn-blue">
+                Ekle
+              </button>
             </div>
 
             <Table headers={["Grup", "Link", "İşlem"]}>
@@ -767,7 +1056,12 @@ export default function SettingsPage() {
                   <td className="td">{w.groupName}</td>
                   <td className="td">{w.link ? "Var" : "Yok"}</td>
                   <td className="td text-center">
-                    <button onClick={() => deleteWhatsAppGroup(w.id)} className="btn-red">Sil</button>
+                    <button
+                      onClick={() => deleteWhatsAppGroup(w.id)}
+                      className="btn-red"
+                    >
+                      Sil
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -776,9 +1070,21 @@ export default function SettingsPage() {
 
           <Panel title="WhatsApp Kişileri / Telefon Numaraları">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-              <input value={waContactName} onChange={(e) => setWaContactName(e.target.value)} placeholder="İsim" className="input" />
-              <input value={waContactPhone} onChange={(e) => setWaContactPhone(e.target.value)} placeholder="905321234567" className="input" />
-              <button onClick={addWhatsAppContact} className="btn-blue">Ekle</button>
+              <input
+                value={waContactName}
+                onChange={(e) => setWaContactName(e.target.value)}
+                placeholder="İsim"
+                className="input"
+              />
+              <input
+                value={waContactPhone}
+                onChange={(e) => setWaContactPhone(e.target.value)}
+                placeholder="905321234567"
+                className="input"
+              />
+              <button onClick={addWhatsAppContact} className="btn-blue">
+                Ekle
+              </button>
             </div>
 
             <Table headers={["İsim", "Telefon", "Durum", "İşlem"]}>
@@ -786,9 +1092,16 @@ export default function SettingsPage() {
                 <tr key={c.id}>
                   <td className="td">{c.name}</td>
                   <td className="td">{c.phone}</td>
-                  <td className="td text-center">{c.active ? "Aktif" : "Pasif"}</td>
                   <td className="td text-center">
-                    <button onClick={() => deleteWhatsAppContact(c.id)} className="btn-red">Sil</button>
+                    {c.active ? "Aktif" : "Pasif"}
+                  </td>
+                  <td className="td text-center">
+                    <button
+                      onClick={() => deleteWhatsAppContact(c.id)}
+                      className="btn-red"
+                    >
+                      Sil
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -800,21 +1113,31 @@ export default function SettingsPage() {
           <Modal title="Müşteri Düzenle">
             <input
               value={editCustomer.name}
-              onChange={(e) => setEditCustomer({ ...editCustomer, name: e.target.value })}
+              onChange={(e) =>
+                setEditCustomer({ ...editCustomer, name: e.target.value })
+              }
               className="input"
               placeholder="Müşteri adı"
             />
 
             <select
               value={editCustomer.active ? "Aktif" : "Pasif"}
-              onChange={(e) => setEditCustomer({ ...editCustomer, active: e.target.value === "Aktif" })}
+              onChange={(e) =>
+                setEditCustomer({
+                  ...editCustomer,
+                  active: e.target.value === "Aktif",
+                })
+              }
               className="input mt-3"
             >
               <option>Aktif</option>
               <option>Pasif</option>
             </select>
 
-            <ModalButtons onCancel={() => setEditCustomer(null)} onSave={updateCustomer} />
+            <ModalButtons
+              onCancel={() => setEditCustomer(null)}
+              onSave={updateCustomer}
+            />
           </Modal>
         )}
 
@@ -822,43 +1145,108 @@ export default function SettingsPage() {
           <Modal title="Ürün Tipi Düzenle">
             <input
               value={editProductType.name}
-              onChange={(e) => setEditProductType({ ...editProductType, name: e.target.value })}
+              onChange={(e) =>
+                setEditProductType({ ...editProductType, name: e.target.value })
+              }
               className="input"
               placeholder="Ürün tipi"
             />
 
             <select
               value={editProductType.active ? "Aktif" : "Pasif"}
-              onChange={(e) => setEditProductType({ ...editProductType, active: e.target.value === "Aktif" })}
+              onChange={(e) =>
+                setEditProductType({
+                  ...editProductType,
+                  active: e.target.value === "Aktif",
+                })
+              }
               className="input mt-3"
             >
               <option>Aktif</option>
               <option>Pasif</option>
             </select>
 
-            <ModalButtons onCancel={() => setEditProductType(null)} onSave={updateProductType} />
+            <ModalButtons
+              onCancel={() => setEditProductType(null)}
+              onSave={updateProductType}
+            />
           </Modal>
         )}
 
         {editPerson && (
           <Modal title="Kişi Düzenle">
-            <input value={editPerson.name} onChange={(e) => setEditPerson({ ...editPerson, name: e.target.value })} className="input" placeholder="Kişi adı" />
-            <input value={editPerson.department} onChange={(e) => setEditPerson({ ...editPerson, department: e.target.value })} className="input mt-3" placeholder="Birim" />
-            <select value={editPerson.mailGroup} onChange={(e) => setEditPerson({ ...editPerson, mailGroup: e.target.value })} className="input mt-3">
-              {POSTA_GRUPLARI.map((g) => <option key={g}>{g}</option>)}
+            <input
+              value={editPerson.name}
+              onChange={(e) =>
+                setEditPerson({ ...editPerson, name: e.target.value })
+              }
+              className="input"
+              placeholder="Kişi adı"
+            />
+            <input
+              value={editPerson.department}
+              onChange={(e) =>
+                setEditPerson({ ...editPerson, department: e.target.value })
+              }
+              className="input mt-3"
+              placeholder="Birim"
+            />
+            <select
+              value={editPerson.active ? "Aktif" : "Pasif"}
+              onChange={(e) =>
+                setEditPerson({
+                  ...editPerson,
+                  active: e.target.value === "Aktif",
+                })
+              }
+              className="input mt-3"
+            >
+              <option>Aktif</option>
+              <option>Pasif</option>
             </select>
-            <ModalButtons onCancel={() => setEditPerson(null)} onSave={updatePerson} />
+            <ModalButtons
+              onCancel={() => setEditPerson(null)}
+              onSave={updatePerson}
+            />
           </Modal>
         )}
 
         {editMailGroup && (
           <Modal title="Mail Grubu Düzenle">
-            <select value={editMailGroup.groupName} onChange={(e) => setEditMailGroup({ ...editMailGroup, groupName: e.target.value })} className="input">
-              {POSTA_GRUPLARI.map((g) => <option key={g}>{g}</option>)}
+            <select
+              value={editMailGroup.groupName}
+              onChange={(e) =>
+                setEditMailGroup({
+                  ...editMailGroup,
+                  groupName: e.target.value,
+                })
+              }
+              className="input"
+            >
+              {POSTA_GRUPLARI.map((g) => (
+                <option key={g}>{g}</option>
+              ))}
             </select>
-            <input value={editMailGroup.toMail} onChange={(e) => setEditMailGroup({ ...editMailGroup, toMail: e.target.value })} className="input mt-3" placeholder="TO Mail" />
-            <input value={editMailGroup.ccMail} onChange={(e) => setEditMailGroup({ ...editMailGroup, ccMail: e.target.value })} className="input mt-3" placeholder="CC Mail" />
-            <ModalButtons onCancel={() => setEditMailGroup(null)} onSave={updateMailGroup} />
+            <input
+              value={editMailGroup.toMail}
+              onChange={(e) =>
+                setEditMailGroup({ ...editMailGroup, toMail: e.target.value })
+              }
+              className="input mt-3"
+              placeholder="TO Mail"
+            />
+            <input
+              value={editMailGroup.ccMail}
+              onChange={(e) =>
+                setEditMailGroup({ ...editMailGroup, ccMail: e.target.value })
+              }
+              className="input mt-3"
+              placeholder="CC Mail"
+            />
+            <ModalButtons
+              onCancel={() => setEditMailGroup(null)}
+              onSave={updateMailGroup}
+            />
           </Modal>
         )}
       </section>
@@ -868,7 +1256,9 @@ export default function SettingsPage() {
 
 function Panel({ title, children, wide }: any) {
   return (
-    <div className={`bg-white border border-slate-200 shadow-sm rounded-2xl p-6 text-slate-900 ${wide ? "xl:col-span-2" : ""}`}>
+    <div
+      className={`bg-white border border-slate-200 shadow-sm rounded-2xl p-6 text-slate-900 ${wide ? "xl:col-span-2" : ""}`}
+    >
       <h2 className="text-xl font-bold mb-4 text-slate-900">{title}</h2>
       {children}
     </div>
