@@ -1074,72 +1074,134 @@ function mapDecision(r: any): Decision {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-3 mb-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-            <h3 className="text-sm font-bold text-slate-800">
-              Müşteriye Göre Toplam Ağırlık (KG)
-            </h3>
-            <p className="text-sm text-amber-700">
-              Genel toplam: {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg · KG verisi eksik sipariş: {ordersWithoutKg} / {customerOrders.length}
-            </p>
-          </div>
-          <p className="text-slate-600 text-xs mb-2">
-            Ağırlığı girilmemiş müşteriler 0 kg olarak görünür. Parantez içi: KG
-            verisi eksik sipariş sayısı / toplam sipariş.
-          </p>
-          <div style={{ height: Math.max(260, customerKgChart.length * 30 + 40) }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={customerKgChart}
-                layout="vertical"
-                margin={{ top: 5, right: 90, left: 10, bottom: 5 }}
-              >
-                <XAxis type="number" tick={{ fill: chartC.text }} />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  width={200}
-                  interval={0}
-                  tick={{ fill: chartC.text, fontSize: 12 }}
-                  tickFormatter={(v: any) => shortName(String(v), 28)}
-                />
-                <Tooltip
-                  formatter={(v: any) => [
-                    `${Number(v).toLocaleString("tr-TR")} kg`,
-                    "Toplam",
-                  ]}
-                />
-                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                  {customerKgChart.map((row, index) => (
-                    <Cell
-                      key={index}
-                      fill={row.value > 0 ? "#60a5fa" : "#f87171"}
-                    />
-                  ))}
-                  <LabelList
-                    dataKey="value"
-                    position="right"
-                    content={(props: any) => {
-                      const { x, y, width, height, index } = props;
-                      const row = customerKgChart[index];
-                      if (!row) return null;
-                      return (
-                        <text
-                          x={Number(x) + Number(width) + 6}
-                          y={Number(y) + Number(height) / 2 + 4}
-                          fill={row.value > 0 ? chartC.text : chartC.warn}
-                          fontSize={12}
+        {(() => {
+          const withKg = customerKgChart.filter((r) => r.value > 0);
+          const zeroKg = customerKgChart.filter((r) => !(r.value > 0));
+          const TOP = 8;
+          const kgPie = withKg.slice(0, TOP).map((r) => ({
+            name: r.name,
+            value: r.value,
+            missing: r.missing,
+            orders: r.orders,
+          }));
+          const restRows = withKg.slice(TOP);
+          if (restRows.length > 0) {
+            kgPie.push({
+              name: `Diğer (${restRows.length} müşteri)`,
+              value: restRows.reduce((a, r) => a + r.value, 0),
+              missing: restRows.reduce((a, r) => a + r.missing, 0),
+              orders: restRows.reduce((a, r) => a + r.orders, 0),
+            });
+          }
+          const kgTotal = kgPie.reduce((a, r) => a + r.value, 0);
+          return (
+            <div className="bg-white rounded-xl border border-slate-200 p-3 mb-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                <h3 className="text-sm font-bold text-slate-800">
+                  Müşteriye Göre Toplam Ağırlık (KG)
+                </h3>
+                <p className="text-sm text-amber-700">
+                  KG verisi eksik sipariş: {ordersWithoutKg} / {customerOrders.length}
+                </p>
+              </div>
+
+              {kgTotal === 0 ? (
+                <p className="text-slate-600 py-6">
+                  Bu dönemde ağırlığı girilmiş sipariş yok (0 kg).
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+                  <div className="relative h-[300px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={kgPie}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius="58%"
+                          outerRadius="95%"
+                          paddingAngle={1}
+                          stroke="none"
+                          label={pieLabel}
+                          labelLine={false}
                         >
-                          {`${row.value.toLocaleString("tr-TR")} kg (${row.missing}/${row.orders})`}
-                        </text>
-                      );
-                    }}
-                  />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+                          {kgPie.map((_, index) => (
+                            <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          formatter={(v: any) => [
+                            `${Number(v).toLocaleString("tr-TR")} kg`,
+                            "Ağırlık",
+                          ]}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                      <span className="text-xs text-slate-600">Genel toplam</span>
+                      <span className="text-2xl font-bold text-slate-900">
+                        {kgTotal.toLocaleString("tr-TR")}
+                      </span>
+                      <span className="text-xs text-slate-600">kg</span>
+                    </div>
+                  </div>
+
+                  <div data-tf-skip="1">
+                    {kgPie.map((r, index) => (
+                      <div
+                        key={r.name}
+                        className="flex items-center gap-2 py-1 border-b border-slate-100 last:border-0 text-sm"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-sm shrink-0"
+                          style={{ background: PIE_COLORS[index % PIE_COLORS.length] }}
+                        />
+                        <span className="flex-1 min-w-0 truncate text-slate-800" title={r.name}>
+                          {r.name}
+                        </span>
+                        <b className="text-slate-900">
+                          {r.value.toLocaleString("tr-TR")} kg
+                        </b>
+                        <span className="w-10 text-right text-slate-600">
+                          {Math.round((r.value / kgTotal) * 100)}%
+                        </span>
+                        <span
+                          className={`w-12 text-right text-xs ${
+                            r.missing > 0 ? "text-amber-700" : "text-slate-500"
+                          }`}
+                          title="KG verisi eksik sipariş / toplam sipariş"
+                        >
+                          ({r.missing}/{r.orders})
+                        </span>
+                      </div>
+                    ))}
+                    <p className="text-xs text-slate-600 mt-1">
+                      Parantez içi: KG verisi eksik sipariş / toplam sipariş.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {zeroKg.length > 0 && (
+                <details className="mt-2 text-xs" data-tf-noprint>
+                  <summary className="cursor-pointer font-semibold text-amber-700">
+                    KG verisi girilmemiş {zeroKg.length} müşteri (0 kg)
+                  </summary>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {zeroKg.map((r) => (
+                      <span
+                        key={r.name}
+                        className="rounded-md bg-amber-100 text-amber-900 px-2 py-0.5"
+                      >
+                        {r.name} ({r.orders})
+                      </span>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="grid grid-cols-1 gap-6 mb-6">
 
