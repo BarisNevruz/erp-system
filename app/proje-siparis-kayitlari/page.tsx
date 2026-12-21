@@ -83,6 +83,35 @@ export default function ProjeSiparisKayitlariPage() {
   const [durumFiltre, setDurumFiltre] = useState("Tümü");
   const [baslangicTarih, setBaslangicTarih] = useState("");
   const [bitisTarih, setBitisTarih] = useState("");
+  const [donemYil, setDonemYil] = useState("");
+  const [donemAy, setDonemAy] = useState("");
+
+  const AY_ADLARI = [
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+  ];
+
+  // Yıl / ay seçimi, mevcut başlangıç-bitiş tarih süzmesini doldurur.
+  function donemUygula(yil: string, ay: string) {
+    setDonemYil(yil);
+    setDonemAy(ay);
+    if (!yil) {
+      setBaslangicTarih("");
+      setBitisTarih("");
+      return;
+    }
+    const y = Number(yil);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    if (ay) {
+      const m = Number(ay);
+      const son = new Date(y, m, 0).getDate();
+      setBaslangicTarih(`${y}-${pad(m)}-01`);
+      setBitisTarih(`${y}-${pad(m)}-${pad(son)}`);
+    } else {
+      setBaslangicTarih(`${y}-01-01`);
+      setBitisTarih(`${y}-12-31`);
+    }
+  }
 
   useEffect(() => {
     verileriGetir();
@@ -1082,17 +1111,58 @@ async function uretimeAktar(k: ProjectOrder) {
               <option>Devam Eden</option>
             </select>
 
+            <select
+              value={donemYil}
+              onChange={(e) => donemUygula(e.target.value, e.target.value ? donemAy : "")}
+              className="border border-slate-300 rounded-xl px-3 py-3"
+              aria-label="Yıl"
+            >
+              <option value="">Tüm yıllar</option>
+              {Array.from(
+                new Set(
+                  kayitlar
+                    .map((k) => String(k.proje_siparis_tarihi || "").slice(0, 4))
+                    .filter((y) => /^\d{4}$/.test(y))
+                )
+              )
+                .sort((a, b) => Number(b) - Number(a))
+                .map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+            </select>
+
+            <select
+              value={donemAy}
+              onChange={(e) => donemUygula(donemYil, e.target.value)}
+              disabled={!donemYil}
+              className="border border-slate-300 rounded-xl px-3 py-3 disabled:opacity-50"
+              aria-label="Ay"
+            >
+              <option value="">Tüm aylar</option>
+              {AY_ADLARI.map((a, i) => (
+                <option key={a} value={String(i + 1)}>{a}</option>
+              ))}
+            </select>
+
             <input
               type="date"
               value={baslangicTarih}
-              onChange={(e) => setBaslangicTarih(e.target.value)}
+              onChange={(e) => {
+                setDonemYil("");
+                setDonemAy("");
+                setBaslangicTarih(e.target.value);
+              }}
               className="border border-slate-300 rounded-xl px-3 py-3"
             />
 
             <input
               type="date"
               value={bitisTarih}
-              onChange={(e) => setBitisTarih(e.target.value)}
+              onChange={(e) => {
+                setDonemYil("");
+                setDonemAy("");
+                setBitisTarih(e.target.value);
+              }}
               className="border border-slate-300 rounded-xl px-3 py-3"
             />
           </div>
@@ -1113,6 +1183,8 @@ async function uretimeAktar(k: ProjectOrder) {
                 setDurumFiltre("Tümü");
                 setBaslangicTarih("");
                 setBitisTarih("");
+                setDonemYil("");
+                setDonemAy("");
               }}
               className="bg-slate-700 hover:bg-slate-800 text-white px-5 py-3 rounded-xl font-bold"
             >

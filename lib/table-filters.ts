@@ -18,6 +18,8 @@ type TableState = {
   values: string[]; // sütun başına süzgeç değeri
 };
 
+import { exportXlsx, fileStamp, printPdf, slugName } from "@/lib/export";
+
 const states = new WeakMap<HTMLTableElement, TableState>();
 
 function norm(s: string) {
@@ -25,12 +27,71 @@ function norm(s: string) {
 }
 
 function cellText(cell: Element) {
-  let text = cell.textContent || "";
-  cell.querySelectorAll("input,select,textarea").forEach((el) => {
-    const v = (el as HTMLInputElement).value;
-    if (v) text += " " + v;
+  const c = cell.cloneNode(true) as HTMLElement;
+  c.querySelectorAll("input,textarea").forEach((el) => {
+    el.replaceWith(document.createTextNode((el as HTMLInputElement).value || ""));
   });
-  return text.replace(/\s+/g, " ").trim();
+  c.querySelectorAll("select").forEach((el) => {
+    const sel = el as HTMLSelectElement;
+    el.replaceWith(document.createTextNode(sel.selectedOptions[0]?.text || ""));
+  });
+  return (c.textContent || "").replace(/\s+/g, " ").trim();
+}
+
+function tableTitle(table: HTMLTableElement) {
+  const heads = Array.from(document.querySelectorAll("h1,h2,h3")).filter(
+    (h) =>
+      !h.closest("aside") &&
+      !!(h.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING)
+  );
+  const last = heads[heads.length - 1];
+  const t = (last?.textContent || "").trim();
+  return t || document.title || "Liste";
+}
+
+/** Tablodaki (süzülmüş) görünür satırları; işlem sütunları hariç. */
+function tableData(table: HTMLTableElement) {
+  const header = headerRowOf(table);
+  if (!header) return { head: [] as string[], body: [] as string[][] };
+  const cols = header.cells.length;
+  const keep: number[] = [];
+  const head: string[] = [];
+  for (let i = 0; i < cols; i++) {
+    const t = (header.cells[i].textContent || "").replace(/\s+/g, " ").trim();
+    if (NO_FILTER_HEADERS.includes(norm(t))) continue;
+    keep.push(i);
+    head.push(t);
+  }
+  const body = dataRowsOf(table, cols)
+    .filter((r) => r.getAttribute("data-tf-hidden") !== "1")
+    .map((r) => keep.map((i) => cellText(r.cells[i])));
+  return { head, body };
+}
+
+async function downloadTableXlsx(table: HTMLTableElement) {
+  const { head, body } = tableData(table);
+  const title = tableTitle(table);
+  const used = new Map<string, number>();
+  const keys = head.map((h) => {
+    const n = (used.get(h) || 0) + 1;
+    used.set(h, n);
+    return n > 1 ? `${h} (${n})` : h;
+  });
+  const rows = body.map((r) => {
+    const o: Record<string, string | number> = {};
+    r.forEach((v, i) => {
+      const num = v !== "" && /^-?\d+([.,]\d+)?$/.test(v) && !/^0\d/.test(v) ? Number(v.replace(",", ".")) : v;
+      o[keys[i]] = num;
+    });
+    return o;
+  });
+  await exportXlsx([{ name: title, rows }], `${slugName(title)}-${fileStamp()}`);
+}
+
+function downloadTablePdf(table: HTMLTableElement) {
+  const { head, body } = tableData(table);
+  const filtered = (states.get(table)?.values || []).some((v) => v);
+  printPdf(tableTitle(table), head, body, filtered ? "Filtreye göre süzülmüş liste" : undefined);
 }
 
 function headerRowOf(table: HTMLTableElement): HTMLTableRowElement | null {
@@ -178,6 +239,17 @@ function updateCaption(table: HTMLTableElement, shown: number, total: number) {
     });
     cap.appendChild(span);
     cap.appendChild(btn);
+    const mk = (label: string, color: string, fn: () => void) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.setAttribute("data-tf-export", label);
+      b.style.cssText = `margin-left:10px;font-size:12px;padding:2px 10px;border-radius:6px;border:0;cursor:pointer;color:#fff;background:${color};`;
+      b.addEventListener("click", fn);
+      return b;
+    };
+    cap.appendChild(mk("Excel", "#059669", () => void downloadTableXlsx(table)));
+    cap.appendChild(mk("PDF", "#e11d48", () => downloadTablePdf(table)));
     table.insertBefore(cap, table.firstChild);
   }
   const st = states.get(table);
@@ -199,7 +271,7 @@ function enhance(table: HTMLTableElement) {
   const thead = table.tHead!;
   let frow = thead.querySelector(":scope > tr[data-tf-row]") as HTMLTableRowElement | null;
 
-  if (rows.length < MIN_ROWS && !frow) return;
+  if (rows.length < 1) return;
 
   let st = states.get(table);
   if (!st) {
@@ -207,6 +279,12 @@ function enhance(table: HTMLTableElement) {
     states.set(table, st);
   }
   if (st.values.length !== cols) st.values = new Array(cols).fill("");
+
+  // Az satırlı tablolarda yalnızca indirme düğmeleri gösterilir.
+  if (rows.length < MIN_ROWS && !frow) {
+    updateCaption(table, rows.length, rows.length);
+    return;
+  }
 
   if (!frow) {
     frow = document.createElement("tr");

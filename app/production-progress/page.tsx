@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 
 type CustomerOrder = {
   id: string;
@@ -192,24 +193,21 @@ export default function ProductionProjectsPage() {
       Not: r.notlar || "",
     }));
 
-    const header = Object.keys(exportRows[0] || {});
-    const csv = [
-      header.join(";"),
-      ...exportRows.map((r: any) =>
-        header.map((h) => `"${r[h] || ""}"`).join(";")
-      ),
-    ].join("\n");
+    void exportXlsx([{ name: "Üretim İlerlemesi", rows: exportRows }], "uretim-ilerlemesi-" + fileStamp());
+  }
 
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "application/vnd.ms-excel;charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "uretim-projeleri.xls";
-    a.click();
-    URL.revokeObjectURL(url);
+  function exportPdf() {
+    const exportRows = filteredRows.map((r) => ({
+      "Üretim No": r.uretim_no || "",
+      Müşteri: r.order?.musteri || "",
+      Proje: r.order?.proje_adi || "",
+      Ürün: r.order?.urun_tipi || "",
+      Termin: r.order?.termin_tarihi || "",
+      "Üretim %": r.uretim_yuzdesi || 0,
+      "Son Aşama": r.son_asama || "",
+      Sorumlu: r.sorumlu || "",
+    }));
+    printRowsPdf("Üretim İlerlemesi", exportRows);
   }
 
   async function deleteProduction(id: string) {
@@ -410,6 +408,12 @@ export default function ProductionProjectsPage() {
                 className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
                 Excel'e Aktar
+              </button>
+              <button
+                onClick={exportPdf}
+                className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-4 py-3 font-semibold"
+              >
+                PDF'e Aktar
               </button>
             </div>
           </div>

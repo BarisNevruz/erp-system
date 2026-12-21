@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import Sidebar from "@/components/Sidebar";
+import { exportXlsx, fileStamp, printPdf } from "@/lib/export";
 
 import {
   BarChart,
@@ -86,10 +87,62 @@ function DashboardContent() {
   const [role, setRole] = useState("Operatör");
   const [fullName, setFullName] = useState("Kullanıcı");
 
-  const [decisions, setDecisions] = useState<Decision[]>([]);
-  const [projectOrders, setProjectOrders] = useState<ProjectOrder[]>([]);
-  const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>([]);
-  const [productionRows, setProductionRows] = useState<ProductionTracking[]>([]);
+  const [decisionsAll, setDecisions] = useState<Decision[]>([]);
+  const [projectOrdersAll, setProjectOrders] = useState<ProjectOrder[]>([]);
+  const [customerOrdersAll, setCustomerOrders] = useState<CustomerOrder[]>([]);
+  const [productionRowsAll, setProductionRows] = useState<ProductionTracking[]>([]);
+
+  // Yıl / ay süzmesi: boş = hepsi
+  const [yearFilter, setYearFilter] = useState("");
+  const [monthFilter, setMonthFilter] = useState("");
+
+  function ymOf(date?: string) {
+    const d = parseDate(date);
+    if (!d) return null;
+    return { y: String(d.getFullYear()), m: String(d.getMonth() + 1) };
+  }
+
+  function inPeriod(date?: string) {
+    if (!yearFilter && !monthFilter) return true;
+    const ym = ymOf(date);
+    if (!ym) return false;
+    if (yearFilter && ym.y !== yearFilter) return false;
+    if (monthFilter && ym.m !== monthFilter) return false;
+    return true;
+  }
+
+  const decisions = decisionsAll.filter((d) =>
+    inPeriod(d.toplanti_tarihi || d.created_at)
+  );
+  const projectOrders = projectOrdersAll.filter((p) =>
+    inPeriod(p.proje_siparis_tarihi)
+  );
+  const customerOrders = customerOrdersAll.filter((o) =>
+    inPeriod(o.siparis_tarihi)
+  );
+  const customerOrderIds = new Set(customerOrders.map((o) => String(o.id)));
+  const productionRows = productionRowsAll.filter((p) =>
+    customerOrderIds.has(p.order_id)
+  );
+
+  const yearOptions = Array.from(
+    new Set(
+      [
+        ...decisionsAll.map((d) => ymOf(d.toplanti_tarihi || d.created_at)?.y),
+        ...projectOrdersAll.map((p) => ymOf(p.proje_siparis_tarihi)?.y),
+        ...customerOrdersAll.map((o) => ymOf(o.siparis_tarihi)?.y),
+      ].filter(Boolean) as string[]
+    )
+  ).sort((a, b) => Number(b) - Number(a));
+
+  const MONTHS = [
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+  ];
+  const periodLabel =
+    !yearFilter && !monthFilter
+      ? "Tüm zamanlar"
+      : `${monthFilter ? MONTHS[Number(monthFilter) - 1] + " " : ""}${yearFilter || "(tüm yıllar)"}`;
 
   useEffect(() => {
     loadProfile();
@@ -370,6 +423,82 @@ function mapDecision(r: any): Decision {
 
   const canEdit = role === "Yönetici" || role === "Mühendis";
 
+  function dashboardKpiRows() {
+    const d = dashboard;
+    return [
+      ["Dönem", periodLabel],
+      ["Toplam Karar", d.decisionTotal],
+      ["Açık Karar", d.decisionOpen],
+      ["Tamamlanan Karar", d.decisionCompleted],
+      ["Geciken Karar", d.lateDecisions.length],
+      ["Müşteri Siparişi", d.totalCustomerOrders],
+      ["Müşteri Siparişi Toplam Ürün Adedi", d.totalCustomerQty],
+      ["Sevk Edilen / Tamamlanan Sipariş", d.shippedCustomerOrders],
+      ["İşlemde Olan Sipariş", d.activeCustomerOrders],
+      ["Geciken Sipariş", d.lateCustomerOrders],
+      ["Müşteri Siparişleri Toplam KG", Math.round(d.customerKg)],
+      ["Proje Siparişi", d.totalProjectOrders],
+      ["Proje Siparişi Ürün Adedi", d.totalProjectQty],
+      ["Proje Malzeme Toplam KG", Math.round(d.totalKg)],
+      ["Üretim Kaydı", d.productionTotal],
+      ["Üretimde", d.productionActive],
+      ["Tamamlanan / Sevk (Üretim)", d.productionCompleted],
+      ["Geciken Üretim", d.productionLate],
+      ["Ortalama Üretim %", d.avgProduction],
+    ] as (string | number)[][];
+  }
+
+  async function downloadDashboardExcel() {
+    const kpi = dashboardKpiRows().map(([k, v]) => ({ Gösterge: k, Değer: v }));
+    await exportXlsx(
+      [
+        { name: "Özet", rows: kpi },
+        {
+          name: "Malzeme KG",
+          rows: [
+            ...materialChart.map((m) => ({ "Malzeme Çeşidi": m.name, "KG": m.value })),
+            { "Malzeme Çeşidi": "TOPLAM", "KG": materialTotal },
+          ],
+        },
+        {
+          name: "Müşteri KG",
+          rows: customerKgChart.map((c) => ({
+            Müşteri: c.name,
+            "Toplam KG": c.value,
+            "Sipariş Sayısı": c.orders,
+            "KG Eksik Sipariş": c.missing,
+          })),
+        },
+        { name: "Müşteri Adet", rows: groupBy("musteri", (o) => Number(o.adet || 0), 1000).map((x) => ({ Müşteri: x.name, Adet: x.value })) },
+        { name: "Ürün Adet", rows: groupBy("urun_tipi", (o) => Number(o.adet || 0), 1000).map((x) => ({ "Ürün Tipi": x.name, Adet: x.value })) },
+        {
+          name: "Siparişler",
+          rows: customerOrders.map((o) => ({
+            "Sipariş No": o.siparis_no || "",
+            Müşteri: o.musteri || "",
+            Proje: o.proje_adi || "",
+            "Ürün Tipi": o.urun_tipi || "",
+            Adet: o.adet || 0,
+            "Toplam KG": o.toplam_kg ?? "",
+            "Sipariş Tarihi": o.siparis_tarihi || "",
+            Termin: o.termin_tarihi || "",
+            Durum: isCustomerCompleted(o) ? "Tamamlandı" : o.durum || "",
+          })),
+        },
+      ],
+      `dashboard-${fileStamp()}`
+    );
+  }
+
+  function downloadDashboardPdf() {
+    printPdf(
+      "ERP Dashboard Özeti",
+      ["Gösterge", "Değer"],
+      dashboardKpiRows(),
+      `Dönem: ${periodLabel}`
+    );
+  }
+
   const dashboard = useMemo(() => {
     const decisionTotal = decisions.length;
     const decisionCompleted = decisions.filter(isDecisionCompleted).length;
@@ -512,6 +641,18 @@ function mapDecision(r: any): Decision {
     };
   }, [decisions, projectOrders, customerOrders, productionRows]);
 
+  const MATERIAL_COLORS = ["#475569", "#ea580c", "#7c3aed", "#0ea5e9", "#14b8a6", "#ec4899"];
+  const materialChart = [
+    { name: "Siyah Sac", value: Math.round(dashboard.siyahSac) },
+    { name: "Hardox", value: Math.round(dashboard.hardox) },
+    { name: "MC700 / Strenx", value: Math.round(dashboard.mc700) },
+    { name: "Alüminyum", value: Math.round(dashboard.aluminyum) },
+    { name: "CrNi", value: Math.round(dashboard.crni) },
+    { name: "Talaşlı İmalat", value: Math.round(dashboard.talasli) },
+  ];
+  const materialTotal = materialChart.reduce((t, x) => t + x.value, 0);
+  const materialPieData = materialChart.filter((x) => x.value > 0);
+
   const PIE_COLORS = [
     "#2563eb",
     "#16a34a",
@@ -602,6 +743,59 @@ function mapDecision(r: any): Decision {
           </div>
         </div>
 
+        <div className="bg-slate-800 rounded-2xl border border-slate-700 p-5 mb-6 flex flex-wrap items-end gap-4">
+          <div>
+            <label className="block text-xs text-slate-300 mb-1" htmlFor="dash-year">Yıl</label>
+            <select
+              id="dash-year"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              className="bg-white text-slate-900 rounded-lg px-3 py-2 min-w-[120px]"
+            >
+              <option value="">Tüm yıllar</option>
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-slate-300 mb-1" htmlFor="dash-month">Ay</label>
+            <select
+              id="dash-month"
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className="bg-white text-slate-900 rounded-lg px-3 py-2 min-w-[140px]"
+            >
+              <option value="">Tüm aylar</option>
+              {MONTHS.map((m, i) => (
+                <option key={m} value={String(i + 1)}>{m}</option>
+              ))}
+            </select>
+          </div>
+          {(yearFilter || monthFilter) && (
+            <button
+              type="button"
+              onClick={() => { setYearFilter(""); setMonthFilter(""); }}
+              className="text-blue-300 underline text-sm pb-2"
+            >
+              Süzmeyi temizle
+            </button>
+          )}
+          <p className="text-slate-300 text-sm pb-2 flex-1 min-w-[220px]">
+            Dönem: <b className="text-white">{periodLabel}</b>. Tüm paneller ve grafikler
+            seçilen döneme göre hesaplanır. Tarih alanı: sipariş tarihi
+            (kararlarda toplantı tarihi, üretimde bağlı siparişin tarihi).
+          </p>
+          <div className="flex gap-3" data-tf-noprint>
+            <button type="button" onClick={downloadDashboardExcel} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-2 font-semibold">
+              Excel indir
+            </button>
+            <button type="button" onClick={downloadDashboardPdf} className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-4 py-2 font-semibold">
+              PDF indir
+            </button>
+          </div>
+        </div>
+
         <Section title="Karar Kayıtları Özeti">
           <KpiCard title="Toplam Karar" value={dashboard.decisionTotal} color="bg-blue-600" />
           <KpiCard title="Açık Karar" value={dashboard.decisionOpen} color="bg-yellow-600" />
@@ -631,6 +825,74 @@ function mapDecision(r: any): Decision {
           <KpiCard title="CrNi KG" value={Math.round(dashboard.crni)} color="bg-teal-600" />
           <KpiCard title="Talaşlı KG" value={Math.round(dashboard.talasli)} color="bg-pink-600" />
         </Section>
+
+        <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6 mb-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
+            <h3 className="text-xl font-bold text-white">
+              Malzeme Çeşidine Göre Ağırlık (Proje Siparişleri)
+            </h3>
+            <p className="text-2xl font-bold text-emerald-400">
+              Genel Toplam: {materialTotal.toLocaleString("tr-TR")} kg
+            </p>
+          </div>
+          <p className="text-slate-400 text-sm mb-4">
+            Malzeme kırılımı yalnızca Proje Siparişlerinde tutulur ({dashboard.totalProjectOrders} kayıt).
+            Müşteri siparişlerinin toplam ağırlığı ({Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg)
+            malzemeye ayrılmadığı için aşağıda ayrı grafikte gösterilir; iki toplam birbirine eklenmez.
+            Veri girilmemiş malzemeler 0 kg görünür.
+          </p>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="h-[320px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={materialChart} margin={{ top: 25, right: 20, left: 10, bottom: 50 }}>
+                  <XAxis
+                    dataKey="name"
+                    interval={0}
+                    angle={-25}
+                    textAnchor="end"
+                    tick={{ fill: "#ffffff", fontSize: 12 }}
+                  />
+                  <YAxis tick={{ fill: "#ffffff" }} />
+                  <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                    {materialChart.map((_, i) => (
+                      <Cell key={i} fill={MATERIAL_COLORS[i % MATERIAL_COLORS.length]} />
+                    ))}
+                    <LabelList
+                      dataKey="value"
+                      position="top"
+                      fill="#e2e8f0"
+                      fontSize={12}
+                      formatter={(v: any) => `${Number(v).toLocaleString("tr-TR")} kg`}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="h-[320px]">
+              {materialPieData.length === 0 ? (
+                <p className="text-slate-300 pt-10">Bu dönemde malzeme ağırlığı girilmiş proje siparişi yok (0 kg).</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={materialPieData} dataKey="value" nameKey="name" outerRadius={105} label={pieLabel}>
+                      {materialPieData.map((m) => (
+                        <Cell key={m.name} fill={MATERIAL_COLORS[materialChart.findIndex((x) => x.name === m.name) % MATERIAL_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
+                    <Legend
+                      layout="vertical"
+                      align="right"
+                      verticalAlign="middle"
+                      formatter={(v: any) => <span style={{ color: "#e2e8f0", fontSize: 12 }}>{String(v)}</span>}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </div>
+        </div>
 
         <Section title="Üretim Özeti">
           <KpiCard title="Üretim Kaydı" value={dashboard.productionTotal} color="bg-blue-700" />

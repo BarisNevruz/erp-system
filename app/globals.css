@@ -129,3 +129,24 @@ body {
   white-space: nowrap;
   min-width: 220px;
 }
+/* Yazdırma / PDF: menü, düğmeler ve filtre satırları basılmasın; tablolar tam yükseklikte */
+@media print {
+  aside,
+  [data-tf-noprint],
+  tr[data-tf-row],
+  caption[data-tf-caption] button {
+    display: none !important;
+  }
+  .overflow-x-auto,
+  .overflow-auto {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  main,
+  section {
+    padding: 0 !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}
