@@ -1,5 +1,6 @@
 "use client";
 
+import { isProductionDone, isProductionLate } from "@/lib/production-status";
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -111,16 +112,8 @@ export default function ProductionDashboardPage() {
   }
 
   function getStatus(p: Row) {
-    const termin = p.order?.termin_tarihi;
-    const gun = kalanGun(termin);
-
-    if (
-      termin &&
-      gun < 0 &&
-      Number(p.uretim_yuzdesi || 0) < 100 &&
-      p.uretim_durumu !== "Tamamlandı" &&
-      p.uretim_durumu !== "Sevk Edildi"
-    ) {
+    // Gecikme tanımı tüm sayfalarda ortaktır (lib/production-status)
+    if (isProductionLate(p.order?.termin_tarihi, p.uretim_durumu, p.uretim_yuzdesi)) {
       return "Geciken";
     }
 
@@ -134,10 +127,9 @@ export default function ProductionDashboardPage() {
     return s === "Devam Ediyor" || s === "Üretime Başlandı" || s === "Planlandı";
   }).length;
 
-  const tamamlanan = productions.filter((p) => {
-    const s = getStatus(p);
-    return s === "Tamamlandı" || s === "Sevk Edildi" || Number(p.uretim_yuzdesi || 0) >= 100;
-  }).length;
+  const tamamlanan = productions.filter((p) =>
+    isProductionDone(p.uretim_durumu, p.uretim_yuzdesi)
+  ).length;
 
   const geciken = productions.filter((p) => getStatus(p) === "Geciken").length;
 

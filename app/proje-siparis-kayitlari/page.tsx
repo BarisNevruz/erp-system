@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { materialTotals, type MaterialRow } from "@/lib/material-stats";
 import * as XLSX from "xlsx";
 import {
   BarChart,
@@ -324,14 +325,8 @@ async function uretimeAktar(k: ProjectOrder) {
     0
   );
 
-  const malzemeTonajData = [
-    { name: "Siyah Sac", kg: toplamSiyahSac },
-    { name: "Hardox", kg: toplamHardox },
-    { name: "MC700", kg: toplamMc700 },
-    { name: "Alüminyum", kg: toplamAluminyum },
-    { name: "CrNi", kg: toplamCrni },
-    { name: "Talaşlı", kg: toplamTalasli },
-  ];
+  // Dashboard ile ortak hesaplama ve renkler (lib/material-stats)
+  const malzemeTonajData = materialTotals(filtreliKayitlar as MaterialRow[]);
 
   const musteriTonajData = Object.values(
     filtreliKayitlar.reduce((acc: any, k) => {
@@ -828,11 +823,16 @@ async function uretimeAktar(k: ProjectOrder) {
                     />
                     <YAxis tick={{ fontSize: 11, fill: "#334155" }} />
                     <Tooltip
+                      cursor={{ fill: "rgba(148,163,184,0.12)" }}
                       formatter={(value) =>
                         `${Number(value).toLocaleString("tr-TR")} kg`
                       }
                     />
-                    <Bar dataKey="kg" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="kg" radius={[6, 6, 0, 0]}>
+                      {malzemeTonajData.map((m) => (
+                        <Cell key={m.key} fill={m.color} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               ) : (

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
+import { isProductionDone, isProductionLate } from "@/lib/production-status";
 
 type CustomerOrder = {
   id: string;
@@ -109,17 +110,13 @@ export default function ProductionTrackingPage() {
   }
 
   function getStatus(row: Row) {
-    const termin = row.order?.termin_tarihi
-      ? new Date(row.order.termin_tarihi)
-      : null;
-
-    const today = new Date();
-
+    // Gecikme tanımı tüm sayfalarda ortaktır (lib/production-status)
     if (
-      termin &&
-      termin < today &&
-      row.uretim_yuzdesi < 100 &&
-      row.uretim_durumu !== "Sevk Edildi"
+      isProductionLate(
+        row.order?.termin_tarihi,
+        row.uretim_durumu,
+        row.uretim_yuzdesi
+      )
     ) {
       return "Geciken";
     }
@@ -195,8 +192,8 @@ export default function ProductionTrackingPage() {
       getStatus(r) === "Devam Ediyor"
   ).length;
   const delayed = rows.filter((r) => getStatus(r) === "Geciken").length;
-  const completed = rows.filter(
-    (r) => getStatus(r) === "Tamamlandı" || getStatus(r) === "Sevk Edildi"
+  const completed = rows.filter((r) =>
+    isProductionDone(r.uretim_durumu, r.uretim_yuzdesi)
   ).length;
 
   return (
@@ -266,138 +263,96 @@ export default function ProductionTrackingPage() {
             <Kpi title="Tamamlanan" value={completed} />
           </div>
 
-          <div className="space-y-3">
-            {filteredRows.map((row) => {
-              const status = getStatus(row);
-              const isCompleted =
-                status === "Tamamlandı" || status === "Sevk Edildi";
+          <div className="bg-white rounded-xl border border-slate-200 overflow-auto max-h-[68vh]">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-100 text-slate-700 sticky top-0 z-10">
+                <tr>
+                  <th className="px-2 py-1.5 text-left">Üretim No</th>
+                  <th className="px-2 py-1.5 text-left">Müşteri</th>
+                  <th className="px-2 py-1.5 text-left">Proje</th>
+                  <th className="px-2 py-1.5 text-left">Ürün</th>
+                  <th className="px-2 py-1.5 text-left">Termin</th>
+                  <th className="px-2 py-1.5 text-left">Durum</th>
+                  <th className="px-2 py-1.5 text-left">Üretim %</th>
+                  <th className="px-2 py-1.5 text-left">Son Aşama</th>
+                  <th className="px-2 py-1.5 text-left">Sorumlu</th>
+                  <th className="px-2 py-1.5 text-left">Bitiş</th>
+                  <th className="px-2 py-1.5 text-left">Not</th>
+                  <th className="px-2 py-1.5 text-left">İşlem</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((row) => {
+                  const status = getStatus(row);
+                  const isCompleted =
+                    status === "Tamamlandı" || status === "Sevk Edildi";
 
-              return (
-                <div
-                  key={row.id}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4"
-                >
-                  <div className="grid grid-cols-2 md:grid-cols-7 gap-4 items-center">
-                    <div>
-                      <p className="text-xs text-slate-500">Üretim No</p>
-                      <p className="font-bold text-slate-900">
-                        {row.uretim_no || "-"}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Müşteri</p>
-                      <p className="font-semibold text-slate-900">
-                        {row.order?.musteri || "-"}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Proje</p>
-                      <p className="text-slate-800">
-                        {row.order?.proje_adi || "-"}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Ürün</p>
-                      <p className="text-slate-800">
-                        {row.order?.urun_tipi || "-"}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Termin</p>
-                      <p className="text-slate-800">
-                        {row.order?.termin_tarihi || "-"}
-                      </p>
-                    </div>
-
-                    <div>
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-semibold ${statusClass(
-                          status
-                        )}`}
-                      >
-                        {status}
-                      </span>
-                    </div>
-
-                    <div>
-                      <button
-                        onClick={() => markCompleted(row)}
-                        disabled={isCompleted}
-                        className={
-                          isCompleted
-                            ? "bg-slate-300 text-slate-500 rounded-xl px-3 py-2 font-semibold cursor-not-allowed"
-                            : "bg-green-600 hover:bg-green-700 text-white rounded-xl px-3 py-2 font-semibold"
-                        }
-                      >
-                        {isCompleted ? "Tamamlandı" : "Tamamlandı Yap"}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-4 pt-4 border-t border-slate-100">
-                    <div>
-                      <p className="text-xs text-slate-500">Üretim %</p>
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 bg-slate-200 rounded-full h-2">
-                          <div
-                            className={`h-2 rounded-full ${
-                              status === "Geciken"
-                                ? "bg-red-500"
-                                : status === "Planlandı"
-                                ? "bg-blue-500"
-                                : "bg-green-500"
-                            }`}
-                            style={{
-                              width: `${Math.min(
-                                Number(row.uretim_yuzdesi) || 0,
-                                100
-                              )}%`,
-                            }}
-                          />
-                        </div>
-                        <span className="font-semibold text-slate-900">
-                          {row.uretim_yuzdesi || 0}%
+                  return (
+                    <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50">
+                      <td className="px-2 py-1 font-bold text-slate-900 whitespace-nowrap">{row.uretim_no || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800">{row.order?.musteri || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800">{row.order?.proje_adi || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800">{row.order?.urun_tipi || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800 whitespace-nowrap">{row.order?.termin_tarihi || "-"}</td>
+                      <td className="px-2 py-1 whitespace-nowrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusClass(
+                            status
+                          )}`}
+                        >
+                          {status}
                         </span>
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Son Aşama</p>
-                      <p className="text-slate-800">{row.son_asama || "-"}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Sorumlu</p>
-                      <p className="text-slate-800">{row.sorumlu || "-"}</p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Bitiş Tarihi</p>
-                      <p className="text-slate-800">
-                        {row.bitis_tarihi || "-"}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-xs text-slate-500">Not</p>
-                      <p className="text-slate-800 line-clamp-2">
-                        {row.notlar || "-"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {filteredRows.length === 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-                Kayıt bulunamadı.
-              </div>
-            )}
+                      </td>
+                      <td className="px-2 py-1 whitespace-nowrap">
+                        <div className="flex items-center gap-2 min-w-[110px]">
+                          <div className="flex-1 bg-slate-200 rounded-full h-1.5">
+                            <div
+                              className={`h-1.5 rounded-full ${
+                                status === "Geciken"
+                                  ? "bg-red-500"
+                                  : status === "Planlandı"
+                                  ? "bg-blue-500"
+                                  : "bg-green-500"
+                              }`}
+                              style={{
+                                width: `${Math.min(Number(row.uretim_yuzdesi) || 0, 100)}%`,
+                              }}
+                            />
+                          </div>
+                          <span className="font-semibold text-slate-900 w-9 text-right">
+                            {row.uretim_yuzdesi || 0}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-2 py-1 text-slate-800">{row.son_asama || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800">{row.sorumlu || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800 whitespace-nowrap">{row.bitis_tarihi || "-"}</td>
+                      <td className="px-2 py-1 text-slate-700 max-w-[220px] truncate" title={row.notlar || ""}>{row.notlar || "-"}</td>
+                      <td className="px-2 py-1 whitespace-nowrap">
+                        <button
+                          onClick={() => markCompleted(row)}
+                          disabled={isCompleted}
+                          className={
+                            isCompleted
+                              ? "bg-slate-200 text-slate-500 rounded-md px-2 py-0.5 text-xs font-semibold cursor-not-allowed"
+                              : "bg-green-100 hover:bg-green-200 text-green-800 rounded-md px-2 py-0.5 text-xs font-semibold"
+                          }
+                        >
+                          {isCompleted ? "Tamamlandı" : "Tamamlandı Yap"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filteredRows.length === 0 && (
+                  <tr>
+                    <td colSpan={12} className="px-3 py-6 text-center text-slate-600">
+                      Kayıt bulunamadı.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
 
           {loading && (
@@ -411,9 +366,9 @@ export default function ProductionTrackingPage() {
 
 function Kpi({ title, value }: { title: string; value: number }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-      <p className="text-slate-500 text-sm">{title}</p>
-      <p className="text-3xl font-bold text-slate-900 mt-2">{value}</p>
+    <div className="bg-white rounded-lg border border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2">
+      <p className="text-slate-600 text-sm">{title}</p>
+      <p className="text-xl font-bold text-slate-900">{value}</p>
     </div>
   );
 }

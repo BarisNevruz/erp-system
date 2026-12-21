@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import Sidebar from "@/components/Sidebar";
 import { exportXlsx, fileStamp, printPdf } from "@/lib/export";
+import { materialTotals } from "@/lib/material-stats";
+import { isProductionDone } from "@/lib/production-status";
 
 import {
   BarChart,
@@ -94,8 +96,10 @@ function DashboardContent() {
   const [fullName, setFullName] = useState("Kullanıcı");
 
   const [decisionsAll, setDecisions] = useState<Decision[]>([]);
-  // Proje Siparişleri (dışarıya kesim/büküm) dashboard'da gösterilmez.
-  const projectOrdersAll: ProjectOrder[] = [];
+  // Proje Siparişleri yalnızca malzeme çeşidi grafiği için okunur (Proje Sipariş Kayıtları ile ortak veri).
+  const [projectOrdersAll, setProjectOrders] = useState<ProjectOrder[]>([]);
+  const [statusBusy, setStatusBusy] = useState<string | null>(null);
+  const [statusErr, setStatusErr] = useState("");
   const [customerOrdersAll, setCustomerOrders] = useState<CustomerOrder[]>([]);
   const [productionRowsAll, setProductionRows] = useState<ProductionTracking[]>([]);
 
@@ -124,7 +128,7 @@ function DashboardContent() {
     inPeriod(d.toplanti_tarihi || d.created_at)
   );
   const projectOrders = projectOrdersAll.filter((p) =>
-    inPeriod(p.proje_siparis_tarihi)
+    inPeriod(p.proje_siparis_tarihi || (p as any).created_at)
   );
   const customerOrders = customerOrdersAll.filter((o) =>
     inPeriod(o.siparis_tarihi)
@@ -174,8 +178,23 @@ function DashboardContent() {
     }
   }
 
+  async function updateDecisionStatus(id: string, durum: string) {
+    setStatusBusy(id);
+    setStatusErr("");
+    const { error } = await supabase
+      .from("meeting_decisions")
+      .update({ durum })
+      .eq("id", id);
+    setStatusBusy(null);
+    if (error) {
+      setStatusErr("Durum güncellenemedi: " + error.message);
+      return;
+    }
+    setDecisions((prev) => prev.map((d) => (d.id === id ? { ...d, durum } : d)));
+  }
+
   async function loadDashboardData() {
-    const [decisionRes, customerRes, productionRes] =
+    const [decisionRes, customerRes, productionRes, projectRes] =
       await Promise.all([
         supabase
           .from("meeting_decisions")
@@ -191,7 +210,11 @@ function DashboardContent() {
           .from("production_tracking")
           .select("*")
           .order("created_at", { ascending: true }),
+
+        supabase.from("project_orders").select("*"),
       ]);
+
+    setProjectOrders((projectRes.data || []) as ProjectOrder[]);
 
     setDecisions((decisionRes.data || []).map(mapDecision));
     const orders: CustomerOrder[] = customerRes.data || [];
@@ -304,7 +327,7 @@ function mapDecision(r: any): Decision {
     id: String(r.id || ""),
     toplanti_no: getText(r, ["toplanti_no", "meetingNo", "meeting_no"]),
     karar: getDecisionText(r),
-    sorumlu: getText(r, ["responsible", "sorumlu"]),
+    sorumlu: getText(r, ["responsible", "sorumlu_kisi", "sorumlu"]),
     birim: getText(r, ["department", "birim"]),
     oncelik: getText(r, ["priority", "oncelik"]) || "Normal",
     termin_tarihi: getText(r, [
@@ -412,16 +435,7 @@ function mapDecision(r: any): Decision {
   }
 
   function isProductionCompleted(p: ProductionTracking) {
-    const durum = normalizeText(p.durum);
-
-    return (
-      durum === "sevk edildi" ||
-      durum === "sevk" ||
-      durum === "tamamlandı" ||
-      durum === "tamamlandi" ||
-      durum === "iptal" ||
-      Number(p.uretim_yuzdesi || 0) >= 100
-    );
+    return isProductionDone(p.durum, p.uretim_yuzdesi);
   }
 
   const canEdit = role === "Yönetici" || role === "Mühendis";
@@ -701,31 +715,15 @@ function mapDecision(r: any): Decision {
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "tr"));
   })();
 
-  // Malzeme çeşidine göre ağırlık (müşteri siparişlerindeki malzeme sütunlarından).
-  // Malzemeye ayrılmamış KG "Malzeme belirtilmemiş" olarak ayrıca gösterilir.
-  const MATERIAL_COLORS = ["#94a3b8", "#fb923c", "#a78bfa", "#38bdf8", "#2dd4bf", "#f472b6", "#cbd5e1"];
-  const materialDefs: { name: string; key: keyof CustomerOrder }[] = [
-    { name: "Siyah Sac", key: "siyah_sac_kg" },
-    { name: "Hardox", key: "hardox_kg" },
-    { name: "MC700 / Strenx", key: "mc700_strenx_kg" },
-    { name: "Alüminyum", key: "aluminyum_kg" },
-    { name: "CrNi", key: "crni_kg" },
-    { name: "Talaşlı İmalat", key: "talasli_imalat_kg" },
-  ];
-  const materialChart = (() => {
-    const rows = materialDefs.map((m) => ({
-      name: m.name,
-      value: Math.round(
-        customerOrders.reduce((t, o) => t + Number((o as any)[m.key] || 0), 0)
-      ),
-    }));
-    const classified = rows.reduce((t, r) => t + r.value, 0);
-    const rest = Math.max(0, Math.round(dashboard.customerKg) - classified);
-    return [...rows, { name: "Malzeme belirtilmemiş", value: rest }];
-  })();
+  // Malzeme çeşidine göre ağırlık: Proje Sipariş Kayıtları ile aynı ortak hesaplama (lib/material-stats).
+  const materialChart = materialTotals(projectOrders).map((m) => ({
+    name: m.name,
+    value: m.kg,
+    color: m.color,
+  }));
   const materialTotal = materialChart.reduce((t, x) => t + x.value, 0);
-  const ordersWithMaterial = customerOrders.filter((o) =>
-    materialDefs.some((m) => Number((o as any)[m.key] || 0) > 0)
+  const materialRecordCount = projectOrders.filter(
+    (p) => Number((p as any).toplam_malzeme_kg || 0) > 0
   ).length;
 
   // Ürün tipine göre ağırlık (KG verisi olmayan siparişler ayrıca sayılır)
@@ -1000,15 +998,13 @@ function mapDecision(r: any): Decision {
         <div className="bg-white rounded-xl border border-slate-200 p-3 mb-6">
           <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
             <h3 className="text-sm font-bold text-slate-800">Malzeme Çeşidine Göre Ağırlık</h3>
-            <p className="text-2xl font-bold text-emerald-700">
+            <p className="text-xl font-bold text-emerald-700">
               Genel Toplam: {materialTotal.toLocaleString("tr-TR")} kg
             </p>
           </div>
           <p className="text-slate-600 text-xs mb-2">
-            Malzeme bilgisi girilen sipariş: {ordersWithMaterial} / {customerOrders.length}. Excel'de malzeme
-            sütunları (Siyah Sac, Hardox, MC700/Strenx, Alüminyum, CrNi, Talaşlı İmalat) bulunursa aktarım bu
-            alanları doldurur. Malzemeye ayrılmamış ağırlık "Malzeme belirtilmemiş" olarak görünür.
-            Veri girilmemiş malzemeler 0 kg gösterilir.
+            Kaynak: Proje Sipariş Kayıtları ({projectOrders.length} kayıt, malzeme girilen {materialRecordCount}).
+            Proje Sipariş Kayıtları sayfasındaki &quot;Malzeme Bazlı Tonaj&quot; grafiğiyle aynı veridir.
           </p>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div className="h-[260px]">
@@ -1022,10 +1018,13 @@ function mapDecision(r: any): Decision {
                     tick={{ fill: chartC.text, fontSize: 12 }}
                   />
                   <YAxis tick={{ fill: chartC.text }} />
-                  <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
+                  <Tooltip
+                    cursor={{ fill: "rgba(148,163,184,0.12)" }}
+                    formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]}
+                  />
                   <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                    {materialChart.map((_, i) => (
-                      <Cell key={i} fill={MATERIAL_COLORS[i % MATERIAL_COLORS.length]} />
+                    {materialChart.map((m) => (
+                      <Cell key={m.name} fill={m.color} />
                     ))}
                     <LabelList
                       dataKey="value"
@@ -1040,7 +1039,7 @@ function mapDecision(r: any): Decision {
             </div>
             <div className="h-[260px]">
               {materialTotal === 0 ? (
-                <p className="text-slate-600 pt-10">Bu dönemde ağırlık verisi yok (0 kg).</p>
+                <p className="text-slate-600 pt-10">Bu dönemde malzeme verisi yok (0 kg).</p>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -1048,16 +1047,17 @@ function mapDecision(r: any): Decision {
                       data={materialChart.filter((m) => m.value > 0)}
                       dataKey="value"
                       nameKey="name"
-                      outerRadius={80}
+                      innerRadius="45%"
+                      outerRadius="85%"
+                      paddingAngle={1}
+                      stroke="none"
                       label={pieLabel}
+                      labelLine={false}
                     >
                       {materialChart
                         .filter((m) => m.value > 0)
                         .map((m) => (
-                          <Cell
-                            key={m.name}
-                            fill={MATERIAL_COLORS[materialChart.findIndex((x) => x.name === m.name) % MATERIAL_COLORS.length]}
-                          />
+                          <Cell key={m.name} fill={m.color} />
                         ))}
                     </Pie>
                     <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
@@ -1242,12 +1242,34 @@ function mapDecision(r: any): Decision {
                   isDecisionCompleted(d)
                 );
 
+                const durumSecenek = ["Bekliyor", "Devam Ediyor", "Tamamlandı"];
+                if (d.durum && !durumSecenek.includes(d.durum)) durumSecenek.push(d.durum);
+
                 return (
                   <InfoRow
                     key={d.id}
                     title={d.karar || "Karar metni boş"}
                     badge={gecikti ? "GECİKTİ" : d.oncelik}
                     danger={gecikti}
+                    action={
+                      canEdit ? (
+                        <select
+                          aria-label="Karar durumu"
+                          value={d.durum || "Bekliyor"}
+                          disabled={statusBusy === d.id}
+                          onChange={(e) => updateDecisionStatus(d.id, e.target.value)}
+                          className="border border-slate-300 bg-white text-slate-900 rounded-md px-2 py-1 text-xs"
+                        >
+                          {durumSecenek.map((o) => (
+                            <option key={o} value={o}>
+                              {o}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-slate-600">{d.durum || "Bekliyor"}</span>
+                      )
+                    }
                     text={`Toplantı No: ${d.toplanti_no || "-"} | Sorumlu: ${
                       d.sorumlu || "-"
                     } | Birim: ${d.birim || "-"} | Termin: ${
@@ -1256,6 +1278,16 @@ function mapDecision(r: any): Decision {
                   />
                 );
               })}
+              {statusErr && <p className="text-xs text-red-600">{statusErr}</p>}
+              {dashboard.criticalOrLateDecisions.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => router.push("/decision-records")}
+                  className="text-xs font-semibold text-blue-700 hover:underline"
+                >
+                  Tümünü gör ({dashboard.criticalOrLateDecisions.length} karar) →
+                </button>
+              )}
             </ListBox>
           </div>
 
@@ -1399,11 +1431,13 @@ function InfoRow({
   text,
   badge,
   danger = false,
+  action,
 }: {
   title: string;
   text: string;
   badge: string;
   danger?: boolean;
+  action?: React.ReactNode;
 }) {
   return (
     <div
@@ -1415,15 +1449,18 @@ function InfoRow({
     >
       <div className="flex items-start justify-between gap-3">
         <h4 className="font-semibold text-slate-900">{title}</h4>
-        <span
-          className={
-            danger
-              ? "text-red-600 font-bold text-sm"
-              : "text-blue-600 font-bold text-sm"
-          }
-        >
-          {badge}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          {action}
+          <span
+            className={
+              danger
+                ? "text-red-600 font-bold text-sm"
+                : "text-blue-600 font-bold text-sm"
+            }
+          >
+            {badge}
+          </span>
+        </div>
       </div>
 
       <p className="text-sm text-slate-600 mt-2">{text}</p>
