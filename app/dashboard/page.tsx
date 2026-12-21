@@ -60,6 +60,8 @@ type CustomerOrder = {
   siparis_tarihi: string;
   termin_tarihi: string;
   durum: string;
+  toplam_kg?: number | string | null;
+  created_at?: string;
 };
 
 type ProductionTracking = {
@@ -72,6 +74,7 @@ type ProductionTracking = {
   durum: string;
   uretim_yuzdesi: number;
   termin_tarihi: string;
+  order_id: string;
 };
 
 function DashboardContent() {
@@ -128,13 +131,37 @@ function DashboardContent() {
         supabase
           .from("production_tracking")
           .select("*")
-          .order("termin_tarihi", { ascending: true }),
+          .order("created_at", { ascending: true }),
       ]);
 
     setDecisions((decisionRes.data || []).map(mapDecision));
     setProjectOrders(projectRes.data || []);
-    setCustomerOrders(customerRes.data || []);
-    setProductionRows(productionRes.data || []);
+    const orders: CustomerOrder[] = customerRes.data || [];
+    const orderById = new Map(orders.map((o) => [String(o.id), o]));
+
+    // production_tracking tablosunda sipariş bilgisi, durum ve termin yok;
+    // bunlar bağlı siparişten (customer_order_id / project_id) alınır.
+    const production: ProductionTracking[] = (productionRes.data || []).map(
+      (p: any) => {
+        const orderId = String(p.customer_order_id || p.project_id || "");
+        const o = orderById.get(orderId);
+        return {
+          id: String(p.id),
+          uretim_no: p.uretim_no || "",
+          siparis_no: o?.siparis_no || "",
+          musteri: o?.musteri || "",
+          proje_adi: o?.proje_adi || "",
+          urun_tipi: o?.urun_tipi || "",
+          durum: p.uretim_durumu || "",
+          uretim_yuzdesi: Number(p.uretim_yuzdesi || 0),
+          termin_tarihi: o?.termin_tarihi || "",
+          order_id: orderId,
+        };
+      }
+    );
+
+    setCustomerOrders(orders);
+    setProductionRows(production);
   }
 
   function getText(r: any, keys: string[]) {
@@ -313,6 +340,11 @@ function mapDecision(r: any): Decision {
 
   function isCustomerCompleted(c: CustomerOrder) {
     const durum = normalizeText(c.durum);
+
+    // Üretim kayıtları olan siparişte: tüm üretim kayıtları bittiyse sipariş tamamdır.
+    const units = productionRows.filter((p) => p.order_id === String(c.id));
+    if (units.length > 0 && units.every(isProductionCompleted)) return true;
+
     return (
       durum === "sevk edildi" ||
       durum === "sevk" ||
@@ -329,6 +361,7 @@ function mapDecision(r: any): Decision {
       durum === "sevk" ||
       durum === "tamamlandı" ||
       durum === "tamamlandi" ||
+      durum === "iptal" ||
       Number(p.uretim_yuzdesi || 0) >= 100
     );
   }
@@ -351,6 +384,10 @@ function mapDecision(r: any): Decision {
     );
 
     const totalCustomerOrders = customerOrders.length;
+    const customerKg = customerOrders.reduce(
+      (t, x) => t + Number(x.toplam_kg || 0),
+      0
+    );
     const totalCustomerQty = customerOrders.reduce(
       (t, x) => t + Number(x.adet || 0),
       0
@@ -446,6 +483,7 @@ function mapDecision(r: any): Decision {
       criticalOrLateDecisions,
 
       totalCustomerOrders,
+      customerKg,
       totalCustomerQty,
       shippedCustomerOrders,
       activeCustomerOrders,
@@ -522,6 +560,7 @@ function mapDecision(r: any): Decision {
           <KpiCard title="Sevk Edilen" value={dashboard.shippedCustomerOrders} color="bg-green-600" />
           <KpiCard title="İşlemde Olan" value={dashboard.activeCustomerOrders} color="bg-orange-600" />
           <KpiCard title="Geciken" value={dashboard.lateCustomerOrders} color="bg-red-600" />
+          <KpiCard title="Toplam KG (Siparişler)" value={Math.round(dashboard.customerKg)} color="bg-emerald-600" />
         </Section>
 
         <Section title="Proje Siparişleri ve Malzeme Özeti">
@@ -615,11 +654,16 @@ function mapDecision(r: any): Decision {
               <p className="text-slate-300">Müşteri siparişi bulunamadı.</p>
             )}
 
-            {customerOrders.slice(0, 8).map((c) => (
+            {[...customerOrders]
+              .sort((a, b) =>
+                String(b.siparis_tarihi || "").localeCompare(String(a.siparis_tarihi || ""))
+              )
+              .slice(0, 8)
+              .map((c) => (
               <InfoRow
                 key={c.id}
                 title={`${c.siparis_no || "-"} - ${c.proje_adi || "-"}`}
-                badge={c.durum || "Bekliyor"}
+                badge={isCustomerCompleted(c) ? "Tamamlandı" : c.durum || "Bekliyor"}
                 text={`Müşteri: ${c.musteri || "-"} | Ürün: ${
                   c.urun_tipi || "-"
                 } | Adet: ${c.adet || 0} | Termin: ${c.termin_tarihi || "-"}`}
