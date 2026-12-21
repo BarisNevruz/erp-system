@@ -1,5 +1,4 @@
 // Sunucu tarafı giriş yardımcıları: profil/rol okuma ve e-posta + şifre doğrulama.
-import { supabase } from "@/lib/supabase";
 import { adminClient } from "@/lib/supabase-admin";
 import { sifreDogrula } from "@/lib/sifre";
 import { rolDuzelt, type Rol } from "@/lib/roller";
@@ -7,7 +6,8 @@ import { rolDuzelt, type Rol } from "@/lib/roller";
 export type Profil = { full_name: string | null; role: Rol; active: boolean };
 
 export async function profilGetir(email: string): Promise<Profil | null> {
-  const db = adminClient() ?? supabase;
+  const db = adminClient();
+  if (!db) return null;
   const { data } = await db
     .from("profiles")
     .select("full_name, role, active")
