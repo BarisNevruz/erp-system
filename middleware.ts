@@ -16,5 +16,6 @@ export const config = {
     "/daily/:path*",
     "/activity-records/:path*",
     "/settings/:path*",
+    "/excel-aktar/:path*",
   ],
 };

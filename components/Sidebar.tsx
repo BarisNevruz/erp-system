@@ -48,6 +48,7 @@ export default function Sidebar({
     { label: "Faaliyet Kayıtları", icon: "📄", path: "/activity-records" },
     { label: "Proje Sipariş Girişi", icon: "🛒", path: "/proje-siparis", editOnly: true },
     { label: "Proje Sipariş Kayıtları", icon: "📦", path: "/proje-siparis-kayitlari" },
+    { label: "Excel'den Veri Aktar", icon: "📥", path: "/excel-aktar", editOnly: true },
   ];
 
   const productionMenu: MenuItem[] = [

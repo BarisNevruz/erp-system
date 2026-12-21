@@ -143,6 +143,24 @@ export default function ProjeSiparisKayitlariPage() {
     verileriGetir();
   }
 async function uretimeAktar(k: ProjectOrder) {
+  // Aynı proje (proje adı + müşteri) daha önce aktarıldıysa tekrar ekleme.
+  const { data: mevcut, error: kontrolHatasi } = await supabase
+    .from("production_projects")
+    .select("id")
+    .eq("project_name", k.proje_adi)
+    .eq("customer_name", k.musteri_adi)
+    .limit(1);
+
+  if (kontrolHatasi) {
+    alert("Üretimde kayıtlı mı kontrol edilemedi: " + kontrolHatasi.message);
+    return;
+  }
+
+  if (mevcut && mevcut.length > 0) {
+    alert("Bu proje zaten üretime aktarılmış. Tekrar eklenmedi.");
+    return;
+  }
+
   const { error } = await supabase
     .from("production_projects")
     .insert([
