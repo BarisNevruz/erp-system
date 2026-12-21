@@ -88,7 +88,8 @@ function DashboardContent() {
   const [fullName, setFullName] = useState("Kullanıcı");
 
   const [decisionsAll, setDecisions] = useState<Decision[]>([]);
-  const [projectOrdersAll, setProjectOrders] = useState<ProjectOrder[]>([]);
+  // Proje Siparişleri (dışarıya kesim/büküm) dashboard'da gösterilmez.
+  const projectOrdersAll: ProjectOrder[] = [];
   const [customerOrdersAll, setCustomerOrders] = useState<CustomerOrder[]>([]);
   const [productionRowsAll, setProductionRows] = useState<ProductionTracking[]>([]);
 
@@ -166,17 +167,12 @@ function DashboardContent() {
   }
 
   async function loadDashboardData() {
-    const [decisionRes, projectRes, customerRes, productionRes] =
+    const [decisionRes, customerRes, productionRes] =
       await Promise.all([
         supabase
           .from("meeting_decisions")
           .select("*")
           .order("created_at", { ascending: false }),
-
-        supabase
-          .from("project_orders")
-          .select("*")
-          .order("termin_tarihi", { ascending: true }),
 
         supabase
           .from("customer_orders")
@@ -190,7 +186,6 @@ function DashboardContent() {
       ]);
 
     setDecisions((decisionRes.data || []).map(mapDecision));
-    setProjectOrders(projectRes.data || []);
     const orders: CustomerOrder[] = customerRes.data || [];
     const orderById = new Map(orders.map((o) => [String(o.id), o]));
 
@@ -437,9 +432,6 @@ function mapDecision(r: any): Decision {
       ["İşlemde Olan Sipariş", d.activeCustomerOrders],
       ["Geciken Sipariş", d.lateCustomerOrders],
       ["Müşteri Siparişleri Toplam KG", Math.round(d.customerKg)],
-      ["Proje Siparişi", d.totalProjectOrders],
-      ["Proje Siparişi Ürün Adedi", d.totalProjectQty],
-      ["Proje Malzeme Toplam KG", Math.round(d.totalKg)],
       ["Üretim Kaydı", d.productionTotal],
       ["Üretimde", d.productionActive],
       ["Tamamlanan / Sevk (Üretim)", d.productionCompleted],
@@ -453,13 +445,6 @@ function mapDecision(r: any): Decision {
     await exportXlsx(
       [
         { name: "Özet", rows: kpi },
-        {
-          name: "Malzeme KG",
-          rows: [
-            ...materialChart.map((m) => ({ "Malzeme Çeşidi": m.name, "KG": m.value })),
-            { "Malzeme Çeşidi": "TOPLAM", "KG": materialTotal },
-          ],
-        },
         {
           name: "Müşteri KG",
           rows: customerKgChart.map((c) => ({
@@ -641,18 +626,6 @@ function mapDecision(r: any): Decision {
     };
   }, [decisions, projectOrders, customerOrders, productionRows]);
 
-  const MATERIAL_COLORS = ["#475569", "#ea580c", "#7c3aed", "#0ea5e9", "#14b8a6", "#ec4899"];
-  const materialChart = [
-    { name: "Siyah Sac", value: Math.round(dashboard.siyahSac) },
-    { name: "Hardox", value: Math.round(dashboard.hardox) },
-    { name: "MC700 / Strenx", value: Math.round(dashboard.mc700) },
-    { name: "Alüminyum", value: Math.round(dashboard.aluminyum) },
-    { name: "CrNi", value: Math.round(dashboard.crni) },
-    { name: "Talaşlı İmalat", value: Math.round(dashboard.talasli) },
-  ];
-  const materialTotal = materialChart.reduce((t, x) => t + x.value, 0);
-  const materialPieData = materialChart.filter((x) => x.value > 0);
-
   const PIE_COLORS = [
     "#2563eb",
     "#16a34a",
@@ -812,87 +785,7 @@ function mapDecision(r: any): Decision {
           <KpiCard title="Toplam KG (Siparişler)" value={Math.round(dashboard.customerKg)} color="bg-emerald-600" />
         </Section>
 
-        <Section title="Proje Siparişleri ve Malzeme Özeti">
-          <KpiCard title="Proje Siparişi" value={dashboard.totalProjectOrders} color="bg-purple-600" />
-          <KpiCard title="Ürün Adedi" value={dashboard.totalProjectQty} color="bg-blue-600" />
-          <KpiCard title="Termin Yaklaşan" value={dashboard.approachingProjectOrders.length} color="bg-yellow-600" />
-          <KpiCard title="Geciken Sipariş" value={dashboard.lateProjectOrders.length} color="bg-red-700" />
-          <KpiCard title="Genel Toplam KG" value={Math.round(dashboard.totalKg)} color="bg-emerald-600" />
-          <KpiCard title="Siyah Sac KG" value={Math.round(dashboard.siyahSac)} color="bg-slate-600" />
-          <KpiCard title="Hardox KG" value={Math.round(dashboard.hardox)} color="bg-orange-700" />
-          <KpiCard title="MC700 / Strenx KG" value={Math.round(dashboard.mc700)} color="bg-violet-600" />
-          <KpiCard title="Alüminyum KG" value={Math.round(dashboard.aluminyum)} color="bg-sky-600" />
-          <KpiCard title="CrNi KG" value={Math.round(dashboard.crni)} color="bg-teal-600" />
-          <KpiCard title="Talaşlı KG" value={Math.round(dashboard.talasli)} color="bg-pink-600" />
-        </Section>
 
-        <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6 mb-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
-            <h3 className="text-xl font-bold text-white">
-              Malzeme Çeşidine Göre Ağırlık (Proje Siparişleri)
-            </h3>
-            <p className="text-2xl font-bold text-emerald-400">
-              Genel Toplam: {materialTotal.toLocaleString("tr-TR")} kg
-            </p>
-          </div>
-          <p className="text-slate-400 text-sm mb-4">
-            Malzeme kırılımı yalnızca Proje Siparişlerinde tutulur ({dashboard.totalProjectOrders} kayıt).
-            Müşteri siparişlerinin toplam ağırlığı ({Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg)
-            malzemeye ayrılmadığı için aşağıda ayrı grafikte gösterilir; iki toplam birbirine eklenmez.
-            Veri girilmemiş malzemeler 0 kg görünür.
-          </p>
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="h-[320px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={materialChart} margin={{ top: 25, right: 20, left: 10, bottom: 50 }}>
-                  <XAxis
-                    dataKey="name"
-                    interval={0}
-                    angle={-25}
-                    textAnchor="end"
-                    tick={{ fill: "#ffffff", fontSize: 12 }}
-                  />
-                  <YAxis tick={{ fill: "#ffffff" }} />
-                  <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
-                  <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                    {materialChart.map((_, i) => (
-                      <Cell key={i} fill={MATERIAL_COLORS[i % MATERIAL_COLORS.length]} />
-                    ))}
-                    <LabelList
-                      dataKey="value"
-                      position="top"
-                      fill="#e2e8f0"
-                      fontSize={12}
-                      formatter={(v: any) => `${Number(v).toLocaleString("tr-TR")} kg`}
-                    />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="h-[320px]">
-              {materialPieData.length === 0 ? (
-                <p className="text-slate-300 pt-10">Bu dönemde malzeme ağırlığı girilmiş proje siparişi yok (0 kg).</p>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={materialPieData} dataKey="value" nameKey="name" outerRadius={105} label={pieLabel}>
-                      {materialPieData.map((m) => (
-                        <Cell key={m.name} fill={MATERIAL_COLORS[materialChart.findIndex((x) => x.name === m.name) % MATERIAL_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
-                    <Legend
-                      layout="vertical"
-                      align="right"
-                      verticalAlign="middle"
-                      formatter={(v: any) => <span style={{ color: "#e2e8f0", fontSize: 12 }}>{String(v)}</span>}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </div>
-        </div>
 
         <Section title="Üretim Özeti">
           <KpiCard title="Üretim Kaydı" value={dashboard.productionTotal} color="bg-blue-700" />
@@ -968,7 +861,7 @@ function mapDecision(r: any): Decision {
               Müşteriye Göre Toplam Ağırlık (KG)
             </h3>
             <p className="text-sm text-amber-300">
-              KG verisi eksik sipariş: {ordersWithoutKg} / {customerOrders.length}
+              Genel toplam: {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg · KG verisi eksik sipariş: {ordersWithoutKg} / {customerOrders.length}
             </p>
           </div>
           <p className="text-slate-400 text-sm mb-4">
@@ -1029,26 +922,8 @@ function mapDecision(r: any): Decision {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
-          <ListBox title="Geciken Proje Siparişleri">
-            {dashboard.lateProjectOrders.length === 0 && (
-              <p className="text-slate-300">Geciken proje siparişi yok.</p>
-            )}
+        <div className="grid grid-cols-1 gap-6 mb-6">
 
-            {dashboard.lateProjectOrders.slice(0, 8).map((p) => (
-              <InfoRow
-                key={p.id}
-                title={p.proje_adi || "-"}
-                badge="GECİKTİ"
-                danger
-                text={`Müşteri: ${p.musteri_adi || "-"} | Ürün: ${
-                  p.urun_tipi || "-"
-                } | Termin: ${p.termin_tarihi || "-"} | Tamamlanma: %${
-                  p.tamamlanma_yuzdesi || 0
-                }`}
-              />
-            ))}
-          </ListBox>
 
           <ListBox title="Son Müşteri Siparişleri">
             {customerOrders.length === 0 && (
