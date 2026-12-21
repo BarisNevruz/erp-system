@@ -3,6 +3,55 @@
 // Eskiden doğrudan Supabase'e bağlanırdı; artık tüm sorgular /api/db üzerinden sunucuya gider.
 // supabase.from("tablo").select().eq()... zincirleri aynen çalışır, sonuç { data, error, count } biçimindedir.
 
+export interface Sonuc<T> {
+  data: T | null;
+  error: any;
+  count: number | null;
+  status: number;
+}
+
+/** Eski istemcideki gibi: select/insert/update/delete satır dizisi, single/maybeSingle tek satır verir. */
+export interface Sorgu<T> extends PromiseLike<Sonuc<T>> {
+  select(kolonlar?: string, secenek?: any): Sorgu<T>;
+  eq(kolon: string, deger: any): Sorgu<T>;
+  neq(kolon: string, deger: any): Sorgu<T>;
+  gt(kolon: string, deger: any): Sorgu<T>;
+  gte(kolon: string, deger: any): Sorgu<T>;
+  lt(kolon: string, deger: any): Sorgu<T>;
+  lte(kolon: string, deger: any): Sorgu<T>;
+  like(kolon: string, desen: string): Sorgu<T>;
+  ilike(kolon: string, desen: string): Sorgu<T>;
+  is(kolon: string, deger: any): Sorgu<T>;
+  in(kolon: string, degerler: readonly any[]): Sorgu<T>;
+  contains(kolon: string, deger: any): Sorgu<T>;
+  containedBy(kolon: string, deger: any): Sorgu<T>;
+  not(kolon: string, islem: string, deger: any): Sorgu<T>;
+  or(kosul: string, secenek?: any): Sorgu<T>;
+  filter(kolon: string, islem: string, deger: any): Sorgu<T>;
+  match(nesne: Record<string, any>): Sorgu<T>;
+  order(kolon: string, secenek?: any): Sorgu<T>;
+  limit(sayi: number, secenek?: any): Sorgu<T>;
+  range(bas: number, son: number, secenek?: any): Sorgu<T>;
+  single(): Sorgu<any>;
+  maybeSingle(): Sorgu<any>;
+}
+
+export interface Tablo {
+  select(kolonlar?: string, secenek?: any): Sorgu<any[]>;
+  insert(veri: any, secenek?: any): Sorgu<any[]>;
+  update(veri: any, secenek?: any): Sorgu<any[]>;
+  upsert(veri: any, secenek?: any): Sorgu<any[]>;
+  delete(secenek?: any): Sorgu<any[]>;
+}
+
+export interface Istemci {
+  from(tablo: string): Tablo;
+  auth: {
+    getSession(): Promise<{ data: { session: any }; error: any }>;
+    signOut(): Promise<{ error: any }>;
+  };
+}
+
 type Adim = [string, unknown[]];
 
 function sorguYap(tablo: string): any {
@@ -55,8 +104,8 @@ function sorguYap(tablo: string): any {
   return px;
 }
 
-export const supabase: any = {
-  from: (tablo: string) => sorguYap(tablo),
+export const supabase: Istemci = {
+  from: (tablo: string): Tablo => sorguYap(tablo),
   // Oturum artık next-auth ile yönetilir; bu iki çağrı eski kodun bozulmaması için bırakıldı.
   auth: {
     getSession: async () => ({ data: { session: null }, error: null }),
