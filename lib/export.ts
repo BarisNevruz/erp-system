@@ -4,7 +4,7 @@
  * bu yöntem Türkçe karakterleri (ğ, ş, İ, ı) sorunsuz basar.
  */
 
-import { IMZA, IMZA_CSS, IMZA_HTML, xlsxImza, xlsxYazar } from "./imza";
+import { IMZA, IMZA_CSS, IMZA_HTML } from "./imza";
 
 export type ExportRow = Record<string, string | number | null | undefined>;
 
@@ -47,12 +47,18 @@ export async function exportXlsx(
 ) {
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
-  xlsxYazar(wb);
+  wb.Props = { Author: IMZA, LastAuthor: IMZA, Company: IMZA };
   const used = new Set<string>();
   sheets.forEach((s) => {
-    const ws = XLSX.utils.json_to_sheet(s.rows.length ? s.rows : [{ Bilgi: "Kayıt yok" }], { origin: "A2" });
-    xlsxImza(XLSX, ws);
-    const header = Object.keys(s.rows[0] || { Bilgi: "" });
+    const veri: ExportRow[] = s.rows.length ? s.rows : [{ Bilgi: "Kayıt yok" }];
+    const header = Object.keys(veri[0]);
+    // A1 hücresi: imza; A2: başlıklar; altı: veriler
+    const aoa: (string | number | null | undefined)[][] = [
+      [IMZA],
+      header,
+      ...veri.map((r) => header.map((h) => r[h])),
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws["!cols"] = header.map((h) => {
       const max = s.rows.reduce(
         (m, r) => Math.max(m, String(r[h] ?? "").length),
