@@ -1,10 +1,35 @@
 "use client";
 
 import Sidebar from "@/components/Sidebar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+const VARSAYILAN_URUNLER = [
+  "Platform",
+  "Konteyner Taşıyıcı",
+  "Şase",
+  "Römork",
+  "Damper Treyler",
+  "Lowbed Treyler",
+  "Silobas Treyler",
+  "Araç Üstü Kasa",
+  "Yedek Parça",
+  "Özel Proje",
+];
+
 export default function ProjeSiparisPage() {
+  // Ürün tipleri Ayarlar'daki listeden (product_types) okunur; okunamazsa varsayılan liste kullanılır.
+  const [urunTipleri, setUrunTipleri] = useState<string[]>(VARSAYILAN_URUNLER);
+  useEffect(() => {
+    supabase
+      .from("product_types")
+      .select("name")
+      .eq("active", true)
+      .order("name", { ascending: true })
+      .then(({ data, error }) => {
+        if (!error && data && data.length) setUrunTipleri(data.map((x: { name: string }) => x.name));
+      });
+  }, []);
   const [form, setForm] = useState({
     proje_siparis_tarihi: "",
     termin_tarihi: "",
@@ -111,14 +136,11 @@ export default function ProjeSiparisPage() {
                 className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
               >
                 <option value="">Seçiniz</option>
-                <option value="Platform">Platform</option>
-                <option value="Lowbed">Lowbed</option>
-                <option value="Konteyner Taşıyıcı">Konteyner Taşıyıcı</option>
-                <option value="Damper Treyler">Damper Treyler</option>
-                <option value="Şase">Şase</option>
-                <option value="Araç Üstü Kasa">Araç Üstü Kasa</option>
-                <option value="Römork">Römork</option>
-                <option value="Özel Proje">Özel Proje</option>
+                {urunTipleri.map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
               </select>
             </div>
 

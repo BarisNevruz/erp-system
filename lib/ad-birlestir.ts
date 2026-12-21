@@ -24,6 +24,12 @@ export function urunBirlestir<T extends string | null | undefined>(x: T): T | st
   if (n.includes("KONTEYNER TASIYICI") || /(^| )K T T( |$)/.test(n) || /(^| )KTT( |$)/.test(n)) return "Konteyner Taşıyıcı";
   if (n.includes("ROMORK")) return "Römork";
   if (n.includes("SASI") || n.includes("SASE")) return "Şase";
+  if (n.includes("DAMPER")) return "Damper Treyler";
+  if (n.includes("SILOBAS")) return "Silobas Treyler";
+  if (n.includes("LOWBED")) return "Lowbed Treyler";
+  if (n.includes("KAMAG HURDA KASA") || n === "OZEL PROJE") return "Özel Proje";
+  if (n.includes("TEKER TABLASI") || n === "YEDEK PARCA") return "Yedek Parça";
+  if (n.includes("ARAC USTU KASA")) return "Araç Üstü Kasa";
   return bosluk(String(x));
 }
 
