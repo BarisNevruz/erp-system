@@ -1,6 +1,7 @@
 "use client";
 
 import Sidebar from "@/components/Sidebar";
+import SifreBelirle from "@/components/SifreBelirle";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -395,7 +396,7 @@ export default function SettingsPage() {
 
     const { error } = await supabase.from("profiles").insert([
       {
-        email: userEmail,
+        email: userEmail.trim().toLowerCase(),
         full_name: userFullName,
         role: userRole,
         active: true,
@@ -878,6 +879,8 @@ export default function SettingsPage() {
                 </tr>
               ))}
             </Table>
+
+            <SifreBelirle users={users} />
           </Panel>
 
           <Panel title="Kişi Listesi">

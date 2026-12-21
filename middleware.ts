@@ -21,5 +21,6 @@ export const config = {
     "/kaynakli-imalat.html",
     "/profil-kesim/:path*",
     "/profil-kesim.html",
+    "/sifre/:path*",
   ],
 };

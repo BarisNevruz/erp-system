@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getSession } from "next-auth/react";
+import { rolDuzelt, duzenleyebilirMi } from "@/lib/roller";
 import { usePathname, useRouter } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 
@@ -17,8 +19,7 @@ type MenuItem = {
 };
 
 export default function Sidebar({
-  fullName = "Kullanıcı",
-  role = "Operatör",
+  fullName: adProp = "",
 }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -28,7 +29,21 @@ export default function Sidebar({
   const [uretimAcik, setUretimAcik] = useState(true);
   const [sistemAcik, setSistemAcik] = useState(true);
 
-  const canEdit = role === "Yönetici" || role === "Mühendis";
+  // Ad ve rol, giriş yapan kişinin oturumundan gelir (sayfalardan elle verilen değer kullanılmaz).
+  // Oturum gelene kadar en kısıtlı menü gösterilir.
+  const [oturum, setOturum] = useState<{ ad: string; rol: string } | null>(null);
+  useEffect(() => {
+    let iptal = false;
+    getSession().then((s: any) => {
+      if (!iptal && s) setOturum({ ad: s.adSoyad || s.user?.name || "", rol: s.rol || "Görüntüleyici" });
+    });
+    return () => {
+      iptal = true;
+    };
+  }, []);
+  const role = rolDuzelt(oturum?.rol);
+  const fullName = oturum?.ad || adProp || "Kullanıcı";
+  const canEdit = duzenleyebilirMi(role);
 
   function active(path: string) {
     return pathname === path
@@ -166,6 +181,15 @@ export default function Sidebar({
       </nav>
 
       <div className={`${collapsed ? "p-2" : "p-3"}`}>
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={() => go("/sifre")}
+            className="keep-size w-full text-left px-3 py-1.5 mb-1 text-sm text-slate-300 hover:text-white"
+          >
+            🔑 Şifremi Değiştir
+          </button>
+        )}
         {!collapsed && <LogoutButton />}
       </div>
     </>
