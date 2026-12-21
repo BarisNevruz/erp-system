@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { getSession } from "next-auth/react";
-import { rolDuzelt, duzenleyebilirMi } from "@/lib/roller";
+import { rolDuzelt, type Rol } from "@/lib/roller";
+import { GomuluContext } from "@/components/GomuluContext";
 import { usePathname, useRouter } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 
@@ -15,7 +16,30 @@ type MenuItem = {
   label: string;
   icon: string;
   path: string;
-  editOnly?: boolean;
+  /** Boşsa her rol görür */
+  roller?: readonly Rol[];
+};
+
+// Eski adresler açıldığında menüde bağlı oldukları ana bölüm vurgulanır.
+const BOLUM: Record<string, string> = {
+  "/meeting": "/veri-girisi",
+  "/proje-siparis": "/veri-girisi",
+  "/daily": "/veri-girisi",
+  "/production-progress": "/veri-girisi",
+  "/production-stages": "/veri-girisi",
+  "/excel-aktar": "/veri-girisi",
+  "/customer-orders": "/kayitlar",
+  "/proje-siparis-kayitlari": "/kayitlar",
+  "/decision-records": "/kayitlar",
+  "/activity-records": "/kayitlar",
+  "/production-tracking": "/uretim",
+  "/production-dashboard": "/uretim",
+  "/production-projects": "/uretim",
+  "/production-planning": "/uretim",
+  "/production-capacity": "/uretim",
+  "/production-workers": "/uretim",
+  "/kaynakli-imalat": "/araclar",
+  "/profil-kesim": "/araclar",
 };
 
 export default function Sidebar({
@@ -26,7 +50,6 @@ export default function Sidebar({
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [uretimAcik, setUretimAcik] = useState(true);
   const [sistemAcik, setSistemAcik] = useState(true);
 
   // Ad ve rol, giriş yapan kişinin oturumundan gelir (sayfalardan elle verilen değer kullanılmaz).
@@ -43,10 +66,11 @@ export default function Sidebar({
   }, []);
   const role = rolDuzelt(oturum?.rol);
   const fullName = oturum?.ad || adProp || "Kullanıcı";
-  const canEdit = duzenleyebilirMi(role);
+  const gomulu = useContext(GomuluContext);
+  const bolum = BOLUM[pathname] ?? pathname;
 
   function active(path: string) {
-    return pathname === path
+    return bolum === path
       ? "bg-slate-800 text-white"
       : "text-slate-200 hover:bg-slate-800 hover:text-white";
   }
@@ -58,27 +82,10 @@ export default function Sidebar({
 
   const mainMenu: MenuItem[] = [
     { label: "Ana Sayfa", icon: "🏠", path: "/dashboard" },
-    { label: "Müşteri Siparişleri", icon: "📋", path: "/customer-orders" },
-    { label: "Toplantı Karar Girişi", icon: "📝", path: "/meeting", editOnly: true },
-    { label: "Karar Kayıtları", icon: "📁", path: "/decision-records" },
-    { label: "Günlük Faaliyet", icon: "🗓️", path: "/daily" },
-    { label: "Faaliyet Kayıtları", icon: "📄", path: "/activity-records" },
-    { label: "Proje Sipariş Girişi", icon: "🛒", path: "/proje-siparis", editOnly: true },
-    { label: "Proje Sipariş Kayıtları", icon: "📦", path: "/proje-siparis-kayitlari" },
-    { label: "Excel'den Veri Aktar", icon: "📥", path: "/excel-aktar", editOnly: true },
-    { label: "Kaynaklı İmalat Paketi", icon: "🔩", path: "/kaynakli-imalat" },
-    { label: "Profil Kesim Optimizasyonu", icon: "📐", path: "/profil-kesim" },
-  ];
-
-  const productionMenu: MenuItem[] = [
-    { label: "Üretim Takip", icon: "🏭", path: "/production-tracking" },
-    { label: "Üretim Personelleri", icon: "👷", path: "/production-workers" },
-    { label: "Üretim Projeleri", icon: "🧩", path: "/production-projects" },
-    { label: "Üretim İlerlemesi", icon: "📈", path: "/production-progress" },
-    { label: "Üretim Aşamaları", icon: "🔧", path: "/production-stages" },
-    { label: "Üretim Planlama", icon: "📅", path: "/production-planning" },
-    { label: "Kapasite Planlama", icon: "⚙️", path: "/production-capacity" },
-    { label: "Üretim Dashboard", icon: "📊", path: "/production-dashboard" },
+    { label: "Veri Girişi", icon: "✍️", path: "/veri-girisi", roller: ["Yönetici", "Mühendis", "Operatör"] },
+    { label: "Kayıtlar", icon: "📁", path: "/kayitlar" },
+    { label: "Üretim", icon: "🏭", path: "/uretim" },
+    { label: "Araçlar", icon: "🔩", path: "/araclar" },
   ];
 
   const systemMenu: MenuItem[] = [
@@ -87,7 +94,7 @@ export default function Sidebar({
   ];
 
   function MenuButton({ item }: { item: MenuItem }) {
-    if (item.editOnly && !canEdit) return null;
+    if (item.roller && !item.roller.includes(role)) return null;
 
     return (
       <button
@@ -139,25 +146,6 @@ export default function Sidebar({
           <MenuButton key={item.path} item={item} />
         ))}
 
-        <div className="pt-2 mt-2 border-t border-slate-800">
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => setUretimAcik(!uretimAcik)}
-              aria-expanded={uretimAcik}
-              className="keep-size w-full flex items-center justify-between px-3 py-1 mb-1 text-xs uppercase tracking-wide text-slate-400 hover:text-white"
-            >
-              <span>Üretim</span>
-              <span>{uretimAcik ? "▾" : "▸"}</span>
-            </button>
-          )}
-
-          {(collapsed || uretimAcik) &&
-            productionMenu.map((item) => (
-              <MenuButton key={item.path} item={item} />
-            ))}
-        </div>
-
         {role === "Yönetici" && (
           <div className="pt-2 mt-2 border-t border-slate-800">
             {!collapsed && (
@@ -194,6 +182,8 @@ export default function Sidebar({
       </div>
     </>
   );
+
+  if (gomulu) return null;
 
   return (
     <>

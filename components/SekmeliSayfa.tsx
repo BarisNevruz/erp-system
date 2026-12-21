@@ -1,0 +1,132 @@
+"use client";
+
+import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from "react";
+import { getSession } from "next-auth/react";
+import Sidebar from "@/components/Sidebar";
+import { GomuluContext } from "@/components/GomuluContext";
+import { rolDuzelt, type Rol } from "@/lib/roller";
+
+export type Sekme = {
+  /** Adres çubuğundaki #anahtar (yalnızca harf, rakam, tire) */
+  anahtar: string;
+  baslik: string;
+  simge: string;
+  /** Sayfa bileşenini yükler: () => import("@/app/.../page") */
+  yukle: () => Promise<{ default: ComponentType }>;
+  /** Boşsa her rol görür. Dolu ise yalnızca bu roller. */
+  roller?: readonly Rol[];
+};
+
+type Props = { baslik: string; aciklama: string; sekmeler: Sekme[] };
+
+// Mevcut sayfaları değiştirmeden sekmeler içinde gösterir. Sekmeler ilk açılışta yüklenir,
+// sonra gizlenir; böylece sekme değiştirince yarım kalan girişler silinmez.
+export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
+  const [rol, setRol] = useState<Rol | null>(null);
+  const [secili, setSecili] = useState("");
+  const [acilmis, setAcilmis] = useState<string[]>([]);
+
+  useEffect(() => {
+    let iptal = false;
+    getSession().then((s: any) => {
+      if (!iptal) setRol(rolDuzelt(s?.rol));
+    });
+    return () => {
+      iptal = true;
+    };
+  }, []);
+
+  const bilesenler = useMemo(() => {
+    const m: Record<string, ReturnType<typeof lazy>> = {};
+    for (const s of sekmeler) m[s.anahtar] = lazy(s.yukle);
+    return m;
+  }, [sekmeler]);
+
+  const izinli = rol ? sekmeler.filter((s) => !s.roller || s.roller.includes(rol)) : [];
+
+  useEffect(() => {
+    if (!rol) return;
+    const liste = sekmeler.filter((s) => !s.roller || s.roller.includes(rol));
+    if (liste.length === 0) return;
+    const oku = () => {
+      let h = "";
+      try {
+        h = decodeURIComponent(window.location.hash.replace("#", ""));
+      } catch {
+        h = "";
+      }
+      const bul = liste.find((s) => s.anahtar === h) ?? liste[0];
+      setSecili(bul.anahtar);
+      setAcilmis((a) => (a.includes(bul.anahtar) ? a : [...a, bul.anahtar]));
+    };
+    oku();
+    window.addEventListener("hashchange", oku);
+    return () => window.removeEventListener("hashchange", oku);
+  }, [rol, sekmeler]);
+
+  function sec(anahtar: string) {
+    if (window.location.hash === "#" + anahtar) return;
+    window.location.hash = anahtar;
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-100 flex">
+      <Sidebar />
+
+      <div className="flex-1 min-w-0">
+        <div className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 pt-3 text-slate-900" data-tf-skip="1" data-tf-noprint="1">
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h1 className="text-xl font-bold">{baslik}</h1>
+            <span className="text-sm text-slate-500">{aciklama}</span>
+          </div>
+
+          {izinli.length > 0 && (
+            <div role="tablist" className="mt-2 flex gap-1 overflow-x-auto">
+              {izinli.map((s) => (
+                <button
+                  key={s.anahtar}
+                  type="button"
+                  role="tab"
+                  aria-selected={secili === s.anahtar}
+                  onClick={() => sec(s.anahtar)}
+                  className={`keep-size whitespace-nowrap px-3 py-2 text-sm rounded-t-lg border-b-2 transition ${
+                    secili === s.anahtar
+                      ? "border-blue-600 text-blue-700 font-semibold bg-blue-50"
+                      : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="mr-1.5">{s.simge}</span>
+                  {s.baslik}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {!rol && <p className="p-6 text-slate-600">Yükleniyor...</p>}
+
+        {rol && izinli.length === 0 && (
+          <div className="m-6 bg-white border border-slate-200 rounded-2xl p-6 text-slate-900">
+            Bu bölüm için yetkiniz bulunmuyor. Gerekirse yöneticinizden yetki isteyin.
+          </div>
+        )}
+
+        <GomuluContext.Provider value={true}>
+          {izinli.map(
+            (s) => {
+              if (!acilmis.includes(s.anahtar)) return null;
+              const Bilesen = bilesenler[s.anahtar];
+              return (
+                <div key={s.anahtar} hidden={secili !== s.anahtar}>
+                  <Suspense fallback={<p className="p-6 text-slate-600">Yükleniyor...</p>}>
+                    <Bilesen />
+                  </Suspense>
+                </div>
+              );
+            },
+          )}
+        </GomuluContext.Provider>
+      </div>
+    </main>
+  );
+}
