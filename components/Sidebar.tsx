@@ -25,13 +25,15 @@ export default function Sidebar({
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [uretimAcik, setUretimAcik] = useState(true);
+  const [sistemAcik, setSistemAcik] = useState(true);
 
   const canEdit = role === "Yönetici" || role === "Mühendis";
 
   function active(path: string) {
     return pathname === path
       ? "bg-slate-800 text-white"
-      : "text-slate-300 hover:bg-slate-800 hover:text-white";
+      : "text-slate-200 hover:bg-slate-800 hover:text-white";
   }
 
   function go(path: string) {
@@ -74,11 +76,11 @@ export default function Sidebar({
       <button
         onClick={() => go(item.path)}
         title={collapsed ? item.label : ""}
-        className={`w-full flex items-center gap-3 rounded-xl transition ${active(
+        className={`w-full flex items-center gap-2.5 rounded-lg text-sm transition ${active(
           item.path
-        )} ${collapsed ? "justify-center px-2 py-3" : "text-left px-4 py-3"}`}
+        )} ${collapsed ? "justify-center px-2 py-1.5" : "text-left px-3 py-1.5"}`}
       >
-        <span className="text-lg shrink-0">{item.icon}</span>
+        <span className="text-base shrink-0">{item.icon}</span>
         {!collapsed && <span className="truncate">{item.label}</span>}
       </button>
     );
@@ -88,15 +90,16 @@ export default function Sidebar({
     <>
       <div
         className={`border-b border-slate-800 ${
-          collapsed ? "p-3" : "p-6"
+          collapsed ? "p-2" : "px-4 py-3"
         }`}
       >
         <div className="flex items-center justify-between gap-2">
           {!collapsed ? (
             <div>
-              <h1 className="text-2xl font-bold leading-tight">{fullName}</h1>
-              <p className="text-slate-400 text-sm mt-2">Yönetim Paneli</p>
-              <p className="text-blue-400 text-sm mt-3">Yetki: {role}</p>
+              <h1 className="text-lg font-bold leading-tight">{fullName}</h1>
+              <p className="text-slate-300 text-xs mt-1">
+                Yönetim Paneli · <span className="text-blue-300">{role}</span>
+              </p>
             </div>
           ) : (
             <div className="w-11 h-11 rounded-xl bg-slate-800 flex items-center justify-center font-bold">
@@ -106,7 +109,7 @@ export default function Sidebar({
 
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="hidden md:flex w-9 h-9 items-center justify-center rounded-lg bg-slate-800 text-white hover:bg-slate-700"
+            className="hidden md:flex w-8 h-8 items-center justify-center rounded-lg bg-slate-800 text-white hover:bg-slate-700"
             title={collapsed ? "Menüyü Aç" : "Menüyü Daralt"}
           >
             {collapsed ? "›" : "‹"}
@@ -114,39 +117,53 @@ export default function Sidebar({
         </div>
       </div>
 
-      <nav className={`space-y-2 ${collapsed ? "p-3" : "p-4"}`}>
+      <nav className={`space-y-0.5 ${collapsed ? "p-2" : "p-3"}`}>
         {mainMenu.map((item) => (
           <MenuButton key={item.path} item={item} />
         ))}
 
-        <div className="pt-4 mt-4 border-t border-slate-800">
+        <div className="pt-2 mt-2 border-t border-slate-800">
           {!collapsed && (
-            <p className="px-4 mb-2 text-xs uppercase tracking-wide text-slate-500">
-              Üretim
-            </p>
+            <button
+              type="button"
+              onClick={() => setUretimAcik(!uretimAcik)}
+              aria-expanded={uretimAcik}
+              className="keep-size w-full flex items-center justify-between px-3 py-1 mb-1 text-xs uppercase tracking-wide text-slate-400 hover:text-white"
+            >
+              <span>Üretim</span>
+              <span>{uretimAcik ? "▾" : "▸"}</span>
+            </button>
           )}
 
-          {productionMenu.map((item) => (
-            <MenuButton key={item.path} item={item} />
-          ))}
+          {(collapsed || uretimAcik) &&
+            productionMenu.map((item) => (
+              <MenuButton key={item.path} item={item} />
+            ))}
         </div>
 
         {role === "Yönetici" && (
-          <div className="pt-4 mt-4 border-t border-slate-800">
+          <div className="pt-2 mt-2 border-t border-slate-800">
             {!collapsed && (
-              <p className="px-4 mb-2 text-xs uppercase tracking-wide text-slate-500">
-                Sistem
-              </p>
+              <button
+                type="button"
+                onClick={() => setSistemAcik(!sistemAcik)}
+                aria-expanded={sistemAcik}
+                className="keep-size w-full flex items-center justify-between px-3 py-1 mb-1 text-xs uppercase tracking-wide text-slate-400 hover:text-white"
+              >
+                <span>Sistem</span>
+                <span>{sistemAcik ? "▾" : "▸"}</span>
+              </button>
             )}
 
-            {systemMenu.map((item) => (
-              <MenuButton key={item.path} item={item} />
-            ))}
+            {(collapsed || sistemAcik) &&
+              systemMenu.map((item) => (
+                <MenuButton key={item.path} item={item} />
+              ))}
           </div>
         )}
       </nav>
 
-      <div className={`${collapsed ? "p-3" : "p-4"}`}>
+      <div className={`${collapsed ? "p-2" : "p-3"}`}>
         {!collapsed && <LogoutButton />}
       </div>
     </>
@@ -156,14 +173,14 @@ export default function Sidebar({
     <>
       <button
         onClick={() => setMobileOpen(true)}
-        className="md:hidden fixed top-4 left-4 z-50 bg-slate-950 text-white px-4 py-3 rounded-xl shadow-lg"
+        className="md:hidden fixed top-3 left-3 z-50 bg-slate-950 text-white px-3 py-1.5 text-sm rounded-lg shadow-lg"
       >
         ☰ Menü
       </button>
 
       <aside
-        className={`hidden md:block bg-slate-950 text-white min-h-screen shrink-0 overflow-y-auto transition-all duration-300 ${
-          collapsed ? "w-20" : "w-72"
+        className={`hidden md:block bg-slate-950 text-white shrink-0 overflow-y-auto sticky top-0 self-start h-screen transition-all duration-300 ${
+          collapsed ? "w-16" : "w-60"
         }`}
       >
         {menuContent}
@@ -176,7 +193,7 @@ export default function Sidebar({
             onClick={() => setMobileOpen(false)}
           />
 
-          <aside className="relative w-72 max-w-[85vw] bg-slate-950 text-white min-h-screen overflow-y-auto">
+          <aside className="relative w-64 max-w-[85vw] bg-slate-950 text-white min-h-screen overflow-y-auto">
             <div className="flex justify-end p-3">
               <button
                 onClick={() => setMobileOpen(false)}

@@ -94,7 +94,7 @@ export default function MailSettingsPage() {
 
     <section className="flex-1 p-8 overflow-x-hidden">
       <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow p-8">
-        <h1 className="text-3xl font-bold text-white">
+        <h1 className="text-3xl font-bold text-slate-900">
           Mail Ayarları
         </h1>
 
@@ -161,7 +161,7 @@ export default function MailSettingsPage() {
 
             {contacts.length === 0 && (
               <tr>
-                <td colSpan={4} className="p-5 text-center text-slate-300">
+                <td colSpan={4} className="p-5 text-center text-slate-500">
                   Kayıtlı mail adresi yok.
                 </td>
               </tr>

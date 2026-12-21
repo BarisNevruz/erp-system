@@ -10,7 +10,7 @@ export default function LoginPage() {
           Star Yağcılar ERP
         </h1>
 
-        <p className="text-slate-300 mb-6">
+        <p className="text-slate-600 mb-6">
           Microsoft hesabınız ile giriş yapın.
         </p>
 
@@ -20,7 +20,7 @@ export default function LoginPage() {
               callbackUrl: "/dashboard",
             })
           }
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-semibold text-white"
+          className="keep-size w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-semibold"
         >
           Microsoft ile Giriş Yap
         </button>

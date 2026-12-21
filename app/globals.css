@@ -8,8 +8,13 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Genel ölçek: tüm rem tabanlı boyutlar (yazı + boşluk) yaklaşık %6 küçülür */
+html {
+  font-size: 15px;
 }
 
 * {
@@ -31,7 +36,7 @@ body {
 
 /* Form */
 .input {
-  @apply w-full bg-white border border-slate-300 rounded-xl px-4 py-3 text-slate-900 placeholder:text-slate-400;
+  @apply w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500;
 }
 
 /* Ortak Hücre */
@@ -42,28 +47,28 @@ body {
 /* Butonlar */
 .menuBtn,
 .btnBlue {
-  @apply bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-xl no-underline font-bold transition;
+  @apply bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-sm rounded-lg no-underline font-semibold transition;
 }
 
 .menuBtnDark,
 .btnDark {
-  @apply bg-slate-900 hover:bg-slate-800 text-white px-4 py-3 rounded-xl no-underline font-bold transition;
+  @apply bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 text-sm rounded-lg no-underline font-semibold transition;
 }
 
 .btnWhite {
-  @apply bg-white hover:bg-slate-200 text-slate-900 px-4 py-3 rounded-xl no-underline font-bold transition;
+  @apply bg-white hover:bg-slate-200 text-slate-900 px-3 py-1.5 text-sm rounded-lg no-underline font-semibold transition;
 }
 
 .btn-blue {
-  @apply bg-blue-600 hover:bg-blue-700 rounded-xl font-semibold text-white px-4 py-3;
+  @apply bg-blue-600 hover:bg-blue-700 rounded-lg font-semibold text-white px-3 py-1.5 text-sm;
 }
 
 .btn-red {
-  @apply bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg;
+  @apply bg-red-600 hover:bg-red-700 text-white px-3 py-1 text-sm rounded-lg;
 }
 
 .btn-green {
-  @apply bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-lg;
+  @apply bg-green-600 hover:bg-green-700 text-white px-3 py-1 text-sm rounded-lg;
 }
 
 /* Kart Efekti */
@@ -150,3 +155,74 @@ body {
     background: #fff !important;
   }
 }
+
+/* ============================================================
+   Sıkı görünüm (1. aşama): sayfa mantığına dokunmadan ortak küçültme.
+   Katmansız (unlayered) olduğu için Tailwind sınıflarının üstüne yazar.
+   Bir öğede eski boyut gerekirse "keep-size" sınıfı eklenir.
+   ============================================================ */
+
+/* Butonlar ve buton gibi bağlantılar */
+:is(button, a, label)[class*="py-3"]:not(.keep-size),
+:is(button, a, label)[class*="py-2.5"]:not(.keep-size) {
+  padding-block: 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  border-radius: 0.5rem;
+}
+:is(button, a)[class*="px-5"]:not(.keep-size),
+:is(button, a)[class*="px-6"]:not(.keep-size),
+:is(button, a)[class*="px-8"]:not(.keep-size) {
+  padding-inline: 0.875rem;
+}
+:is(button, a)[class*="px-4"][class*="py-"]:not(.keep-size) {
+  padding-inline: 0.75rem;
+}
+
+/* Form alanları */
+:is(input, select, textarea)[class*="py-3"]:not(.keep-size),
+:is(input, select, textarea)[class*="py-2.5"]:not(.keep-size) {
+  padding-block: 0.4rem;
+  font-size: 0.875rem;
+  border-radius: 0.5rem;
+}
+:is(input, select)[class*="px-4"]:not(.keep-size) {
+  padding-inline: 0.625rem;
+}
+textarea.h-32 { height: 5.5rem; }
+textarea.h-24 { height: 4.5rem; }
+::placeholder { color: #64748b; opacity: 1; }
+
+/* Tablo satırları: ekrana 2 kat satır sığar */
+table :is(td, th):is(.p-3, .p-4, .py-3, .py-4, .p-5) {
+  padding-block: 0.3rem;
+}
+table :is(td, th):is(.p-3, .p-4, .p-5, .px-4, .px-5) {
+  padding-inline: 0.55rem;
+}
+.erp-table th, .erp-table td { padding-block: 0.3rem; }
+table { font-size: 0.85rem; }
+
+/* Kart ve sayfa boşlukları */
+.p-8 { padding: 1rem; }
+.p-6 { padding: 0.875rem; }
+.px-8 { padding-inline: 1rem; }
+.py-8 { padding-block: 1rem; }
+.px-6 { padding-inline: 0.875rem; }
+.py-6 { padding-block: 0.875rem; }
+.mt-8 { margin-top: 1rem; }
+.mb-8 { margin-bottom: 1rem; }
+.mb-6 { margin-bottom: 0.75rem; }
+.gap-6 { gap: 0.75rem; }
+.gap-8 { gap: 1rem; }
+.space-y-6 > :not(:last-child) { margin-block-end: 0.75rem; }
+.space-y-8 > :not(:last-child) { margin-block-end: 1rem; }
+
+/* Başlıklar */
+h1.text-3xl, h1.text-4xl, h2.text-4xl { font-size: 1.35rem; line-height: 1.75rem; }
+h1.text-2xl, h2.text-3xl { font-size: 1.2rem; line-height: 1.6rem; }
+h2.text-2xl { font-size: 1.1rem; line-height: 1.5rem; }
+h3.text-xl { font-size: 1rem; line-height: 1.4rem; }
+
+/* Okunabilirlik alt sınırı */
+.text-xs { font-size: 0.8rem; line-height: 1.1rem; }
