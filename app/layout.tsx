@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 import TableFilters from "@/components/TableFilters";
 import ThemeSwitch from "@/components/ThemeSwitch";
+import { IMZA, IMZA_CSS, IMZA_HTML } from "@/lib/imza";
 
 export const metadata: Metadata = {
-  title: "Star Yağcılar ERP",
-  description: "Star Yağcılar ERP - sipariş, üretim ve yönetim paneli",
+  title: "BARIŞ NEVRUZ ERP",
+  description: "BARIŞ NEVRUZ ERP - sipariş, üretim ve yönetim paneli",
 };
 
 // Kayıtlı tema sayfa çizilmeden uygulanır; böylece açılışta renk yanıp sönmez.
@@ -23,6 +24,8 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         {children}
+        <style dangerouslySetInnerHTML={{ __html: IMZA_CSS }} />
+        <div dangerouslySetInnerHTML={{ __html: IMZA_HTML }} />
         <TableFilters />
         <ThemeSwitch />
       </body>

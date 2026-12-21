@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import { supabase } from "@/lib/supabase";
+import { imzaEkle } from "@/lib/imza";
 import { exportXlsx, fileStamp, slugName } from "@/lib/export";
 import {
   captureGirdi,
@@ -224,7 +225,10 @@ function Icerik() {
         ref={frameRef}
         src="/profil-kesim.html"
         title="Lazer Kesim ve Profil Yerleşim Optimizasyonu"
-        onLoad={() => setHazir(true)}
+        onLoad={() => {
+          imzaEkle(frameRef.current?.contentDocument);
+          setHazir(true);
+        }}
         className="w-full flex-1 rounded-lg border border-slate-200 bg-white"
         style={{ minHeight: "calc(100vh - 6rem)" }}
       />

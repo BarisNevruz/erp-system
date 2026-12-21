@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { IMZA_CSS, IMZA_HTML } from "@/lib/imza";
 
 const STAGES = [
   "Şase Kanat Montajı",
@@ -450,9 +451,11 @@ export default function ProductionPlanningPage() {
             table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 11px; }
             th, td { border: 1px solid #d1d5db; padding: 6px; text-align: left; vertical-align: top; }
             th { background: #f3f4f6; }
+            ${IMZA_CSS}
           </style>
         </head>
         <body>
+          ${IMZA_HTML}
           <h1>Üretim Planı - Krokili Giriş Raporu</h1>
           <p>Rapor Tarihi: ${new Date().toLocaleDateString("tr-TR")}</p>
 
