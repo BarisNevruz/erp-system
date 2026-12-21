@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaynaklı İmalat Mühendislik Paketi</title>
+<style>
+:root{--bg:#f1f4f8;--card:#fff;--bd:#d6dde6;--tx:#1d2733;--mut:#5d6b7a;--pri:#1f5fa8;--ok:#1e8e4e;--warn:#d98a00;--bad:#c0392b;--hd:#17324f}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:14px/1.5 system-ui,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--hd);color:#fff;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.01em}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid #5f84ad;background:transparent;color:#fff;padding:7px 13px;border-radius:7px;cursor:pointer;font:inherit}
+.tabs button.on{background:#fff;color:var(--hd);font-weight:650}
+.wrap{display:grid;grid-template-columns:minmax(300px,370px) 1fr;gap:14px;padding:14px;max-width:1500px;margin:auto;align-items:start}
+@media(max-width:980px){.wrap{grid-template-columns:1fr}}
+.hidden{display:none!important}
+.col-in{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;padding-right:4px}
+@media(max-width:980px){.col-in{position:static;max-height:none}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--pri);text-transform:uppercase;letter-spacing:.04em}
+.card h2{margin:0 0 8px;font-size:17px}
+.card.bad{border-color:var(--bad);color:var(--bad)}
+label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 0}
+input,select,textarea{width:100%;padding:6px 8px;border:1px solid #b9c4d0;border-radius:6px;font:inherit;color:var(--tx);background:#fff;margin-top:2px}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+input[type=range]{padding:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.hint{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+details.acc{border:1px solid var(--bd);border-radius:10px;background:#fff;margin-bottom:10px}
+details.acc>summary{cursor:pointer;padding:9px 12px;font-weight:650;color:var(--pri);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+details.acc>div{padding:0 12px 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.tile .tt{font-size:12px;color:var(--mut)}
+.tile .tv{font-size:23px;font-weight:700;line-height:1.2}
+.tile .ts{font-size:12px;color:var(--mut)}
+.tile.ok{border-color:#a8d9bd;background:#eaf7f0}.tile.ok .tv{color:var(--ok)}
+.tile.warn{border-color:#f0cf8c;background:#fff6e2}.tile.warn .tv{color:var(--warn)}
+.tile.bad{border-color:#efb3ad;background:#fdeeed}.tile.bad .tv{color:var(--bad)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:left;font-weight:500;color:var(--mut);padding:4px 8px 4px 0;vertical-align:top}
+table.t td{padding:4px 0;text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+table.t tr+tr{border-top:1px solid #edf0f4}
+table.g{width:100%;border-collapse:collapse;font-size:13px}
+table.g th,table.g td{border:1px solid var(--bd);padding:5px 8px;text-align:left;vertical-align:top}
+table.g th{background:#eef2f7;font-weight:600}
+.warnbox{background:#fff4de;border:1px solid #f0cf8c;border-radius:8px;padding:8px 11px;margin:8px 0;font-size:13px}
+.badbox{background:#fdeeed;border:1px solid #efb3ad;border-radius:8px;padding:8px 11px;margin:8px 0;font-size:13px}
+.okbox{background:#eaf7f0;border:1px solid #a8d9bd;border-radius:8px;padding:8px 11px;margin:8px 0;font-size:13px}
+.note{font-size:12.5px;color:var(--mut)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:650;color:#fff}
+.chip.ok{background:var(--ok)}.chip.warn{background:var(--warn)}.chip.bad{background:var(--bad)}
+.fig{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:8px;margin:8px 0}
+.figs2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.gal>div{border:1px solid var(--bd);border-radius:10px;padding:8px;background:#fff}
+.gal h4{margin:4px 0 2px;font-size:13px}
+.gal p{margin:2px 0;font-size:12px;color:var(--mut)}
+.btn{border:1px solid var(--pri);background:var(--pri);color:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit}
+.btn.sec{background:#fff;color:var(--pri)}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.btnrow .btn{padding:3px 9px;font-size:12px}
+.report{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:22px 26px;max-width:1000px;margin:0 auto 20px}
+.report h1{font-size:22px;margin:0 0 4px}
+.report h2{font-size:17px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--pri);color:var(--hd)}
+.report h3{font-size:14px;margin:14px 0 6px}
+.report .big{font-size:26px;font-weight:800;padding:12px 16px;border-radius:10px;margin:10px 0}
+.report .big.ok{background:#eaf7f0;color:var(--ok);border:2px solid var(--ok)}
+.report .big.warn{background:#fff6e2;color:#a46800;border:2px solid var(--warn)}
+.report .big.bad{background:#fdeeed;color:var(--bad);border:2px solid var(--bad)}
+.report ul.chk{list-style:none;padding-left:0}
+.report ul.chk li{padding:3px 0 3px 28px;position:relative}
+.report ul.chk li:before{content:"";position:absolute;left:0;top:5px;width:15px;height:15px;border:2px solid #555;border-radius:3px}
+.sig{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px}
+.sig div{border-top:1px solid #555;padding-top:4px;font-size:12px;color:var(--mut);min-height:46px}
+.pgbrk{break-before:page}
+.usta{font-size:15.5px}
+.usta table.g{font-size:14.5px}
+@media print{
+  header,.col-in,.noprint,.tabs{display:none!important}
+  body{background:#fff}.wrap{display:block;padding:0}.card{break-inside:avoid;border-color:#bbb}
+  .report{border:none;padding:0;max-width:none;margin:0}.fig{break-inside:avoid;border-color:#ccc}
+  .tab-hide-print{display:none!important}
+  .report h2{break-after:avoid}.gal>div,table.g tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kaynaklı İmalat Mühendislik Paketi</h1>
+  <div class="tabs" id="tabs"></div>
+</header>
+<div id="app"></div>
+<script>
+/* ===== data.js ===== */
+/* =====================  GENEL YARDIMCILAR  ===================== */
+const $=id=>document.getElementById(id);
+const nf=(x,d=2)=>isFinite(x)?x.toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:0}):'–';
+const PI=Math.PI,G=9.81;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const rad=d=>d*PI/180,deg=r=>r*180/PI;
+const num=id=>{const e=$(id);return e?parseFloat(String(e.value).replace(',','.')):NaN};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const kgf=N=>N/G;            // N -> kg (kuvvet, kgf)
+const fmtKg=N=>nf(Math.round(N/G),0)+' kg';
+
+/* =====================  MALZEMELER (standart adlarıyla)  =====================
+   fy: kalınlık basamaklarına göre akma sınırı (MPa), ft: basamak üst sınırları (mm)
+   fu: çekme dayanımı alt sınırı (MPa)   bw: EN 1993-1-8 Tablo 4.1 korelasyon katsayısı
+   haz: ısıdan etkilenen bölgede (ITAB) dayanım azaltma katsayısı (tipik)
+   ct : çentik darbe deneyi sıcaklığı (°C)  win: önerilen t8/5 aralığı (s)            */
+const FT=[16,40,63,80,100];
+function mk(id,std,nm,grp,fy,fu,o){return Object.assign({id,std,nm,grp,fy:Array.isArray(fy)?fy:[fy],fu,E:210000,rho:7850,fam:'steel',bw:1,fil:'G42',cmp:'S355',win:[5,30],inter:250,haz:1,ct:null,ft:FT},o||{})}
+const GRP={
+ g25:'EN 10025-2  Sıcak haddelenmiş yapı çelikleri',
+ g35:'EN 10025-3  Normalize edilmiş ince taneli',
+ g45:'EN 10025-4  Termomekanik haddelenmiş (TM)',
+ g55:'EN 10025-5  Atmosferik korozyona dayanıklı',
+ g65:'EN 10025-6  Islah edilmiş (Q/QL)',
+ g149:'EN 10149-2  Termomekanik soğuk şekillendirilebilir (MC)',
+ g10:'EN 10210-1 / EN 10219-1  Yapısal boru ve profil',
+ g28:'EN 10028  Basınçlı kap saçları',
+ g88:'EN 10088  Paslanmaz çelikler',
+ gal:'EN 485-2 / EN 1999-1-1  Alüminyum alaşımları'
+};
+const MATS=[];
+const addM=(...a)=>MATS.push(mk(...a));
+/* EN 10025-2 */
+[['S235',[235,225,215,215,215],360,.8,'G38','S235',[5,60]],['S275',[275,265,255,245,235],410,.85,'G38','S275',[5,60]],['S355',[355,345,335,325,315],470,.9,'G42','S355',[5,30]]].forEach(([g,fy,fu,bw,fil,cmp,win])=>{
+  [['JR',20],['J0',0],['J2',-20]].concat(g==='S355'?[['K2',-20]]:[]).forEach(([q,ct])=>addM(g+q,'EN 10025-2',g+q,'g25',fy,fu,{bw,fil,cmp,win,ct}))});
+addM('S450J0','EN 10025-2','S450J0','g25',[450,430,410,390,380],550,{bw:1,fil:'G46',cmp:'N',win:[5,25],ct:0,haz:.95});
+/* EN 10025-3 */
+[['S275N',[275,265,255,245,235],370,.85,'G38','S275',-20],['S275NL',[275,265,255,245,235],370,.85,'G38','S275',-50],
+ ['S355N',[355,345,335,325,315],470,.9,'G42','N',-20],['S355NL',[355,345,335,325,315],470,.9,'G42','N',-50],
+ ['S420N',[420,400,390,370,360],520,1,'G46','N',-20],['S420NL',[420,400,390,370,360],520,1,'G46','N',-50],
+ ['S460N',[460,440,430,410,400],540,1,'G46','N',-20],['S460NL',[460,440,430,410,400],540,1,'G46','N',-50]].forEach(([id,fy,fu,bw,fil,cmp,ct])=>addM(id,'EN 10025-3',id,'g35',fy,fu,{bw,fil,cmp,ct,win:[8,25]}));
+/* EN 10025-4 */
+[['S275M',[275,265,255,245,245],370,.85,'G38',-20],['S275ML',[275,265,255,245,245],370,.85,'G38',-50],
+ ['S355M',[355,345,335,325,325],470,.9,'G42',-20],['S355ML',[355,345,335,325,325],470,.9,'G42',-50],
+ ['S420M',[420,400,390,380,370],500,1,'G46',-20],['S420ML',[420,400,390,380,370],500,1,'G46',-50],
+ ['S460M',[460,440,430,410,400],530,1,'G46',-20],['S460ML',[460,440,430,410,400],530,1,'G46',-50]].forEach(([id,fy,fu,bw,fil,ct])=>addM(id,'EN 10025-4',id,'g45',fy,fu,{bw,fil,cmp:'M',ct,win:[5,25],haz:id.startsWith('S4')?.95:1}));
+/* EN 10025-5 */
+['J0W','J2W','K2W'].forEach(q=>addM('S355'+q,'EN 10025-5','S355'+q,'g55',[355,345,335,325,315],470,{bw:.9,fil:'G42',cmp:'S355',ct:q==='J0W'?0:-20}));
+/* EN 10025-6 */
+const FT6=[50,100,150];
+[['S460',[460,440,400],550,'G46'],['S500',[500,480,440],590,'G50'],['S550',[550,530,490],640,'G55'],['S620',[620,580,560],700,'G62'],['S690',[690,650,630],770,'G69']].forEach(([g,fy,fu,fil])=>{
+  ['Q','QL'].forEach(q=>addM(g+q,'EN 10025-6',g+q,'g65',fy,fu,{ft:FT6,bw:1,fil,cmp:g==='S690'||g==='S620'?'Q7':'Q',win:g==='S690'?[5,15]:g==='S620'||g==='S550'?[5,18]:[5,25],ct:q==='Q'?-20:-40,haz:g==='S460'?.95:g==='S500'?.92:.88,inter:200}))});
+/* EN 10149-2 */
+[['S355MC',355,430,.9,'G42','M',1],['S420MC',420,480,1,'G46','MC',1],['S460MC',460,520,1,'G46','MC',.97],['S500MC',500,550,1,'G50','MC',.95],
+ ['S550MC',550,600,1,'G55','MC',.93],['S600MC',600,650,1,'G62','MC',.92],['S650MC',650,700,1,'G62','MC7',.9],['S700MC',700,750,1,'G69','MC7',.9]].forEach(([id,fy,fu,bw,fil,cmp,haz])=>addM(id,'EN 10149-2',id,'g149',fy,fu,{bw,fil,cmp,haz,win:fy>=650?[5,15]:fy>=500?[5,18]:[5,25],inter:200,ct:-20}));
+/* EN 10210 / 10219 */
+[['S235JRH',235,360,.8,'G38','S235',20],['S275J0H',275,410,.85,'G38','S275',0],['S275J2H',275,410,.85,'G38','S275',-20],['S355J0H',355,470,.9,'G42','S355',0],['S355J2H',355,470,.9,'G42','S355',-20],['S355K2H',355,470,.9,'G42','S355',-20],
+ ['S275NH',275,370,.85,'G38','S275',-20],['S275NLH',275,370,.85,'G38','S275',-50],['S355NH',355,470,.9,'G42','N',-20],['S355NLH',355,470,.9,'G42','N',-50],['S460NH',460,540,1,'G46','N',-20],['S460NLH',460,540,1,'G46','N',-50]].forEach(([id,fy,fu,bw,fil,cmp,ct])=>addM(id,'EN 10210-1 / EN 10219-1',id,'g10',fy,fu,{bw,fil,cmp,ct,win:[5,30]}));
+/* EN 10028 */
+addM('P235GH','EN 10028-2','P235GH','g28',[235,225,215,205,195],360,{bw:.8,fil:'G38',cmp:'S235',ct:20});
+addM('P265GH','EN 10028-2','P265GH','g28',[265,255,245,235,225],410,{bw:.85,fil:'G38',cmp:'S275',ct:20});
+addM('P295GH','EN 10028-2','P295GH','g28',[295,290,285,270,260],460,{bw:.85,fil:'G42',cmp:'S275',ct:20});
+addM('P355GH','EN 10028-2','P355GH','g28',[355,345,335,325,315],510,{bw:.9,fil:'G42',cmp:'S355',ct:20});
+addM('P355N','EN 10028-3','P355N','g28',[355,345,335,325,315],490,{bw:.9,fil:'G42',cmp:'N',ct:-20,win:[8,25]});
+/* EN 10088 */
+const ss=(id,nm,fy,fu,fil,rho,E)=>addM(id,'EN 10088-2',id+'  '+nm,'g88',fy,fu,{fam:'stainless',fil,rho:rho||7900,E:E||200000,bw:1,cmp:'SS',win:[5,60],inter:150});
+ss('1.4301','X5CrNi18-10 (AISI 304)',210,520,'SS308L');ss('1.4307','X2CrNi18-9 (304L)',200,500,'SS308L');
+ss('1.4404','X2CrNiMo17-12-2 (316L)',220,520,'SS316L');ss('1.4401','X5CrNiMo17-12-2 (316)',220,520,'SS316L');
+ss('1.4571','X6CrNiMoTi17-12-2 (316Ti)',220,520,'SS316L');ss('1.4462','X2CrNiMoN22-5-3 (dubleks 2205)',460,640,'SS2209',7800);
+/* Alüminyum  (haz = ρ0,haz ; huz = ρu,haz, EN 1999-1-1 Tablo 3.2b yaklaşık) */
+const al=(id,nm,fy,fu,haz,huz,fil,rho)=>addM(id,'EN 485-2 / EN 1999-1-1','EN AW-'+id+'  '+nm,'gal',fy,fu,{fam:'alu',E:70000,rho:rho||2700,bw:1,fil,cmp:'AL',haz,huz,win:[5,60],inter:120});
+al('5083-H111','AlMg4,5Mn0,7',125,275,1,1,'AL5356',2660);al('5083-H321','AlMg4,5Mn0,7',215,305,.58,.9,'AL5356',2660);
+al('5754-H111','AlMg3',80,190,1,1,'AL5356',2660);al('6060-T6','AlMgSi',160,215,.48,.6,'AL4043');
+al('6061-T6','AlMg1SiCu',240,260,.48,.67,'AL4043');al('6082-T6','AlSi1MgMn',260,310,.48,.6,'AL4043');
+addM('OZEL','—','Özel malzeme (değerleri kendin gir)','gX',[300],400,{custom:true});
+const MATBY={};MATS.forEach(m=>MATBY[m.id]=m);
+function fyAt(m,t){let i=0;while(i<m.ft.length&&t>m.ft[i])i++;return m.fy[Math.min(i,m.fy.length-1)]}
+function matOptions(){let h='',last='';MATS.forEach(m=>{if(m.grp!==last){if(last)h+='</optgroup>';h+=`<optgroup label="${GRP[m.grp]||'Özel'}">`;last=m.grp}h+=`<option value="${m.id}">${esc(m.nm)}</option>`});return h+'</optgroup>'}
+
+/* Tipik kimyasal bileşim (%): sertifikadan (EN 10204 3.1) düzeltilebilir */
+const CMP={S235:{C:.14,Mn:.8,Cr:0,Mo:0,V:0,Ni:0,Cu:0},S275:{C:.16,Mn:1.2,Cr:0,Mo:0,V:0,Ni:0,Cu:0},S355:{C:.18,Mn:1.5,Cr:.05,Mo:0,V:.02,Ni:.1,Cu:.1},
+ N:{C:.18,Mn:1.5,Cr:.1,Mo:.05,V:.1,Ni:.3,Cu:.1},M:{C:.12,Mn:1.5,Cr:.15,Mo:.1,V:.05,Ni:.3,Cu:.15},MC:{C:.1,Mn:1.6,Cr:.1,Mo:.1,V:.1,Ni:.1,Cu:.1},
+ MC7:{C:.12,Mn:2,Cr:.3,Mo:.2,V:.12,Ni:.1,Cu:.05},Q:{C:.16,Mn:1.4,Cr:.4,Mo:.3,V:.05,Ni:.8,Cu:.2},Q7:{C:.17,Mn:1.5,Cr:.7,Mo:.5,V:.06,Ni:1.5,Cu:.2},
+ SS:{C:.03,Mn:1.5,Cr:18,Mo:0,V:0,Ni:9,Cu:0},AL:{C:0,Mn:0,Cr:0,Mo:0,V:0,Ni:0,Cu:0}};
+
+/* Dolgu metali (EN ISO 14341-A, 14343-A, 18273) */
+const FIL={
+ G38:{d:'EN ISO 14341-A: G 38 3 M21 3Si1',fy:380,fu:470,tr:'ER70S-6 sınıfı (G3Si1) dolu tel'},
+ G42:{d:'EN ISO 14341-A: G 42 4 M21 3Si1',fy:420,fu:500,tr:'ER70S-6 sınıfı (G3Si1) dolu tel'},
+ G46:{d:'EN ISO 14341-A: G 46 4 M21 4Si1',fy:460,fu:530,tr:'G4Si1 dolu tel'},
+ G50:{d:'EN ISO 14341-A: G 50 4 M21 Mn3Ni1Mo tipi',fy:500,fu:560,tr:'düşük alaşımlı dolu tel (üretici sertifikası ile teyit)'},
+ G55:{d:'EN ISO 16834-A: G 55 4 M21 Mn3Ni1CrMo tipi',fy:550,fu:610,tr:'yüksek mukavemetli dolu tel (üretici sertifikası ile teyit)'},
+ G62:{d:'EN ISO 16834-A: G 62 4 M21 Mn3Ni1CrMo tipi',fy:620,fu:700,tr:'yüksek mukavemetli dolu tel (üretici sertifikası ile teyit)'},
+ G69:{d:'EN ISO 16834-A: G 69 4 M21 Mn3Ni1CrMo tipi',fy:690,fu:760,tr:'yüksek mukavemetli dolu tel (üretici sertifikası ile teyit)'},
+ SS308L:{d:'EN ISO 14343-A: G 19 9 L Si (308LSi)',fy:320,fu:520,tr:'308LSi paslanmaz tel'},
+ SS316L:{d:'EN ISO 14343-A: G 19 12 3 L Si (316LSi)',fy:320,fu:520,tr:'316LSi paslanmaz tel'},
+ SS2209:{d:'EN ISO 14343-A: G 22 9 3 N L (2209)',fy:480,fu:690,tr:'2209 dubleks tel'},
+ AL5356:{d:'EN ISO 18273: S Al 5356 (AlMg5Cr(A))',fy:120,fu:265,tr:'AlMg5 (5356) tel'},
+ AL4043:{d:'EN ISO 18273: S Al 4043A (AlSi5(A))',fy:70,fu:175,tr:'AlSi5 (4043A) tel'}
+};
+const GAS_STEEL='EN ISO 14175: M21 (Ar + %15–25 CO₂); kor tel için M20/M21';
+function gasFor(m){return m.fam==='steel'?GAS_STEEL:m.fam==='stainless'?'EN ISO 14175: M12 (Ar + %2 CO₂); dubleks için M12 + N₂ katkısı, kök koruma gazı (formir/Ar) gerekir':'EN ISO 14175: I1 (%100 Ar), kalın kesitte I3 (Ar+He)'}
+
+/* =====================  STANDART PROFİL KÜTÜPHANESİ (kök yarıçapı ihmal)  ===================== */
+const LIB={
+ 'IPE':{t:'ibeam',k:['h','b','tw','tf'],r:{IPE100:[100,55,4.1,5.7],IPE120:[120,64,4.4,6.3],IPE140:[140,73,4.7,6.9],IPE160:[160,82,5,7.4],IPE180:[180,91,5.3,8],IPE200:[200,100,5.6,8.5],IPE220:[220,110,5.9,9.2],IPE240:[240,120,6.2,9.8],IPE270:[270,135,6.6,10.2],IPE300:[300,150,7.1,10.7],IPE330:[330,160,7.5,11.5],IPE360:[360,170,8,12.7],IPE400:[400,180,8.6,13.5]}},
+ 'HEA':{t:'ibeam',k:['h','b','tw','tf'],r:{HEA100:[96,100,5,8],HEA120:[114,120,5,8],HEA140:[133,140,5.5,8.5],HEA160:[152,160,6,9],HEA180:[171,180,6,9.5],HEA200:[190,200,6.5,10],HEA240:[230,240,7.5,12],HEA300:[290,300,8.5,14]}},
+ 'HEB':{t:'ibeam',k:['h','b','tw','tf'],r:{HEB100:[100,100,6,10],HEB120:[120,120,6.5,11],HEB140:[140,140,7,12],HEB160:[160,160,8,13],HEB180:[180,180,8.5,14],HEB200:[200,200,9,15],HEB240:[240,240,10,17],HEB300:[300,300,11,19]}},
+ 'UPN':{t:'chan',k:['h','b','tw','tf'],r:{UPN80:[80,45,6,8],UPN100:[100,50,6,8.5],UPN120:[120,55,7,9],UPN140:[140,60,7,10],UPN160:[160,65,7.5,10.5],UPN180:[180,70,8,11],UPN200:[200,75,8.5,11.5],UPN220:[220,80,9,12.5],UPN240:[240,85,9.5,13],UPN260:[260,90,10,14],UPN280:[280,95,10,15],UPN300:[300,100,10,16]}},
+ 'RHS/SHS (EN 10219)':{t:'box',k:['B','H','tf','tw'],r:{'40x40x3':[40,40,3,3],'50x50x3':[50,50,3,3],'60x60x4':[60,60,4,4],'80x80x4':[80,80,4,4],'100x100x5':[100,100,5,5],'120x120x5':[120,120,5,5],'150x150x6':[150,150,6,6],'60x40x3':[40,60,3,3],'80x40x3':[40,80,3,3],'100x50x4':[50,100,4,4],'120x60x4':[60,120,4,4],'140x80x5':[80,140,5,5],'160x80x5':[80,160,5,5],'200x100x6':[100,200,6,6],'200x120x6':[120,200,6,6]}},
+ 'CHS (EN 10219)':{t:'pipe',k:['D','t'],r:{'33.7x3.2':[33.7,3.2],'42.4x3.2':[42.4,3.2],'48.3x3.6':[48.3,3.6],'60.3x3.6':[60.3,3.6],'76.1x3.6':[76.1,3.6],'88.9x4':[88.9,4],'114.3x4.5':[114.3,4.5],'139.7x5':[139.7,5],'168.3x5':[168.3,5],'193.7x6':[193.7,6],'219.1x6.3':[219.1,6.3]}}
+};
+
+/* =====================  YORULMA DETAY SINIFLARI (EN 1993-1-9, çelik)  ===================== */
+const DET=[
+ {id:'125',dc:125,sz:false,t:'Sürekli otomatik boyuna kaynak (flanş–gövde, otomatik)'},
+ {id:'100',dc:100,sz:false,t:'Sürekli boyuna köşe kaynak (elle/yarı otomatik, kesintisiz)'},
+ {id:'112',dc:112,sz:true,t:'Enine alın kaynağı, taşlanmış + NDT'},
+ {id:'90',dc:90,sz:true,t:'Enine alın kaynağı, işlenmemiş (kaynaklı haliyle)'},
+ {id:'80',dc:80,sz:true,t:'Yük taşımayan enine ek parça / kaburga / traverse ucu (tt ≤ 50 mm)'},
+ {id:'80b',dc:80,sz:true,t:'Boyuna ek parça ucu, l ≤ 50 mm'},
+ {id:'71',dc:71,sz:true,t:'Boyuna ek parça ucu, 50 < l ≤ 100 mm'},
+ {id:'50',dc:50,sz:true,t:'Boyuna ek parça ucu, l > 100 mm (emniyetli kabul)'},
+ {id:'36',dc:36,sz:false,t:'Yük taşıyan çapraz köşe kaynak – kök/boğaz kırılması (boğaz gerilmesi)'}
+];
+
+/* =====================  KAYNAK HATALARI (EN ISO 5817:2023)  =====================
+   Kabul sınırları B/C/D: kısaltılmış, ilgili standart tablosuyla teyit edilmelidir.  */
+const DEFECTS=[
+ {id:'crack',n:'Çatlak (sıcak / soğuk / hidrojen)',ref:'EN ISO 6520-1: 100',why:'Yetersiz ön ısıtma, nemli elektrot/tel, yüksek gerilme, kükürtlü malzeme, hızlı soğuma.',eff:'Ani kırılma başlangıcı; yorulmada çatlak hızla büyür.',det:'Görsel + MT/PT; derin çatlakta UT (EN ISO 17638, 3452-1, 17640).',acc:'Hiçbir seviyede (B, C, D) kabul edilmez.'},
+ {id:'lof',n:'Yan duvar / kök ergime eksikliği',ref:'EN ISO 6520-1: 401',why:'Düşük akım, yanlış tel açısı, kirli yüzey, hızlı ilerleme.',eff:'Kesit daralması gibi çalışır; gerilme yığılır, yorulma çatlağı buradan başlar.',det:'UT (EN ISO 17640) veya RT; yüzeye yakınsa MT.',acc:'B ve C seviyesinde kabul edilmez; D seviyesinde yalnızca kısa, yüzeye açık olmayan.'},
+ {id:'ip',n:'Eksik nüfuziyet (kök)',ref:'EN ISO 6520-1: 402',why:'Fazla kök yüzü, dar kök aralığı, düşük akım.',eff:'Tam nüfuziyet kabul edilen birleşimde kapasite çok düşer; kök çatlağı.',det:'UT / RT; arkadan görsel.',acc:'B ve C seviyesinde kabul edilmez.'},
+ {id:'por',n:'Gaz boşluğu / gözenek',ref:'EN ISO 6520-1: 2011–2017',why:'Gaz akışı düşük/fazla rüzgâr, kirli ya da pasli yüzey, nemli tel, uzun ark.',eff:'Etkin kesiti azaltır; yoğun ise yorulma ömrünü kısaltır.',det:'RT, UT; yüzeye açık olanlar görsel.',acc:'Tek gözenek: B seviyesinde d ≤ 0,2·s (≤ 3 mm), C seviyesinde d ≤ 0,3·s (≤ 4 mm) — standarttaki tabloyla teyit et.'},
+ {id:'slag',n:'Cüruf / yabancı madde kalıntısı',ref:'EN ISO 6520-1: 300',why:'Paso arası temizlik yapılmamış, kötü ark tekniği.',eff:'Yerel kesit kaybı, çatlak başlangıcı.',det:'RT, UT.',acc:'Uzunluk ve yükseklik sınırları seviyeye bağlı; B seviyesi çok sıkıdır.'},
+ {id:'uc',n:'Yanma oluğu (kenar oyuğu)',ref:'EN ISO 6520-1: 5011/5012',why:'Aşırı akım/gerilim, kısa ark, yanlış torç açısı.',eff:'Dikiş ucunda çentik; yorulma ömrünü ciddi düşürür.',det:'Görsel + ölçü mastarı.',acc:'B: h ≤ 0,05·t (en çok 0,5 mm); C: h ≤ 0,1·t (en çok 1 mm); D: h ≤ 0,2·t (en çok 1 mm).'},
+ {id:'ov',n:'Taşma (ergimemiş bindirme)',ref:'EN ISO 6520-1: 506',why:'Düşük akım/yavaş ilerleme, soğuk ana metal.',eff:'Dikiş ucunda keskin çentik.',det:'Görsel.',acc:'B ve C seviyesinde kabul edilmez.'},
+ {id:'conv',n:'Aşırı dikiş yüksekliği / dışbükey köşe dikişi',ref:'EN ISO 6520-1: 502/503',why:'Çok yüksek akım, yanlış hız.',eff:'Dikiş ucunda gerilme yığılması.',det:'Görsel + dikiş mastarı.',acc:'Alın dikişi: B h ≤ 1 mm + 0,1·b (≤ 5 mm); C h ≤ 1 mm + 0,15·b (≤ 7 mm).'},
+ {id:'mis',n:'Hizasızlık (kaçıklık)',ref:'EN ISO 6520-1: 507',why:'Yetersiz puntalama/fikstür.',eff:'Eğilme gerilmesi eklenir, kök bölgesi zorlanır.',det:'Ölçü mastarı / mastar takımı.',acc:'Levhalarda: B ≤ 0,1·t (≤ 3 mm); C ≤ 0,15·t (≤ 4 mm); D ≤ 0,25·t (≤ 5 mm).'},
+ {id:'burn',n:'Yanma / delinme',ref:'EN ISO 6520-1: 510',why:'İnce levhada yüksek ısı girdisi, uzun duraklama.',eff:'Delik = kesit kaybı.',det:'Görsel.',acc:'B ve C seviyesinde kabul edilmez.'},
+ {id:'dist',n:'Çarpılma / açısal distorsiyon',ref:'EN ISO 13920 (toleranslar)',why:'Dengesiz kaynak sırası, aşırı ısı girdisi, bağlama yok.',eff:'Şasi doğrultusu bozulur, kiriş ön gerilimli olur, mesnet bölgesi zorlanır.',det:'Çelik cetvel, lazer, gönye ve diyagonal ölçüsü.',acc:'EN ISO 13920 genel toleranslar (B–F sınıfı) veya çizim toleransı.'}
+];
+
+/* =====================  STANDARTLAR LİSTESİ  ===================== */
+const STDS=[
+ ['EN 1993-1-1','Eurocode 3 – Çelik yapıların tasarımı, genel kurallar','2005+A1:2014 (ikinci nesil: EN 1993-1-1:2022)','Kesit sınıfları, burkulma, kesit dayanımları'],
+ ['EN 1993-1-8','Eurocode 3 – Bağlantıların (kaynak) tasarımı','2005 (ikinci nesil: EN 1993-1-8:2024 yayımlandı — doğrulandı)','Köşe/alın kaynak dayanımı, βw, γM2 = 1,25'],
+ ['EN 1993-1-9','Eurocode 3 – Yorulma','2005 (ikinci nesil: EN 1993-1-9:2024)','Detay sınıfları, S–N eğrisi'],
+ ['EN 1999-1-1 / 1-3','Eurocode 9 – Alüminyum yapılar / yorulma','2007+A2:2013 / 2011','ITAB azaltması (ρ0,haz, ρu,haz)'],
+ ['EN 1090-1','Çelik/alüminyum yapı elemanlarının uygunluk değerlendirmesi (CE, FPC)','2009+A1:2011','Üretici belgelendirmesi, performans beyanı'],
+ ['EN 1090-2','Çelik yapıların imalat teknik şartları (EXC1–EXC4)','2018+A1:2024 (doğrulandı)','EXC sınıfı, muayene kapsamı, toleranslar'],
+ ['EN ISO 3834-2','Kaynak kalite gereksinimleri (kapsamlı)','2021','Kaynak koordinatörü, WPS, kalite planı'],
+ ['EN ISO 5817','Kaynak – ergitme kaynaklı birleşimlerde kusur kabul seviyeleri (B, C, D)','2023 (doğrulandı)','Kusur kabul sınırları'],
+ ['EN ISO 15609-1','Kaynak yöntem şartnamesi (WPS) – ark kaynağı','2019','WPS formatı'],
+ ['EN ISO 15614-1','Kaynak yöntemi onayı (WPQR) – çelik, nikel','2017+A2:2019','Prosedür kalifikasyonu'],
+ ['EN ISO 9606-1','Kaynakçı kalifikasyonu – çelikler','2017 (doğrulandı)','Kaynakçı belgesi'],
+ ['EN ISO 9606-2','Kaynakçı kalifikasyonu – alüminyum','2023','Alüminyum kaynakçı belgesi'],
+ ['EN ISO 14731','Kaynak koordinasyonu – görev ve sorumluluklar','2019','Kaynak koordinatörü'],
+ ['EN 1011-1 / -2','Ark kaynağı tavsiyeleri – genel / ferritik çelikler','2009 / 2001','Isı girdisi, ön ısıtma (Yöntem A/B), t8/5'],
+ ['EN ISO 9692-1','Kaynak ağzı hazırlığı – ark kaynağı, çelik','2013','Küt kaynak ağız geometrisi (V, X, U, K…)'],
+ ['EN ISO 2553 / ISO 2553','Kaynak ve ilgili işlemler – çizimde gösterim','2019','Dikiş sembolleri'],
+ ['EN ISO 13920','Kaynaklı yapılar için genel toleranslar','1996','Boyut ve geometri toleransları'],
+ ['EN ISO 17637 / 17638 / 3452-1','Görsel (VT) / manyetik parçacık (MT) / penetrant (PT) muayene','2016 / 2016 / 2021','Yüzey muayeneleri'],
+ ['EN ISO 17640 / 10675-1','Ultrasonik (UT) / radyografik (RT) muayene ve kabul','2018 / 2021','Hacimsel muayene'],
+ ['EN ISO 14341-A / 16834-A / 14343-A / 18273','Dolgu telleri (karbon çelik / yüksek mukavemet / paslanmaz / alüminyum)','2020 / 2012 / 2017 / 2015','Tel sınıfları'],
+ ['EN ISO 14175','Kaynak koruyucu gazları','2008','M21, M12, I1…'],
+ ['EN 10204','Metalik ürünlerde muayene belgeleri','2004','3.1 sertifika (kimyasal bileşim, çekme)'],
+ ['EN 10025-2…6, EN 10149-2, EN 10210/10219, EN 10028, EN 10088, EN 485-2','Malzeme ürün standartları','çeşitli','Akma/çekme değerleri, çentik tokluğu'],
+ ['IIW (İKİ KILAVUZ)','IIW Recommendations for Fatigue Design of Welded Joints and Components','2. baskı (2016)','Detay kategori karşılaştırması'],
+ ['EN 12195-1 / EN 12642','Yük bağlama / taşıt gövde dayanımı','2010 / 2016','Yanal/boyuna ivme kabulleri (0,5 g / 0,8 g)'],
+ ['(EU) 2018/858','Motorlu taşıtların ve römorkların tip onayı','2018','Tip onayı / TSE – ulusal mevzuat']
+];
+/* ===== geom.js ===== */
+/* =====================  KESİT TANIMLARI  ===================== */
+const R_=(x,y,w,h,s=1)=>({t:'r',x,y,w,h,s}),C_=(cx,cy,d,s=1)=>({t:'c',cx,cy,d,s});
+function chk(c,m){if(!c)throw new Error(m)}
+function parseCustom(txt){
+  const parts=[];
+  String(txt).split(/\n/).forEach(line=>{
+    line=line.trim();if(!line)return;
+    let s=1;if(line[0]==='-'){s=-1;line=line.slice(1)}
+    let isC=false;if(/^[cCdD]\s/.test(line)){isC=true;line=line.slice(1)}
+    const n=line.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if(isC){if(n.length!==3||n.some(x=>!isFinite(x))||n[2]<=0)throw new Error('Daire satırı: "C cx cy çap" biçiminde olmalı: "'+line+'"');parts.push(C_(n[0],n[1],n[2],s));return}
+    if(n.length!==4||n.some(x=>!isFinite(x)))throw new Error('Dikdörtgen satırı: "x y genişlik yükseklik" biçiminde olmalı: "'+line+'"');
+    if(n[2]<=0||n[3]<=0)throw new Error('Özel kesitte genişlik ve yükseklik sıfırdan büyük olmalı.');
+    parts.push(R_(n[0],n[1],n[2],n[3],s));
+  });
+  chk(parts.some(p=>p.s>0),'Özel kesitte en az bir dolu parça olmalı.');
+  return parts;
+}
+const SECDEFS={
+ rect:{name:'Dolu dikdörtgen / lama',f:[['b','Genişlik b (mm)',50],['h','Yükseklik h (mm)',100]]},
+ round:{name:'Dolu yuvarlak (mil)',f:[['d','Çap d (mm)',50]]},
+ pipe:{name:'Yuvarlak boru (CHS)',f:[['D','Dış çap D (mm)',60.3],['t','Et kalınlığı t (mm)',3.6]]},
+ box:{name:'Kutu profil / kaynaklı kutu (RHS/SHS)',f:[['B','Genişlik B (mm)',60],['H','Yükseklik H (mm)',100],['tf','Üst–alt et tf (mm)',4],['tw','Yan et tw (mm)',4]]},
+ ibeam:{name:'I / H profil (IPE, HE, kaynaklı)',f:[['h','Toplam yükseklik h (mm)',200],['b','Flanş genişliği b (mm)',100],['tf','Flanş kalınlığı tf (mm)',8.5],['tw','Gövde kalınlığı tw (mm)',5.6]]},
+ ibeamA:{name:'Asimetrik kaynaklı I (şasi boyuna kirişi)',f:[['hw','Gövde yüksekliği hw (mm)',300],['tw','Gövde kalınlığı tw (mm)',6],['b1','Üst flanş genişliği b1 (mm)',120],['tf1','Üst flanş kalınlığı tf1 (mm)',10],['b2','Alt flanş genişliği b2 (mm)',150],['tf2','Alt flanş kalınlığı tf2 (mm)',12]]},
+ chan:{name:'U profil (UPN / kaynaklı kanal)',f:[['h','Yükseklik h (mm)',100],['b','Flanş genişliği b (mm)',50],['tf','Flanş kalınlığı tf (mm)',8.5],['tw','Gövde kalınlığı tw (mm)',6]]},
+ tee:{name:'T profil',f:[['h','Toplam yükseklik h (mm)',100],['b','Flanş genişliği b (mm)',100],['tf','Flanş kalınlığı tf (mm)',8],['tw','Gövde kalınlığı tw (mm)',8]]},
+ angle:{name:'L köşebent',f:[['a','Dikey kol a (mm)',60],['b','Yatay kol b (mm)',60],['t','Kalınlık t (mm)',6]]},
+ custom:{name:'Özel (dikdörtgen + daire birleşimi)',f:[]}
+};
+const CUSTOM_DEFAULT='0 0 100 10\n45 10 10 180\n0 190 100 10';
+/* Burulma yardımcıları: Wt = T / τmax */
+function rectJ(b,t){const a=Math.max(b,t),c=Math.min(b,t);return a*c**3*(1/3)*(1-.63*c/a*(1-c**4/(12*a**4)))}
+function buildSection(type,v,customTxt){
+  for(const k in v)chk(v[k]>0,'Tüm ölçüler sıfırdan büyük olmalı ('+k+').');
+  let r;
+  switch(type){
+   case 'rect':r={parts:[R_(0,0,v.b,v.h)],Av:{X:v.b*v.h/1.5,Y:v.b*v.h/1.5},tors:{J:rectJ(v.b,v.h),Wt:Math.max(v.b,v.h)*Math.min(v.b,v.h)**2/(3+1.8*Math.min(v.b,v.h)/Math.max(v.b,v.h)),k:'dikdörtgen'}};break;
+   case 'round':r={parts:[C_(v.d/2,v.d/2,v.d)],Av:{X:.75*PI*v.d*v.d/4,Y:.75*PI*v.d*v.d/4},tors:{J:PI*v.d**4/32,Wt:PI*v.d**3/16,k:'dairesel'}};break;
+   case 'pipe':{chk(2*v.t<v.D,'Et kalınlığı çapın yarısından küçük olmalı.');const di=v.D-2*v.t,A=PI/4*(v.D*v.D-di*di),J=PI*(v.D**4-di**4)/32;
+     r={parts:[C_(v.D/2,v.D/2,v.D),C_(v.D/2,v.D/2,di,-1)],Av:{X:A/2,Y:A/2},tors:{J,Wt:J/(v.D/2),k:'dairesel boru'}};break}
+   case 'box':{chk(2*v.tf<v.H,'tf, H/2 değerinden küçük olmalı.');chk(2*v.tw<v.B,'tw, B/2 değerinden küçük olmalı.');
+     const Am=(v.B-v.tw)*(v.H-v.tf),per=2*((v.B-v.tw)/v.tf+(v.H-v.tf)/v.tw),J=4*Am*Am/per;
+     r={parts:[R_(0,0,v.B,v.H),R_(v.tw,v.tf,v.B-2*v.tw,v.H-2*v.tf,-1)],Av:{X:2*v.tw*v.H,Y:2*v.tf*v.B},tors:{J,Wt:2*Am*Math.min(v.tf,v.tw),k:'kapalı kutu (Bredt)'}};break}
+   case 'ibeam':{chk(2*v.tf<v.h,'2·tf, h değerinden küçük olmalı.');chk(v.tw<v.b,'tw, b değerinden küçük olmalı.');
+     const J=(2*v.b*v.tf**3+(v.h-2*v.tf)*v.tw**3)/3,tm=Math.max(v.tf,v.tw);
+     r={parts:[R_(0,0,v.b,v.tf),R_((v.b-v.tw)/2,v.tf,v.tw,v.h-2*v.tf),R_(0,v.h-v.tf,v.b,v.tf)],Av:{X:v.tw*v.h,Y:2*v.tf*v.b},tors:{J,Wt:J/tm,k:'açık kesit (St. Venant, çarpılma ihmal)'}};break}
+   case 'ibeamA':{chk(v.tw<Math.min(v.b1,v.b2),'tw, flanş genişliklerinden küçük olmalı.');
+     const Wm=Math.max(v.b1,v.b2),hh=v.tf1+v.hw+v.tf2,J=(v.b1*v.tf1**3+v.b2*v.tf2**3+v.hw*v.tw**3)/3,tm=Math.max(v.tf1,v.tf2,v.tw);
+     r={parts:[R_((Wm-v.b2)/2,0,v.b2,v.tf2),R_((Wm-v.tw)/2,v.tf2,v.tw,v.hw),R_((Wm-v.b1)/2,v.tf2+v.hw,v.b1,v.tf1)],Av:{X:v.tw*hh,Y:v.b1*v.tf1+v.b2*v.tf2},tors:{J,Wt:J/tm,k:'açık kesit (St. Venant, çarpılma ihmal)'}};break}
+   case 'chan':{chk(2*v.tf<v.h,'2·tf, h değerinden küçük olmalı.');chk(v.tw<v.b,'tw, b değerinden küçük olmalı.');
+     const J=(2*(v.b-v.tw)*v.tf**3+v.h*v.tw**3)/3,tm=Math.max(v.tf,v.tw);
+     r={parts:[R_(0,0,v.tw,v.h),R_(v.tw,0,v.b-v.tw,v.tf),R_(v.tw,v.h-v.tf,v.b-v.tw,v.tf)],Av:{X:v.tw*v.h,Y:2*v.tf*v.b},tors:{J,Wt:J/tm,k:'açık kesit (St. Venant, çarpılma ihmal)'}};break}
+   case 'tee':{chk(v.tf<v.h,'tf, h değerinden küçük olmalı.');chk(v.tw<v.b,'tw, b değerinden küçük olmalı.');
+     const J=(v.b*v.tf**3+(v.h-v.tf)*v.tw**3)/3,tm=Math.max(v.tf,v.tw);
+     r={parts:[R_((v.b-v.tw)/2,0,v.tw,v.h-v.tf),R_(0,v.h-v.tf,v.b,v.tf)],Av:{X:v.tw*v.h,Y:v.b*v.tf},tors:{J,Wt:J/tm,k:'açık kesit (St. Venant, çarpılma ihmal)'}};break}
+   case 'angle':{chk(v.t<v.a&&v.t<v.b,'Kalınlık kol uzunluklarından küçük olmalı.');
+     const J=((v.a+v.b-v.t)*v.t**3)/3;
+     r={parts:[R_(0,0,v.b,v.t),R_(0,v.t,v.t,v.a-v.t)],Av:{X:v.t*v.a,Y:v.t*v.b},tors:{J,Wt:J/v.t,k:'açık kesit (St. Venant, çarpılma ihmal)'}};break}
+   case 'custom':r={parts:parseCustom(customTxt),Av:null,tors:null};break;
+   default:throw new Error('Bilinmeyen kesit tipi.');
+  }
+  return r;
+}
+/* Kalınlık kaybı (korozyon / aşınma / yanma oluğu) uygulanmış ölçüler */
+function degradeDims(v,loss){const o={};for(const k in v)o[k]=(/^t/.test(k))?v[k]*(1-loss):v[k];return o}
+
+/* =====================  KESİT ÖZELLİKLERİ (Ixy, asal eksenler, serbest açı)  ===================== */
+function secProps(parts){
+  const ar=p=>p.t==='r'?p.w*p.h:PI*p.d*p.d/4,cx=p=>p.t==='r'?p.x+p.w/2:p.cx,cy=p=>p.t==='r'?p.y+p.h/2:p.cy;
+  const ix=p=>p.t==='r'?p.w*p.h**3/12:PI*p.d**4/64,iy=p=>p.t==='r'?p.h*p.w**3/12:PI*p.d**4/64;
+  let A=0,Sx=0,Sy=0;
+  parts.forEach(p=>{const a=p.s*ar(p);A+=a;Sx+=a*cy(p);Sy+=a*cx(p)});
+  chk(A>0,'Kesit alanı sıfır veya negatif.');
+  const xc=Sy/A,yc=Sx/A;let Ix=0,Iy=0,Ixy=0;
+  parts.forEach(p=>{const a=ar(p),dx=cx(p)-xc,dy=cy(p)-yc;Ix+=p.s*(ix(p)+a*dy*dy);Iy+=p.s*(iy(p)+a*dx*dx);Ixy+=p.s*(a*dx*dy)});
+  let xmin=1e99,xmax=-1e99,ymin=1e99,ymax=-1e99;const pts=[];
+  parts.filter(p=>p.s>0).forEach(p=>{
+    if(p.t==='r'){xmin=Math.min(xmin,p.x);xmax=Math.max(xmax,p.x+p.w);ymin=Math.min(ymin,p.y);ymax=Math.max(ymax,p.y+p.h);
+      [[p.x,p.y],[p.x+p.w,p.y],[p.x,p.y+p.h],[p.x+p.w,p.y+p.h]].forEach(q=>pts.push([q[0]-xc,q[1]-yc]))}
+    else{xmin=Math.min(xmin,p.cx-p.d/2);xmax=Math.max(xmax,p.cx+p.d/2);ymin=Math.min(ymin,p.cy-p.d/2);ymax=Math.max(ymax,p.cy+p.d/2);
+      for(let i=0;i<72;i++){const a=i*PI/36;pts.push([p.cx+p.d/2*Math.cos(a)-xc,p.cy+p.d/2*Math.sin(a)-yc])}}
+  });
+  const th=.5*Math.atan2(-2*Ixy,Ix-Iy),av=(Ix+Iy)/2,rr=Math.sqrt(((Ix-Iy)/2)**2+Ixy**2);
+  return {A,xc,yc,Ix,Iy,Ixy,xmin,xmax,ymin,ymax,pts,I1:av+rr,I2:av-rr,thp:deg(th)};
+}
+/* θ: eksenin x ekseni ile açısı (CCW) → o eksene göre atalet momentleri */
+function inertiaAt(p,thDeg){const t=rad(thDeg),c=Math.cos(t),s=Math.sin(t);const Iu=p.Ix*c*c+p.Iy*s*s-p.Ixy*Math.sin(2*t);return {Iu,Iv:p.Ix+p.Iy-Iu}}
+function inside(parts,x,y){
+  let inP=false;
+  for(const p of parts){
+    const hit=p.t==='r'?(x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h):((x-p.cx)**2+(y-p.cy)**2<=(p.d/2)**2);
+    if(hit){if(p.s<0)return false;inP=true}
+  }
+  return inP;
+}
+/* Yük doğrultusu φ (derece, düşeyden +x yönüne): birim moment başına lif gerilmesi katsayısı g(x,y) (1/mm³) */
+function dirCoef(p,phiDeg){
+  const c=Math.cos(rad(phiDeg)),s=Math.sin(rad(phiDeg)),D=p.Ix*p.Iy-p.Ixy*p.Ixy;
+  const a=(c*p.Iy+s*p.Ixy)/D,b=(s*p.Ix+c*p.Ixy)/D;
+  return {a,b,D,c,s,Cv:a,Cu:b,
+    g:(x,y)=>-(a*y-b*x),
+    naDeg:deg(Math.atan2(b,a))};   // tarafsız eksenin x eksenine göre açısı
+}
+function stressExtremes(p,dc){
+  let gmax=-1e99,gmin=1e99,pmax=null,pmin=null;
+  p.pts.forEach(q=>{const g=dc.g(q[0],q[1]);if(g>gmax){gmax=g;pmax=q}if(g<gmin){gmin=g;pmin=q}});
+  return {gmax,gmin,pmax,pmin,Weff:1/Math.max(Math.abs(gmax),Math.abs(gmin))};
+}
+/* Plastik mukavemet momenti (tarafsız eksene paralel dilimleme, analitik kiriş uzunlukları) */
+function chordLen(pt,p0,d){
+  if(pt.t==='r'){let t0=-1e18,t1=1e18;const lo=[pt.x,pt.y],hi=[pt.x+pt.w,pt.y+pt.h],o=[p0[0],p0[1]],dd=[d[0],d[1]];
+    for(let k=0;k<2;k++){if(Math.abs(dd[k])<1e-12){if(o[k]<lo[k]||o[k]>hi[k])return 0}else{let a=(lo[k]-o[k])/dd[k],b=(hi[k]-o[k])/dd[k];if(a>b){const q=a;a=b;b=q}t0=Math.max(t0,a);t1=Math.min(t1,b)}}
+    return Math.max(0,t1-t0)}
+  const h=Math.abs((pt.cx-p0[0])*d[1]-(pt.cy-p0[1])*d[0]),r=pt.d/2;return h>=r?0:2*Math.sqrt(r*r-h*h);
+}
+function plasticModulus(parts,p,axisDeg){
+  const t=rad(axisDeg),d=[Math.cos(t),Math.sin(t)],nv=[-d[1],d[0]];
+  let nmin=1e18,nmax=-1e18;p.pts.forEach(q=>{const n=(q[0]+p.xc)*nv[0]+(q[1]+p.yc)*nv[1];nmin=Math.min(nmin,n);nmax=Math.max(nmax,n)});
+  const N=800,dn=(nmax-nmin)/N,ws=[];let tot=0;
+  for(let i=0;i<N;i++){const n=nmin+(i+.5)*dn,p0=[n*nv[0],n*nv[1]];let w=0;parts.forEach(pt=>{w+=pt.s*chordLen(pt,p0,d)});ws.push(w);tot+=w*dn}
+  let cum=0,np=nmin;for(let i=0;i<N;i++){const a=ws[i]*dn;if(cum+a>=tot/2){np=nmin+i*dn+(tot/2-cum)/Math.max(ws[i],1e-9);break}cum+=a}
+  let Z=0;for(let i=0;i<N;i++){const n=nmin+(i+.5)*dn;Z+=ws[i]*dn*Math.abs(n-np)}
+  return Z;
+}
+/* Parçaların (kaynak ayrıntısı için) 1. alan momenti Q — y üstü, kesitin yatay ekseni etrafında */
+function firstMomentAbove(parts,p,y0){ // y0: ağırlık merkezinden itibaren; y>y0 bölgesi
+  const N=400,ymin=p.ymin-p.yc,ymax=p.ymax-p.yc;let Q=0;
+  for(let i=0;i<N;i++){const y=y0+(ymax-y0)*(i+.5)/N;if(y>ymax)break;const p0=[0,y+p.yc];let w=0;parts.forEach(pt=>{w+=pt.s*chordLen(pt,[-1e4,p0[1]],[1,0])});Q+=w*y*(ymax-y0)/N}
+  return Q;
+}
+/* ========= Yardımcı: standart profil tablosundan ölçü doldur ========= */
+function libFill(lib,key){const L=LIB[lib];if(!L)return null;const row=L.r[key];if(!row)return null;const o={};L.k.forEach((k,i)=>o[k]=row[i]);return {type:L.t,dims:o}}
+/* ===== fe.js ===== */
+/* =====================  KİRİŞ ÇÖZÜCÜ (Euler–Bernoulli sonlu eleman, bantlı)  =====================
+   Yükler aşağı yönde pozitif (N, N/mm). Mesnetler: pin (w=0) veya fix (w=θ=0).
+   w1: EI = 1 alınarak bulunan çökme (yukarı +). Gerçek çökme = w1 · C / E                       */
+function solveBeam(o){
+  const L=o.L,NE=o.NE||240,n=NE+1,nd=2*n,le=L/NE;
+  chk(L>0,'Kiriş boyu sıfırdan büyük olmalı.');
+  const snap=x=>clamp(Math.round(x/le),0,NE);
+  const K=[];for(let i=0;i<nd;i++)K.push(new Float64Array(nd));
+  const f=new Float64Array(nd);
+  const ke=[[12,6*le,-12,6*le],[6*le,4*le*le,-6*le,2*le*le],[-12,-6*le,12,-6*le],[6*le,2*le*le,-6*le,4*le*le]];
+  for(let e=0;e<NE;e++){const d=[2*e,2*e+1,2*e+2,2*e+3];for(let i=0;i<4;i++)for(let j=0;j<4;j++)K[d[i]][d[j]]+=ke[i][j]}
+  const udl=(o.udl||[]).map(u=>({a:snap(u.a)*le,b:snap(u.b)*le,q:u.q})).filter(u=>u.b>u.a&&u.q!==0);
+  const pts=(o.pts||[]).map(p=>({x:snap(p.x)*le,F:p.F})).filter(p=>p.F!==0);
+  udl.forEach(u=>{const ea=Math.round(u.a/le),eb=Math.round(u.b/le);for(let e=ea;e<eb;e++){const p=-u.q;f[2*e]+=p*le/2;f[2*e+1]+=p*le*le/12;f[2*e+2]+=p*le/2;f[2*e+3]+=-p*le*le/12}});
+  pts.forEach(p=>{f[2*Math.round(p.x/le)]+=-p.F});
+  for(let i=0;i<nd;i++)f[i]*=le**3;   // K de le³ ile ölçeklendi: sayısal kararlılık
+  const sup=(o.sup||[]).map(s=>({x:snap(s.x)*le,t:s.t}));
+  chk(sup.length>0,'En az bir mesnet gerekli.');
+  const fix=new Set();sup.forEach(s=>{const k=Math.round(s.x/le);fix.add(2*k);if(s.t==='fix')fix.add(2*k+1)});
+  const K0=K.map(r=>Float64Array.from(r)),f0=Float64Array.from(f);
+  fix.forEach(i=>{for(let j=Math.max(0,i-3);j<=Math.min(nd-1,i+3);j++){K[i][j]=0;K[j][i]=0}K[i][i]=1;f[i]=0});
+  for(let k=0;k<nd;k++){const pv=K[k][k];if(Math.abs(pv)<1e-9)throw new Error('Mesnet yetersiz: sistem hareketli (mekanizma). Mesnet ekle veya ankastre yap.');
+    for(let i=k+1;i<=Math.min(k+3,nd-1);i++){const fc=K[i][k]/pv;if(fc!==0){for(let j=k;j<=Math.min(k+3,nd-1);j++)K[i][j]-=fc*K[k][j];f[i]-=fc*f[k]}}}
+  const u=new Float64Array(nd);
+  for(let i=nd-1;i>=0;i--){let s=f[i];for(let j=i+1;j<=Math.min(i+3,nd-1);j++)s-=K[i][j]*u[j];u[i]=s/K[i][i]}
+  // mesnet tepkileri
+  const R=[];
+  sup.forEach(s=>{const k=Math.round(s.x/le);let rw=-f0[2*k],rm=-f0[2*k+1];
+    for(let j=Math.max(0,2*k-3);j<=Math.min(nd-1,2*k+3);j++)rw+=K0[2*k][j]*u[j];
+    if(s.t==='fix')for(let j=Math.max(0,2*k+1-3);j<=Math.min(nd-1,2*k+1+3);j++)rm+=K0[2*k+1][j]*u[j];else rm=0;
+    R.push({x:s.x,R:rw/le**3,Mr:rm/le**3,t:s.t})});
+  const xs=[],xm=[],w1=[];
+  for(let i=0;i<n;i++){xs.push(i*le);w1.push(u[2*i])}
+  for(let e=0;e<NE;e++)xm.push((e+.5)*le);
+  const Vf=x=>{let v=0;R.forEach(r=>{if(r.x<x)v+=r.R});pts.forEach(p=>{if(p.x<x)v-=p.F});udl.forEach(q=>{v-=q.q*clamp(x-q.a,0,q.b-q.a)});return v};
+  const Mf=x=>{let m=0;R.forEach(r=>{if(r.x<x){m+=r.R*(x-r.x)-r.Mr}});pts.forEach(p=>{if(p.x<x)m-=p.F*(x-p.x)});
+    udl.forEach(q=>{if(x>q.a){if(x<=q.b)m-=q.q*(x-q.a)**2/2;else m-=q.q*(q.b-q.a)*(x-(q.a+q.b)/2)}});return m};
+  const M=xs.map(x=>Mf(x+1e-6*le)),V=xm.map(Vf);
+  // uçlarda sınır değerleri: (x=0 için x+ε ile alındı) ; ankastre uçta M(0+) doğru
+  let Mmax=-1e99,Mmin=1e99,iMax=0,iMin=0;M.forEach((m,i)=>{if(m>Mmax){Mmax=m;iMax=i}if(m<Mmin){Mmin=m;iMin=i}});
+  let Vmax=0,iV=0;V.forEach((v,i)=>{if(Math.abs(v)>Vmax){Vmax=Math.abs(v);iV=i}});
+  return {L,le,NE,x:xs,xm,M,V,w1,R,Mmax,Mmin,xMmax:xs[iMax],xMmin:xs[iMin],Vmax,xVmax:xm[iV],Mf,Vf,
+    udl,pts,sup,total:udl.reduce((s,q)=>s+q.q*(q.b-q.a),0)+pts.reduce((s,p)=>s+p.F,0)};
+}
+/* Çökme bileşenleri (mm): v (düşey, yukarı +), u (yanal, +x) — iki eksenli eğilme dahil */
+function deflections(res,sp,dc,E){
+  const v=res.w1.map(w=>w*dc.Cv/E),u=res.w1.map(w=>-w*dc.Cu/E);
+  return {v,u};
+}
+/* Kiriş çözümünü yükleme ön ayarlarına göre kur (Sekme 1) */
+function presetSupports(kind,L,a,b){
+  if(kind==='ss')return [{x:a,t:'pin'},{x:L-b,t:'pin'}];
+  if(kind==='cant')return [{x:0,t:'fix'}];
+  if(kind==='fixfix')return [{x:0,t:'fix'},{x:L,t:'fix'}];
+  if(kind==='propped')return [{x:0,t:'fix'},{x:L,t:'pin'}];
+  throw new Error('Bilinmeyen mesnet tipi');
+}
+/* ===== weld.js ===== */
+/* =====================  KAYNAK DAYANIMI (EN 1993-1-8 basit yöntem, γM2 = 1,25)  ===================== */
+const GM2=1.25;
+function weldStrength(m,filOverrideFu){
+  const f=FIL[m.fil]||FIL.G42;
+  let fuB=m.fu;if(m.fam==='alu')fuB=m.fu*(m.huz||1);
+  const fuF=filOverrideFu>0?filOverrideFu:f.fu;
+  const fuEff=Math.min(fuB,fuF),bw=m.fam==='steel'?m.bw:1;
+  const fvw=fuEff/(Math.sqrt(3)*bw*GM2);
+  return {fvw,fuEff,fuF,fuB,bw,fil:f,under:fuF<m.fu};
+}
+const throatFromLegs=(z1,z2)=>z1*z2/Math.sqrt(z1*z1+z2*z2);
+function filletMinMax(t1,t2){const tmax=Math.max(t1,t2),tmin=Math.min(t1,t2);return {amin:Math.max(3,Math.sqrt(tmax)-.5),amax:.7*tmin}}
+
+/* Tek tip kaynak kapasitesi.  o.type: fillet | butt | partial | plug | slot | stitch
+   Dönüş: F (N) = çekme/kesme kapasitesi (EN tasarım direnci), Aeff, notlar                */
+function weldCapacity(o,ws,m,t1,t2){
+  const out={notes:[],warn:[]};const n=Math.max(1,Math.round(o.n||1));
+  const tmin=Math.min(t1,t2);
+  if(o.type==='fillet'||o.type==='stitch'){
+    const z1=o.z,z2=o.z2>0?o.z2:o.z,a=throatFromLegs(z1,z2),mm=filletMinMax(t1,t2);
+    const closeEnds=o.ends==='wrap';let L=o.L,segs=1,Lt;
+    if(o.type==='stitch'){
+      const l=o.ell,p=o.pitch;chk(l>0&&p>=l,'Aralıklı kaynakta adım p, parça boyu ℓ değerinden küçük olamaz.');
+      segs=Math.floor((o.L-l)/p)+1;const le=closeEnds?l:l-2*a;Lt=segs*Math.max(le,0);
+      out.ratio=Lt/o.L;out.segs=segs;
+      if(l<Math.max(40,6*a))out.warn.push('Parça boyu ℓ = '+nf(l,0)+' mm; asgari max(40 mm, 6a) = '+nf(Math.max(40,6*a),0)+' mm olmalı.');
+      const gap=p-l;if(gap>16*tmin)out.warn.push('Boşluk '+nf(gap,0)+' mm > 16·t (sıkışma) / 12·t (çekme) yaygın sınırı; burkulma ve nem birikmesi riski. Yorulma bölgesinde aralıklı kaynak önerilmez.');
+    }else{Lt=closeEnds?L:Math.max(L-2*a,0)}
+    out.a=a;out.z=Math.max(z1,z2);out.Lt=Lt*n;out.Aeff=a*Lt*n;out.F=ws.fvw*out.Aeff;out.type='Köşe kaynak';
+    if(a<mm.amin-1e-9)out.warn.push('Boğaz a = '+nf(a,2)+' mm < önerilen asgari '+nf(mm.amin,2)+' mm (max(3 mm; √t_max − 0,5)).');
+    if(a>mm.amax+1e-9)out.warn.push('Boğaz a = '+nf(a,2)+' mm > 0,7·t_min = '+nf(mm.amax,2)+' mm: aşırı büyük dikiş, ısı girdisi ve çarpılma artar.');
+    out.mm=mm;
+  }else if(o.type==='butt'){
+    const t=o.tb>0?o.tb:tmin;out.a=t;let L=o.L;if(o.ends!=='tab')L=Math.max(L-2*t,0);
+    out.Lt=L*n;out.Aeff=t*L*n;
+    const fyB=fyAt(m,t),fyF=ws.fil.fy,fyEff=Math.min(fyB,fyF);out.fyEff=fyEff;
+    out.F=fyEff*out.Aeff;out.Fu=Math.min(ws.fuB,ws.fuF)*out.Aeff;out.type='Alın kaynak (tam nüfuziyet)';
+    if(fyF<fyB)out.warn.push('Dolgu metali akma sınırı ('+fyF+' MPa) esas metalden ('+fyB+' MPa) düşük (düşük dayanımlı dolgu): kapasite dolgu metaliyle sınırlı.');
+    if(o.ends!=='tab')out.notes.push('Bitiş plakası (run-off tab) kullanılmadığı için etkin boy L − 2t alındı.');
+  }else if(o.type==='partial'){
+    const s=o.depth;chk(s>0,'Nüfuziyet derinliği s > 0 olmalı.');const a=o.alpha>0&&o.alpha<60?Math.max(s-2,0):s;
+    let L=Math.max(o.L-2*a,0);out.a=a;out.Lt=L*n;out.Aeff=a*L*n;out.F=ws.fvw*out.Aeff;out.type='Kısmi nüfuziyetli alın kaynak';
+    out.warn.push('Kısmi nüfuziyetli dikişte kök bölgesi çentik gibi çalışır; titreşimli yük altında (şasi, tırnak) yorulma detayı çok düşüktür (EN 1993-1-9). Mümkünse tam nüfuziyet veya çift taraflı köşe kullan.');
+  }else if(o.type==='plug'){
+    const A=PI*o.d*o.d/4;out.Aeff=A*n;out.F=ws.fvw*out.Aeff;out.a=null;out.Lt=null;out.type='Tıkaç kaynak';
+    if(o.d<t1+8)out.warn.push('Tıkaç çapı ≥ t + 8 mm olmalı (yaygın kural); şu an '+nf(o.d,0)+' mm.');
+    out.notes.push('Tıkaç kaynak yalnızca kayma için sayılır; çekmede (kaldırma) soyulma riski vardır.');
+  }else if(o.type==='slot'){
+    const A=o.ls*o.d-(1-PI/4)*o.d*o.d;out.Aeff=A*n;out.F=ws.fvw*out.Aeff;out.type='Yuva (slot) kaynak';
+    out.notes.push('Yuva kaynak yalnızca kayma için sayılır.');
+  }else throw new Error('Bilinmeyen kaynak tipi');
+  out.n=n;return out;
+}
+
+/* =====================  KAYNAK AĞZI ÖNERİSİ (EN ISO 9692-1 tipik)  ===================== */
+function jointPrep(t){
+  if(t<=4)return {k:'I',name:'I (kare ağız)',alpha:0,gap:Math.max(0,t/2),root:0,note:'Tek taraflı: t ≤ 4 mm; iki taraflı: t ≤ 8 mm. Kök aralığı ≈ t/2.'};
+  if(t<=12)return {k:'V',name:'V (tek V)',alpha:60,gap:2,root:1.5,note:'α = 60°, kök aralığı 1–4 mm, kök yüzü 1–2 mm. Arka taraftan kök temizleme/destek.'};
+  if(t<=25)return {k:'X',name:'X (çift V)',alpha:60,gap:2,root:2,note:'Her yüzde 60°; kök aralığı 1–3 mm, kök yüzü 1–3 mm. Dengeli paso sırası (iki yüzü sırayla) çarpılmayı azaltır.'};
+  return {k:'U',name:'U / çift U',alpha:10,gap:2,root:2,note:'Kalın levha: U veya çift U hazırlığı; kenar açısı 8–12°, kök radyüsü ≈ 6 mm. Daha az dolgu, daha az çarpılma.'};
+}
+
+/* =====================  ISI GİRDİSİ, ÖN ISITMA, t8/5  (EN 1011-1/-2)  ===================== */
+const PROC={
+ mag:{n:'MAG – dolu tel (EN ISO 4063: 135)',k:.8},fcaw:{n:'MAG – özlü tel (136)',k:.8},sub:{n:'Tozaltı (121)',k:1},tig:{n:'TIG (141)',k:.6},mma:{n:'Örtülü elektrot (111)',k:.8},mig:{n:'MIG – alüminyum (131)',k:.8}
+};
+function heatInput(pk,U,I,vmmMin){const v=vmmMin/60;chk(U>0&&I>0&&v>0,'Gerilim, akım ve ilerleme hızı sıfırdan büyük olmalı.');return PROC[pk].k*U*I/(v*1000)}
+function cet(c){return c.C+(c.Mn+c.Mo)/10+(c.Cr+c.Cu)/20+c.Ni/40}
+function cev(c){return c.C+c.Mn/6+(c.Cr+c.Mo+c.V)/5+(c.Ni+c.Cu)/15}
+function preheatB(CET,d,HD,Q){return 697*CET+160*Math.tanh(d/35)+62*Math.pow(HD,.35)+(53*CET-32)*Q-328}
+function t85(Q,d,T0,joint){
+  const F2=joint==='fillet'?.45:.9,F3=joint==='fillet'?.67:.9;
+  const A2=4300-4.3*T0,A3=6700-5*T0,a=500-T0,b=800-T0;
+  const dt=Math.sqrt(A2*1e5*Q/A3*(1/a+1/b)*F2/F3);
+  const t3=A3*Q*(1/a-1/b)*F3,t2=A2*1e5*Q*Q/(d*d)*(1/(a*a)-1/(b*b))*F2;
+  return d<dt?{t:t2,mode:'ince levha (2B ısı akışı)',dt}:{t:t3,mode:'kalın levha (3B ısı akışı)',dt};
+}
+/* o: {m,t1,t2,joint,pk,U,I,v,T0,Tamb,HD,cmp,hours} */
+function procedure(o){
+  const m=o.m,out={warn:[],steps:[]};
+  out.Q=heatInput(o.pk,o.U,o.I,o.v);out.fam=m.fam;
+  out.d=o.joint==='fillet'?(o.t1+(o.t2||o.t1)/2):o.t1;   // T-bağlantıda: flanş + gövde/2 (EN 1011-2 birleşik kalınlık yaklaşımı)
+  out.interMax=m.inter;
+  if(m.fam==='steel'){
+    out.CET=cet(o.cmp);out.CEV=cev(o.cmp);
+    out.Tp=preheatB(out.CET,out.d,o.HD,out.Q);
+    out.valid=[];
+    if(out.CET<.2||out.CET>.5)out.valid.push('CET = '+nf(out.CET,3)+' formül geçerlilik aralığı (0,20–0,50) dışında');
+    if(out.d<10||out.d>90)out.valid.push('birleşim kalınlığı '+nf(out.d,1)+' mm (geçerli: 10–90 mm)');
+    if(out.Q<.5||out.Q>4)out.valid.push('ısı girdisi '+nf(out.Q,2)+' kJ/mm (geçerli: 0,5–4)');
+    if(o.HD<1||o.HD>20)out.valid.push('hidrojen HD (geçerli: 1–20 ml/100 g)');
+    out.needPre=out.Tp>20||o.Tamb<5;
+    out.TpUse=Math.max(out.Tp,o.Tamb<5?20:0);
+    out.preheatMin=out.needPre?Math.max(20,Math.ceil(out.TpUse/5)*5):0;
+    out.t85=t85(out.Q,out.d>0?Math.min(o.t1,out.d):o.t1,Math.max(o.T0,o.Tamb),o.joint);
+    out.win=m.win;
+    out.t85ok=out.t85.t<m.win[0]?'low':out.t85.t>m.win[1]?'high':'ok';
+    out.underPre=o.T0<out.preheatMin;
+    out.zone=Math.max(75,4*o.t1);
+    out.steps.push('Kaynak bölgesini kuru, yağsız, pas ve boyasız hale getir; ana malzeme sıcaklığı en az +5 °C olmalı.');
+    if(out.needPre)out.steps.push('Kaynaktan önce her iki parçayı da en az '+out.preheatMin+' °C’ye ısıt (kaynak ekseninin her iki yanında en az '+nf(out.zone,0)+' mm genişlikte, kalınlık boyunca eşit). Sıcaklığı sıcaklık kalemi/termometre ile ölç.');
+    else out.steps.push('Hesaplanan koşullarda ön ısıtma gerekmez; yine de levha soğuk veya nemliyse (<+5 °C, yoğuşma) +20 °C’ye ısıtıp kurut.');
+    out.steps.push('Paso arası sıcaklığı en çok '+m.inter+' °C olmalı; aşıldıysa bekle.');
+    out.steps.push('Kaynak sonrası yavaş soğut (ıslak bez, su, hava üfleme yok). Yüksek dayanımlı çeliklerde (≥S460) çatlak riskine karşı kaynak bitince 24–48 saat sonra MT/UT yap (geciken hidrojen çatlağı).');
+    if(m.fy[0]>=550)out.steps.push('Yüksek dayanımlı çelikte ısı girdisi ve t8/5 sınırlarına uy; ısı girdisi çok yüksekse ITAB yumuşar (dayanım kaybı), çok düşükse sertleşme ve çatlak riski artar. Üretici (SSAB/Dillinger vb.) kaynak kılavuzunu esas al.');
+    out.pwht=m.fy[0]>=550?'Isıl işlem (gerilim giderme) genellikle önerilmez; ITAB’de dayanım düşer. Gerekirse yalnızca üretici onayıyla.':'Normal şasi kalınlıklarında (t ≤ ~30 mm) gerilim giderme tavlaması gerekmez. Kalın/ankastre bağlantılarda veya yapı kodu şartıysa 550–620 °C (EN 1011-2 ve ürün standardı).';
+  }else if(m.fam==='stainless'){
+    out.needPre=false;out.preheatMin=0;out.Tp=null;
+    out.steps.push('Paslanmaz çelik: ön ısıtma yapılmaz (dubleks dahil). Paso arası sıcaklığı en çok '+m.inter+' °C.');
+    out.steps.push('Yalnızca paslanmaz çelik fırça/taş kullan (karbon çelik kirliliği korozyon başlatır). Kök arka koruma gazı ver.');
+    out.steps.push('Kaynak sonrası dikiş çevresindeki ısı renklerini (temper rengi) tellemek/asitle (dekapaj) temizle ve pasivasyon yap.');
+    if(m.id==='1.4462')out.steps.push('Dubleks: ısı girdisi yaklaşık 0,5–2,5 kJ/mm, t12/8 ≈ 5–25 s; çok yavaş soğuma sigma fazı, çok hızlı soğuma ferrit fazlalığı yapar.');
+    out.pwht='Gerilim giderme tavlaması genellikle uygulanmaz.';
+    out.t85=null;out.t85ok='na';out.win=null;
+  }else{
+    out.needPre=false;out.preheatMin=0;out.Tp=null;
+    out.steps.push('Alüminyum: yağ/oksit katmanını kaynaktan hemen önce paslanmaz fırça ve solvent ile temizle (oksit ergime sıcaklığı 2050 °C).');
+    out.steps.push('Kalın kesitte (t > ~12 mm) 60–100 °C ön ısıtma nem atmasına yardımcı olur; paso arası en çok '+m.inter+' °C.');
+    out.steps.push('Isı girdisi yüksek olursa ITAB’de dayanım düşer (6xxx-T6’da yaklaşık %50). Kesiti ITAB dayanımına göre kontrol et.');
+    out.pwht='Isıl işlem genellikle yapılmaz (6xxx için kaynak sonrası yaşlandırma yalnızca özel prosedürle).';
+    out.t85=null;out.t85ok='na';out.win=null;
+  }
+  return out;
+}
+
+/* =====================  KAYNAK GRUBU (elastik vektör yöntemi)  ===================== */
+function weldGroup(segs,ld,fvw){
+  chk(segs.length>0,'En az bir kaynak parçası girilmeli.');
+  const els=[];
+  segs.forEach((s,si)=>{const dx=s.x2-s.x1,dy=s.y2-s.y1,L=Math.hypot(dx,dy);chk(L>0,'Kaynak parçası '+(si+1)+' sıfır uzunlukta.');
+    const nEl=Math.max(20,Math.ceil(L/4));for(let i=0;i<nEl;i++){const f=(i+.5)/nEl;els.push({x:s.x1+dx*f,y:s.y1+dy*f,l:L/nEl,a:s.a,seg:si})}});
+  let Aw=0,Sx=0,Sy=0;els.forEach(e=>{const A=e.a*e.l;Aw+=A;Sx+=A*e.x;Sy+=A*e.y});
+  const xc=Sx/Aw,yc=Sy/Aw;let Jw=0,Ixw=0,Iyw=0;
+  els.forEach(e=>{const A=e.a*e.l,dx=e.x-xc,dy=e.y-yc;Jw+=A*(dx*dx+dy*dy);Ixw+=A*dy*dy;Iyw+=A*dx*dx});
+  const T=(ld.px-xc)*ld.Fy-(ld.py-yc)*ld.Fx+(ld.Tz||0);
+  const Mxx=ld.Fz*(ld.py-yc)+(ld.Mx||0),Myy=-ld.Fz*(ld.px-xc)+(ld.My||0);
+  let smax=0,imax=0;
+  els.forEach((e,i)=>{const dx=e.x-xc,dy=e.y-yc;
+    const tx=ld.Fx/Aw-T*dy/Jw,ty=ld.Fy/Aw+T*dx/Jw;
+    const sz=ld.Fz/Aw+(Ixw>0?Mxx*dy/Ixw:0)-(Iyw>0?Myy*dx/Iyw:0);
+    e.tx=tx;e.ty=ty;e.sz=sz;e.s=Math.sqrt(tx*tx+ty*ty+sz*sz);if(e.s>smax){smax=e.s;imax=i}});
+  return {els,Aw,xc,yc,Jw,Ixw,Iyw,T,Mxx,Myy,smax,imax,util:smax/fvw,
+    Lw:segs.reduce((s,q)=>s+Math.hypot(q.x2-q.x1,q.y2-q.y1),0)};
+}
+/* Hazır kaynak grupları (b × h, D, vb.) → parça listesi */
+function groupPreset(kind,p,z){
+  const a=z/Math.SQRT2,S=[];const seg=(x1,y1,x2,y2)=>S.push({x1,y1,x2,y2,a});
+  if(kind==='line'){const n=p.n;for(let i=0;i<n;i++){const y=n===1?0:(i-(n-1)/2)*p.gap;seg(0,y,p.L,y)}}
+  else if(kind==='twoPar'){seg(0,0,0,p.L);seg(p.b,0,p.b,p.L)}
+  else if(kind==='rect'){seg(0,0,p.b,0);seg(p.b,0,p.b,p.h);seg(p.b,p.h,0,p.h);seg(0,p.h,0,0)}
+  else if(kind==='U'){seg(0,0,p.b,0);seg(0,0,0,p.h);seg(0,p.h,p.b,p.h)}
+  else if(kind==='L'){seg(0,0,p.b,0);seg(0,0,0,p.h)}
+  else if(kind==='circ'){const N=48;for(let i=0;i<N;i++){const a1=2*PI*i/N,a2=2*PI*(i+1)/N,r=p.D/2;seg(r*Math.cos(a1),r*Math.sin(a1),r*Math.cos(a2),r*Math.sin(a2))}}
+  else if(kind==='custom'){String(p.txt).split(/\n/).forEach(l=>{l=l.trim();if(!l)return;const n=l.split(/[\s,;]+/).map(Number);chk(n.length>=4&&n.every(isFinite),'Kaynak satırı: "x1 y1 x2 y2 [bacak z]" biçiminde olmalı: "'+l+'"');S.push({x1:n[0],y1:n[1],x2:n[2],y2:n[3],a:(n[4]>0?n[4]:z)/Math.SQRT2})})}
+  return S;
+}
+
+/* =====================  YORULMA (EN 1993-1-9, sabit genlik + Miner)  ===================== */
+function fatigueCurve(dcBase,t,sz){
+  const ks=sz&&t>25?Math.pow(25/t,.2):1,dc=dcBase*ks;const dd=.737*dc,dl=.549*dc;
+  return {dc,dd,dl,ks,N:ds=>{ds=ds*1.0;if(ds<=0)return Infinity;if(ds>=dd)return 2e6*Math.pow(dc/ds,3);if(ds>dl)return 5e6*Math.pow(dd/ds,5);return Infinity}};
+}
+function fatigueCheck(ds,dcBase,t,sz,Nreq,gMf){
+  const c=fatigueCurve(dcBase,t,sz),dsd=ds*gMf,N=c.N(dsd);
+  return {c,N,D:Nreq/N,dsd,margin:c.dc/(dsd||1e-9)};
+}
+
+/* =====================  KALİTE PLANI ÖNERİLERİ  ===================== */
+function qcPlan(o){
+  const fat=o.fatigue,hs=o.m.fy[0]>=500;
+  const exc=fat||hs||o.m.fam!=='steel'?'EXC3':'EXC2';
+  const lvl=exc==='EXC3'?'B':'C';
+  const ndt={vt:'%100 (tüm dikişler, EN ISO 17637)',mt:exc==='EXC3'?'%10–20; yorulma kritik uçlar ve köşe birleşimleri %100 (EN ISO 17638)':'%5–10 (EN ISO 17638)',
+    ut:exc==='EXC3'?'tam nüfuziyetli alın dikişlerinde %20 (EN ISO 17640 / 11666 kabul)':'tam nüfuziyetli alın dikişlerinde %10 (EN ISO 17640)'};
+  const docs=[
+   ['Malzeme','EN 10204 – 3.1 sertifikası (levha/profil), tel ve gaz sertifikaları; ergime numarası izlenebilirliği'],
+   ['Prosedür','WPS (EN ISO 15609-1) ve onaylı WPQR (EN ISO 15614-1) – malzeme, kalınlık, pozisyon ve işleme uygun'],
+   ['Personel','Kaynakçı belgeleri (EN ISO 9606-1; alüminyumda 9606-2), kaynak koordinatörü atama yazısı (EN ISO 14731)'],
+   ['Kalite sistemi','EN ISO 3834-2 uygunluk belgesi, EN 1090-1 FPC / CE işareti ve performans beyanı (yapı elemanlarında)'],
+   ['İmalat planı','Muayene ve Deney Planı (ITP): bekleme/onay noktaları, kaynak haritası (dikiş no, kaynakçı no, WPS no)'],
+   ['Kayıtlar','Ön ısıtma ve paso arası sıcaklık kaydı, ısı girdisi kaydı (akım/gerilim/hız), kullanılan tel partisi'],
+   ['Muayene raporları','VT raporu, MT/PT raporu, UT/RT raporu (kapsam yukarıda), ölçü ve tolerans raporu (EN ISO 13920)'],
+   ['Yüzey','Kumlama (Sa 2½) ve boya/galvaniz kayıtları (kuru film kalınlığı ölçümü)'],
+   ['Deney','Yük deneyi kaydı (ölçülen sehim ve kalıcı sehim), gerekirse kopma/uygunluk deneyi'],
+   ['Uygunsuzluk','Uygunsuzluk raporu (NCR) ve onarım prosedürü; onarım sonrası yeniden muayene kaydı'],
+   ['Nihai','Son kontrol formu, seri/şasi numarası, tip onayı/TSE ve ilgili ulusal mevzuata uygunluk evrakı']
+  ];
+  return {exc,lvl,ndt,docs};
+}
+/* ===== svg_core.js ===== */
+/* =====================  ÇİZİM YARDIMCILARI (çakışmasız etiket)  ===================== */
+const COL={ink:'#1d2733',mut:'#5d6b7a',grid:'#e3e8ee',pri:'#1f5fa8',ok:'#1e8e4e',warn:'#d98a00',bad:'#c0392b',steel:'#9db9d6',steelD:'#2b4a6f',weld:'#c0392b',tens:'#d6523c',comp:'#2f78c4',load:'#b03a2e',react:'#1e8e4e',violet:'#7d3c98'};
+const svgOpen=(w,h,extra='')=>`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" ${extra} style="width:100%;height:auto;display:block;font-family:system-ui,'Segoe UI',Arial,sans-serif">`;
+const tx=(x,y,s,o={})=>`<text x="${r1(x)}" y="${r1(y)}" font-size="${o.sz||11}" fill="${o.c||COL.ink}" text-anchor="${o.a||'start'}"${o.b?' font-weight="700"':''}${o.rot?` transform="rotate(${o.rot} ${r1(x)} ${r1(y)})"`:''} style="paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round">${esc(s)}</text>`;
+const r1=v=>Math.round(v*10)/10;
+const ln=(x1,y1,x2,y2,c='#333',w=1,dash)=>`<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${c}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''} stroke-linecap="round"/>`;
+const rc=(x,y,w,h,fill,stroke,sw=1,extra='')=>`<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${sw}"`:''} ${extra}/>`;
+const ci=(x,y,r,fill,stroke,sw=1)=>`<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r)}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${sw}"`:''}/>`;
+const pg=(pts,fill,stroke,sw=1,extra='')=>`<polygon points="${pts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}" fill="${fill}"${stroke?` stroke="${stroke}" stroke-width="${sw}"`:''} ${extra}/>`;
+const pl=(pts,stroke,sw=1.5,dash,extra='')=>`<polyline points="${pts.map(p=>r1(p[0])+','+r1(p[1])).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${sw}"${dash?` stroke-dasharray="${dash}"`:''} stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+function arrow(x1,y1,x2,y2,c=COL.load,w=2,hs=7){
+  const a=Math.atan2(y2-y1,x2-x1),h=[[x2,y2],[x2-hs*Math.cos(a-.4),y2-hs*Math.sin(a-.4)],[x2-hs*Math.cos(a+.4),y2-hs*Math.sin(a+.4)]];
+  return ln(x1,y1,x2-hs*.6*Math.cos(a),y2-hs*.6*Math.sin(a),c,w)+pg(h,c,null);
+}
+const tw=(s,sz=11)=>String(s).length*sz*.56;          // yaklaşık metin genişliği
+/* 1B etiket yayma: pos küçükten büyüğe sıralanır, aralarında minimum boşluk bırakılır */
+function spread(items,lo,hi,gap=6){
+  const a=items.map((it,i)=>({i,p:it.p,w:it.w})).sort((u,v)=>u.p-v.p);
+  for(let k=0;k<a.length;k++){const mn=k?a[k-1].p+(a[k-1].w+a[k].w)/2+gap:lo+a[k].w/2;if(a[k].p<mn)a[k].p=mn}
+  for(let k=a.length-1;k>=0;k--){const mx=k<a.length-1?a[k+1].p-(a[k+1].w+a[k].w)/2-gap:hi-a[k].w/2;if(a[k].p>mx)a[k].p=mx}
+  const out=[];a.forEach(q=>out[q.i]=q.p);return out;
+}
+function dimH(x1,x2,y,label,c='#555'){const m=(x1+x2)/2;return ln(x1,y,x2,y,c,1)+ln(x1,y-4,x1,y+4,c)+ln(x2,y-4,x2,y+4,c)+tx(m,y-4,label,{a:'middle',sz:10.5,c:'#333'})}
+function dimV(x,y1,y2,label,c='#555'){const m=(y1+y2)/2;return ln(x,y1,x,y2,c,1)+ln(x-4,y1,x+4,y1,c)+ln(x-4,y2,x+4,y2,c)+tx(x-5,m,label,{a:'middle',sz:10.5,c:'#333',rot:-90})}
+/* Renk ölçekleri */
+function lerpC(a,b,t){const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function divColor(t){t=clamp(t,-1,1);return t>=0?lerpC('#f7f7f7','#d6523c',t):lerpC('#f7f7f7','#2f78c4',-t)}
+function utilColor(u){return u<.5?'#2e9e5b':u<.8?'#8bbf3b':u<1?'#e6a21c':'#c0392b'}
+const utilTxt=u=>u<.8?'UYGUN':u<=1?'SINIRDA':'YETERSİZ';
+
+/* =====================  KESİT ŞEKLİ  ===================== */
+/* o: {M:{max,min}(N·mm) , dc, ext, phi, showMap, sigAllow, legendExtra} */
+function figSection(parts,p,o){
+  o=o||{};const W=560,H=330,gw=300,gh=290,m=34;
+  const bw=p.xmax-p.xmin,bh=p.ymax-p.ymin,s=Math.min((gw-2*m)/bw,(gh-2*m)/bh);
+  const ox=m+(gw-2*m-bw*s)/2,oy=m+(gh-2*m-bh*s)/2;
+  const X=x=>ox+(x-p.xmin)*s,Y=y=>oy+(p.ymax-y)*s;
+  let g=svgOpen(W,H);
+  const dc=o.dc,ext=o.ext;let sc=1,Mref=0;
+  if(o.showMap&&dc){Mref=Math.max(Math.abs(o.Mmax||0),Math.abs(o.Mmin||0));sc=Mref*Math.max(Math.abs(ext.gmax),Math.abs(ext.gmin))||1}
+  if(o.showMap&&dc&&Mref>0){
+    const N=70,cw=bw/N,chh=bh/N,sg=(o.Mmax||0)>=Math.abs(o.Mmin||0)?(o.Mmax||0):(o.Mmin||0);
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=p.xmin+(i+.5)*cw,y=p.ymin+(j+.5)*chh;
+      if(inside(parts,x,y)){const sig=sg*dc.g(x-p.xc,y-p.yc);g+=`<rect x="${r1(X(x-cw/2))}" y="${r1(Y(y+chh/2))}" width="${r1(cw*s+.6)}" height="${r1(chh*s+.6)}" fill="${divColor(sig/sc)}"/>`}}
+  }else{
+    [...parts].sort((a,b)=>b.s-a.s).forEach(pt=>{const f=pt.s>0?'#b9cfe6':'#ffffff';
+      g+=pt.t==='r'?rc(X(pt.x),Y(pt.y+pt.h),pt.w*s,pt.h*s,f,null):ci(X(pt.cx),Y(pt.cy),pt.d/2*s,f,null)});
+  }
+  parts.forEach(pt=>{g+=pt.t==='r'?rc(X(pt.x),Y(pt.y+pt.h),pt.w*s,pt.h*s,'none',COL.steelD,1.3):ci(X(pt.cx),Y(pt.cy),pt.d/2*s,'none',COL.steelD,1.3)});
+  const cx=X(p.xc),cy=Y(p.yc),R=Math.max(bw,bh)*s*.62+10;
+  // asal eksenler
+  const tp=rad(p.thp);g+=ln(cx-R*Math.cos(tp),cy+R*Math.sin(tp),cx+R*Math.cos(tp),cy-R*Math.sin(tp),COL.violet,1.2,'7 4');
+  g+=ln(cx+R*Math.sin(tp),cy+R*Math.cos(tp),cx-R*Math.sin(tp),cy-R*Math.cos(tp),COL.violet,1.2,'7 4');
+  // tarafsız eksen ve yük yönü
+  if(dc){const na=rad(dc.naDeg);g+=ln(cx-(R+8)*Math.cos(na),cy+(R+8)*Math.sin(na),cx+(R+8)*Math.cos(na),cy-(R+8)*Math.sin(na),COL.ok,2,'3 3');
+    const ph=rad(o.phi||0),lx=cx+(R+12)*Math.sin(ph),ly=cy-(R+12)*Math.cos(ph);g+=arrow(lx+34*Math.sin(ph),ly-34*Math.cos(ph),lx,ly,COL.load,2.2,8)}
+  g+=ci(cx,cy,3.5,'#111',null);
+  if(ext&&dc){g+=ci(X(ext.pmax[0]+p.xc),Y(ext.pmax[1]+p.yc),8,'#fff',COL.tens,2)+tx(X(ext.pmax[0]+p.xc),Y(ext.pmax[1]+p.yc)+4,'A',{a:'middle',sz:10,c:COL.tens,b:1});
+    g+=ci(X(ext.pmin[0]+p.xc),Y(ext.pmin[1]+p.yc),8,'#fff',COL.comp,2)+tx(X(ext.pmin[0]+p.xc),Y(ext.pmin[1]+p.yc)+4,'B',{a:'middle',sz:10,c:COL.comp,b:1})}
+  // ölçüler: alt ve sol
+  g+=dimH(X(p.xmin),X(p.xmax),gh-8,nf(bw,1)+' mm');g+=dimV(14,Y(p.ymax),Y(p.ymin),nf(bh,1)+' mm');
+  // lejant (sağ sütun)
+  let lx=gw+14,ly=30;const row=(c,dash,t)=>{g+=ln(lx,ly-4,lx+26,ly-4,c,2,dash)+tx(lx+32,ly,t,{sz:11});ly+=19};
+  g+=tx(lx,ly-12,'Gösterim',{b:1,sz:11.5});ly+=8;
+  row(COL.violet,'7 4','Asal eksenler (açı '+nf(p.thp,1)+'°)');
+  if(dc){row(COL.ok,'3 3','Tarafsız eksen ('+nf(dc.naDeg,1)+'°)');g+=arrow(lx,ly-4,lx+26,ly-4,COL.load,2.2,8)+tx(lx+32,ly,'Yük yönü (θ = '+nf(o.phi||0,1)+'°)',{sz:11});ly+=19;
+    g+=ci(lx+13,ly-4,0,'none',null)+tx(lx,ly,'● Ağırlık merkezi',{sz:11});ly+=19}
+  if(ext&&dc&&o.sigA!=null){g+=ci(lx+8,ly-4,8,'#fff',COL.tens,2)+tx(lx+8,ly,'A',{a:'middle',sz:10,c:COL.tens,b:1})+tx(lx+24,ly,'çekme lifi: '+nf(o.sigA,0)+' MPa',{sz:11});ly+=21;
+    g+=ci(lx+8,ly-4,8,'#fff',COL.comp,2)+tx(lx+8,ly,'B',{a:'middle',sz:10,c:COL.comp,b:1})+tx(lx+24,ly,'basınç lifi: '+nf(o.sigB,0)+' MPa',{sz:11});ly+=24}
+  if(o.showMap&&Mref>0){g+=tx(lx,ly,'Gerilme rengi',{b:1,sz:11});ly+=8;
+    const gx=lx,gy=ly,gwd=200;let gr='';for(let i=0;i<40;i++)gr+=`<rect x="${gx+i*gwd/40}" y="${gy}" width="${gwd/40+.5}" height="12" fill="${divColor(-1+2*i/39)}"/>`;g+=gr+rc(gx,gy,gwd,12,'none','#999',.8);
+    const sgn=(o.Mmax||0)>=Math.abs(o.Mmin||0)?1:-1;g+=tx(gx,gy+27,(sgn>0?'basınç':'çekme')+' '+nf(sc/1,0)+' MPa',{sz:10.5})+tx(gx+gwd,gy+27,(sgn>0?'çekme':'basınç')+' '+nf(sc,0)+' MPa',{a:'end',sz:10.5});ly+=46}
+  (o.legendExtra||[]).forEach(t=>{g+=tx(lx,ly,t,{sz:10.5,c:COL.mut});ly+=15});
+  return g+'</svg>';
+}
+
+/* =====================  KİRİŞ YAN GÖRÜNÜŞ (yer değiştirme, yük, tepki)  ===================== */
+function niceExag(v){const c=[1,2,5,10,20,50,100,200,500,1000,2000,5000];for(const x of c)if(x>=v)return x;return 5000}
+/* o: {v:[mm per node], exag, util:x=>0..1.5, markers:[{x,n,col}], loadsKg:{udl:[{a,b,kg}],pts:[{x,kg}]}, reacKg:[{x,kg}], title, spanDims:[{x1,x2,label}], dispNote, camber:[mm per node] } */
+function figBeam(res,o){
+  const W=900,mx=60,H=o.H||330,L=res.L,pxmm=(W-2*mx)/L,X=x=>mx+x*pxmm;
+  const y0=148;let g=svgOpen(W,H);const U=o.unit||'kg',dfm=v=>nf(v,U==='kN'?1:0)+' '+U;
+  const vmax=Math.max(...o.v.map(Math.abs),1e-9);
+  const exag=o.exag||niceExag(Math.max(1,34/(vmax*pxmm)));
+  const Y=(i)=>y0-o.v[i]*pxmm*exag;
+  // yüklenmemiş eksen
+  g+=ln(X(0),y0,X(L),y0,'#9aa7b5',1,'6 4');
+  if(o.camber){const pts=res.x.map((x,i)=>[X(x),y0-o.camber[i]*pxmm*exag]);g+=pl(pts,COL.ok,1.4,'3 3')}
+  // mesnetler
+  res.sup.forEach(s=>{const x=X(s.x);
+    if(s.t==='fix'){g+=ln(x,y0-20,x,y0+20,'#333',3);for(let k=-18;k<=18;k+=7)g+=ln(x,y0+k+7,x+(s.x===0?-9:9),y0+k,'#333',1)}
+    else g+=pg([[x,y0+4],[x-11,y0+24],[x+11,y0+24]],'#fff','#333',1.6)+ln(x-17,y0+24,x+17,y0+24,'#333',1.6)});
+  // deforme kiriş (kullanım rengi)
+  const nseg=res.x.length-1,step=Math.max(1,Math.floor(nseg/80));
+  for(let i=0;i<nseg;i+=step){const j=Math.min(i+step,nseg),xm=(res.x[i]+res.x[j])/2,u=o.util?o.util(xm):0;
+    g+=ln(X(res.x[i]),Y(i),X(res.x[j]),Y(j),o.util?utilColor(u):COL.steelD,7)}
+  g+=pl(res.x.map((x,i)=>[X(x),Y(i)]),'rgba(0,0,0,.28)',1);
+  // yükler
+  const lw=[];
+  (o.loadsKg.udl||[]).forEach(u=>{const xa=X(u.a),xb=X(u.b);g+=ln(xa,64,xb,64,COL.load,1.6);
+    for(let x=xa;x<=xb+.1;x+=Math.max(26,(xb-xa)/Math.max(1,Math.round((xb-xa)/38)))){g+=arrow(x,64,x,y0-12-(o.v?0:0),COL.load,1.6,6)}
+    lw.push({p:(xa+xb)/2,w:tw(dfm(u.kg)+' (yayılı)',11),t:dfm(u.kg)+' (yayılı)',y:54})});
+  (o.loadsKg.pts||[]).forEach(q=>{const x=X(q.x);g+=arrow(x,60,x,y0-12,COL.load,2.4,8);lw.push({p:x,w:tw(dfm(q.kg),11),t:dfm(q.kg),y:48})});
+  const pos=spread(lw.map(l=>({p:l.p,w:l.w})),mx,W-mx,6);lw.forEach((l,i)=>g+=tx(pos[i],l.y,l.t,{a:'middle',c:COL.load,b:1,sz:11}));
+  // tepkiler
+  const rw=[];
+  (o.reacKg||[]).forEach(r=>{const x=X(r.x);g+=arrow(x,y0+70,x,y0+28,COL.react,2.2,7);rw.push({p:x,w:tw(dfm(r.kg),11),t:dfm(r.kg)})});
+  const rpos=spread(rw.map(l=>({p:l.p,w:l.w})),mx,W-mx,6);rw.forEach((l,i)=>g+=tx(rpos[i],y0+86,l.t,{a:'middle',c:COL.react,b:1,sz:11}));
+  // en büyük yer değiştirme işareti
+  let im=0;o.v.forEach((v,i)=>{if(Math.abs(v)>Math.abs(o.v[im]))im=i});
+  if(Math.abs(o.v[im])>1e-6){const x=X(res.x[im]),y=Y(im);g+=ci(x,y,4.5,'#fff',COL.ink,1.6);
+    const below=o.v[im]<0,ly=below?y+22:y-14;g+=ln(x,y+(below?5:-5),x,ly+(below?-12:3),COL.ink,1)+tx(x,ly+(below?0:0),'en büyük çökme '+nf(Math.abs(o.v[im]),1)+' mm',{a:'middle',sz:11,b:1})}
+  // hasar / kritik nokta işaretleri
+  const sx=res.sup.map(s=>X(s.x)),lx=[...sx,...(o.loadsKg.pts||[]).map(q=>X(q.x))];
+  (o.markers||[]).forEach(mk=>{let x=X(mk.x);let guard=0;while(lx.some(a=>Math.abs(a-x)<15)&&guard++<6)x+=(mk.x>L/2?-1:1)*16;
+    const i=Math.round(clamp(x-mx,0,W-2*mx)/pxmm/res.le);const y=Y(clamp(i,0,nseg));
+    g+=ci(x,y,10,'#fff',mk.col||COL.bad,2.4)+tx(x,y+4,String(mk.n),{a:'middle',sz:11,b:1,c:mk.col||COL.bad});lx.push(x)});
+  // ölçü çizgileri
+  (o.spanDims||[]).forEach((d,k)=>{g+=dimH(X(d.x1),X(d.x2),H-52+k*26,d.label)});
+  g+=tx(mx,18,o.title||'',{b:1,sz:12.5});
+  g+=tx(W-mx,18,o.dispNote||('Yer değiştirme '+exag+' kat büyütülerek çizilmiştir'),{a:'end',sz:10.5,c:COL.mut});
+  return g+'</svg>';
+}
+
+/* =====================  EĞRİLER: M(x), V(x), çökme  ===================== */
+/* panels: [{name,unit,xs,ys,color,fmt,limit:{y,label},fill}] */
+function figCurves(L,panels,W=900){
+  const mx=70,ph=128,gp=34,H=panels.length*(ph+gp)+10;let g=svgOpen(W,H);
+  const X=x=>mx+x/L*(W-mx-30);
+  panels.forEach((pn,k)=>{
+    const top=14+k*(ph+gp);let lo=Math.min(0,...pn.ys),hi=Math.max(0,...pn.ys);
+    if(pn.limit){lo=Math.min(lo,pn.limit.y);hi=Math.max(hi,pn.limit.y)}
+    if(hi-lo<1e-9){hi=lo+1}const pad=(hi-lo)*.2;lo-=(lo<0?pad:0);hi+=(hi>0?pad:0);
+    const Y=v=>top+ph-(v-lo)/(hi-lo)*ph;
+    g+=rc(mx,top,W-mx-30,ph,'#fbfcfd','#d6dde6',1);
+    g+=tx(mx,top-4,pn.name,{b:1,sz:11.5})+tx(W-30,top-4,pn.unit,{a:'end',sz:10.5,c:COL.mut});
+    for(let i=0;i<=10;i++){const x=X(L*i/10);g+=ln(x,top,x,top+ph,'#eef1f5',1)}
+    g+=ln(mx,Y(0),W-30,Y(0),'#8a97a6',1);
+    const pts=pn.xs.map((x,i)=>[X(x),Y(pn.ys[i])]);
+    g+=pg([[X(pn.xs[0]),Y(0)],...pts,[X(pn.xs[pn.xs.length-1]),Y(0)]],pn.color+'33',null)+pl(pts,pn.color,2);
+    if(pn.limit){g+=ln(mx,Y(pn.limit.y),W-30,Y(pn.limit.y),COL.bad,1.4,'6 4')+tx(W-34,Y(pn.limit.y)+(pn.limit.y<0?14:-5),pn.limit.label,{a:'end',sz:10.5,c:COL.bad})}
+    let imx=0,imn=0;pn.ys.forEach((v,i)=>{if(v>pn.ys[imx])imx=i;if(v<pn.ys[imn])imn=i});
+    const rng=Math.max(Math.abs(pn.ys[imx]),Math.abs(pn.ys[imn]));
+    const lab=[];if(pn.ys[imx]>.02*rng&&pn.ys[imx]>0)lab.push([imx,1]);if(pn.ys[imn]<-.02*rng&&pn.ys[imn]<0)lab.push([imn,-1]);
+    lab.forEach(([i,sg])=>{const x=X(pn.xs[i]),y=Y(pn.ys[i]);const t=pn.fmt(pn.ys[i]);const wtxt=tw(t,11);
+      g+=ci(x,y,3.5,pn.color,'#fff',1);
+      const xx=clamp(x,mx+wtxt/2+4,W-30-wtxt/2-4);g+=tx(xx,sg>0?y-8:y+16,t,{a:'middle',sz:11,b:1,c:pn.color})});
+    for(let i=0;i<=10;i+=2){const x=X(L*i/10);g+=tx(x,top+ph+13,nf(L*i/10,0),{a:'middle',sz:9.5,c:COL.mut})}
+    g+=tx(X(L*.1),top+ph+13,'x (mm)',{a:'middle',sz:9.5,c:COL.mut,b:1});
+  });
+  return g+'</svg>';
+}
+
+/* =====================  YÜK ÇARPANI BASAMAKLARI  ===================== */
+/* items: [{lam,label,desc,col}]  (lam=yük çarpanı) */
+function figLadder(items,W=900){
+  const its=items.filter(i=>isFinite(i.lam)&&i.lam>0).sort((a,b)=>a.lam-b.lam);
+  const lmax=Math.max(3,Math.min(14,(its.length?its[its.length-1].lam:3)*1.08)),mx=60,bx=70,H=Math.max(170,its.length*28+70);
+  let g=svgOpen(W,H);const X=l=>bx+(l-0)/lmax*(W-bx-40),y0=48;
+  g+=ln(bx,y0,W-40,y0,'#8a97a6',2);
+  for(let l=0;l<=Math.floor(lmax);l++){g+=ln(X(l),y0-5,X(l),y0+5,'#555',1.2)+tx(X(l),y0-10,l+'×',{a:'middle',sz:11,c:COL.mut})}
+  const x1=X(1);g+=ln(x1,y0+6,x1,H-8,COL.ink,1.2,'4 4')+ln(x1,y0-22,x1,y0-6,COL.ink,1.2)+tx(x1+6,y0-26,'mevcut yük (1×)',{sz:10.5,b:1});
+  its.forEach((it,i)=>{const y=y0+26+i*26,x=X(it.lam);g+=ln(x,y0,x,y-5,it.col||COL.bad,1.2,'2 3')});
+  its.forEach((it,i)=>{const y=y0+26+i*26,x=X(it.lam);g+=ci(x,y-5,5,it.col||COL.bad,'#fff',1.5)
+    const right=x<W*.62,T=nf(it.lam,2)+'× → '+it.label,w=tw(T,11)+8;g+=rc(right?x+7:x-15-w,y-13,w,19,'#fff',null)+tx(right?x+10:x-10,y,T,{a:right?'start':'end',sz:11,c:it.col||COL.bad,b:1})});
+  return g+'</svg>';
+}
+
+/* =====================  KULLANIM ÇUBUKLARI  ===================== */
+function figUtil(items,W=900){
+  const rowH=26,mx=330,H=items.length*rowH+44;let g=svgOpen(W,H);const maxU=Math.max(1.3,...items.map(i=>i.u)),X=u=>mx+u/maxU*(W-mx-90);
+  g+=ln(X(1),14,X(1),H-18,COL.bad,1.4,'5 4')+tx(X(1),11,'%100 sınır',{a:'middle',sz:10,c:COL.bad});
+  items.forEach((it,i)=>{const y=26+i*rowH;g+=tx(mx-10,y+12,it.n,{a:'end',sz:11.5});
+    g+=rc(mx,y,X(1)-mx,16,'#eef1f5',null)+rc(mx,y,Math.max(2,X(Math.min(it.u,maxU))-mx),16,utilColor(it.u),null);
+    g+=tx(X(Math.min(it.u,maxU))+8,y+12.5,'%'+nf(it.u*100,0),{sz:11.5,b:1,c:utilColor(it.u)})});
+  return g+'</svg>';
+}
+
+/* =====================  DUYARLILIK (TORNADO)  ===================== */
+function figTornado(items,base,W=900){
+  const rowH=24,mx=300,H=items.length*rowH+46;let g=svgOpen(W,H);
+  const mxv=Math.max(...items.map(i=>Math.max(i.lo,i.hi)),base*1.2);const X=u=>mx+u/mxv*(W-mx-120);
+  g+=ln(X(base),14,X(base),H-12,COL.ink,1.3)+tx(X(base),11,'şimdiki: %'+nf(base*100,0),{a:'middle',sz:10,b:1});
+  items.forEach((it,i)=>{const y=24+i*rowH;g+=tx(mx-10,y+12,it.n,{a:'end',sz:11});
+    const a=Math.min(it.lo,it.hi),b=Math.max(it.lo,it.hi);g+=rc(X(a),y,Math.max(2,X(b)-X(a)),15,it.hi>it.lo?'#d6523c88':'#2e9e5b88',null)
+    g+=tx(X(b)+6,y+12,'%'+nf(a*100,0)+' – %'+nf(b*100,0),{sz:10.5,c:COL.mut})});
+  return g+'</svg>';
+}
+/* ===== svg_weld.js ===== */
+/* Ortak: sağ sütunda çakışmasız açıklama + işaret çizgileri */
+function callouts(feats,xLabel,y0,y1,opt={}){
+  const f=[...feats].sort((a,b)=>a.py-b.py),gap=opt.gap||20;let g='';
+  const pos=spread(f.map(q=>({p:q.py,w:gap-6})),y0,y1,6);
+  f.forEach((q,i)=>{const ly=pos[i];g+=pl([[q.px,q.py],[xLabel-10,ly-3],[xLabel-4,ly-3]],q.c||'#666',1)+ci(q.px,q.py,2.6,q.c||'#666',null)+tx(xLabel,ly,q.t,{sz:opt.sz||11,c:q.c||COL.ink,b:q.b})});
+  return g;
+}
+/* =====================  KÖŞE KAYNAK KESİTİ  ===================== */
+function figFillet(t1,t2,z1,z2,o={}){
+  const W=620,H=270;let g=svgOpen(W,H);
+  const s=clamp(46/Math.max(t1,t2,z1,z2),2,9),yF=170,cx=185,fw=250;
+  const a=z1*z2/Math.hypot(z1,z2);
+  g+=rc(cx-fw/2,yF,fw,t1*s,COL.steel,COL.steelD,1.4)+rc(cx-t2*s/2,yF-130,t2*s,130,COL.steel,COL.steelD,1.4);
+  const xr=cx+t2*s/2,xl=cx-t2*s/2;
+  g+=pg([[xr,yF],[xr+z1*s,yF],[xr,yF-z2*s]],'#e8a29a',COL.weld,1.4)+pg([[xl,yF],[xl-z1*s,yF],[xl,yF-z2*s]],'#e8a29a',COL.weld,1.4);
+  // boğaz (a) çizgisi
+  const hx=xr+z1*s*(z2*z2)/(z1*z1+z2*z2),hy=yF-z2*s*(z1*z1)/(z1*z1+z2*z2);
+  g+=ln(xr,yF,hx,hy,'#111',1.4,'3 2');
+  const f=[{px:xr+z1*s/2,py:yF+1,c:COL.weld,t:'Bacak boyu z = '+nf(z1,1)+' mm (yatay)'},{px:xr+0.5,py:yF-z2*s/2,c:COL.weld,t:'Bacak boyu z = '+nf(z2,1)+' mm (düşey)'},{px:(xr+hx)/2,py:(yF+hy)/2,c:'#111',t:'Boğaz kalınlığı a = '+nf(a,2)+' mm',b:1},
+    {px:cx+fw/2-6,py:yF+t1*s/2,c:COL.steelD,t:'Flanş / taban levhası t = '+nf(t1,1)+' mm'},{px:cx,py:yF-100,c:COL.steelD,t:'Gövde / dik levha t = '+nf(t2,1)+' mm'}];
+  if(o.pre)f.push({px:cx+fw/2-6,py:yF+t1*s-2,c:COL.warn,t:'Ön ısıtma bölgesi: her yanda ≥ '+nf(o.pre,0)+' mm'});
+  g+=callouts(f,cx+fw/2+22,26,H-16);
+  return g+'</svg>';
+}
+/* =====================  ALIN KAYNAK AĞZI (EN ISO 9692-1 tipik)  ===================== */
+function figButt(prep,t,o={}){
+  const W=620,H=270;let g=svgOpen(W,H);
+  const s=clamp(120/t,1.6,7),cx=170,yt=70,yb=yt+t*s,pw=140,b=Math.max(prep.gap,0)*s,a=rad(prep.alpha/2),c=prep.root*s;
+  const tn=Math.tan(a);let left,right,weld;
+  const half=b/2;
+  if(prep.k==='I'){left=[[cx-pw,yt],[cx-half,yt],[cx-half,yb],[cx-pw,yb]];right=[[cx+pw,yt],[cx+half,yt],[cx+half,yb],[cx+pw,yb]];weld=[[cx-half,yt],[cx+half,yt],[cx+half,yb],[cx-half,yb]]}
+  else if(prep.k==='V'){const off=(t*s-c)*tn;
+    left=[[cx-pw,yt],[cx-half-off,yt],[cx-half,yt+(t*s-c)],[cx-half,yb],[cx-pw,yb]];right=[[cx+pw,yt],[cx+half+off,yt],[cx+half,yt+(t*s-c)],[cx+half,yb],[cx+pw,yb]];
+    weld=[[cx-half-off,yt],[cx+half+off,yt],[cx+half,yt+(t*s-c)],[cx+half,yb],[cx-half,yb],[cx-half,yt+(t*s-c)]]}
+  else if(prep.k==='X'){const h=(t*s-c)/2,off=h*tn,ym=yt+t*s/2;
+    left=[[cx-pw,yt],[cx-half-off,yt],[cx-half,yt+h],[cx-half,yb-h],[cx-half-off,yb],[cx-pw,yb]];right=[[cx+pw,yt],[cx+half+off,yt],[cx+half,yt+h],[cx+half,yb-h],[cx+half+off,yb],[cx+pw,yb]];
+    weld=[[cx-half-off,yt],[cx+half+off,yt],[cx+half,yt+h],[cx+half,yb-h],[cx+half+off,yb],[cx-half-off,yb],[cx-half,yb-h],[cx-half,yt+h]]}
+  else{const r=Math.min(6*s,t*s*.3),off=(t*s-c-r)*tn;
+    const arc=[];for(let k=0;k<=8;k++){const an=PI*k/8;arc.push([cx-half-r*Math.sin(an)*0+(-Math.cos(an))*r*0,0])}
+    left=[[cx-pw,yt],[cx-half-r-off,yt],[cx-half-r,yt+(t*s-c-r)],[cx-half-r*.3,yb-c-r*.1],[cx-half,yb-c],[cx-half,yb],[cx-pw,yb]];
+    right=[[cx+pw,yt],[cx+half+r+off,yt],[cx+half+r,yt+(t*s-c-r)],[cx+half+r*.3,yb-c-r*.1],[cx+half,yb-c],[cx+half,yb],[cx+pw,yb]];
+    weld=[[cx-half-r-off,yt],[cx+half+r+off,yt],[cx+half+r,yt+(t*s-c-r)],[cx+half+r*.3,yb-c-r*.1],[cx+half,yb-c],[cx+half,yb],[cx-half,yb],[cx-half,yb-c],[cx-half-r*.3,yb-c-r*.1],[cx-half-r,yt+(t*s-c-r)]]}
+  g+=pg(left,COL.steel,COL.steelD,1.4)+pg(right,COL.steel,COL.steelD,1.4)+pg(weld,'#e8a29a',COL.weld,1.2);
+  // kuvvet dikişi / kök kabartısı
+  g+=`<path d="M ${cx-half-(prep.k==='I'?0:(t*s-c)*tn*(prep.k==='X'?.5:1))} ${yt} Q ${cx} ${yt-9} ${cx+half+(prep.k==='I'?0:(t*s-c)*tn*(prep.k==='X'?.5:1))} ${yt}" fill="#e8a29a" stroke="${COL.weld}" stroke-width="1.2"/>`;
+  const fx=cx+pw+16,f=[{px:cx+pw-10,py:yt+t*s/2,c:COL.steelD,t:'Levha kalınlığı t = '+nf(t,1)+' mm'},
+    {px:cx,py:yt-5,c:COL.weld,t:'Kaynak metali (dikiş yüksekliği 1–3 mm)'}];
+  if(prep.alpha>0)f.push({px:cx+half+(t*s-c)*tn*(prep.k==='X'?.5:1)*.5+4,py:yt+(t*s-c)*.3,c:'#111',t:'Ağız açısı α = '+nf(prep.alpha,0)+'°',b:1});
+  f.push({px:cx+half,py:yb-c/2-1,c:'#111',t:'Kök yüzü c ≈ '+nf(prep.root,1)+' mm'});
+  f.push({px:cx,py:yb-1,c:'#111',t:'Kök aralığı b ≈ '+nf(prep.gap,1)+' mm'});
+  g+=callouts(f,fx,22,H-14);
+  g+=tx(30,H-12,'Şekil ölçekli değildir (kök aralığı ve kök yüzü okunabilirlik için büyütülmüştür).',{sz:10,c:COL.mut});
+  return g+'</svg>';
+}
+/* =====================  ÖN ISITMA BÖLGESİ (üstten)  ===================== */
+function figPreheat(zone,t,Tp,joint){
+  const W=620,H=200;let g=svgOpen(W,H);const L=420,x0=40,y0=60,h=90,mid=y0+h/2,zs=Math.min(44,zone/3.3);
+  g+=rc(x0,y0,L,h,COL.steel,COL.steelD,1.4);
+  g+=rc(x0,mid-zs,L,2*zs,'rgba(230,120,30,.30)',null)+ln(x0,mid-zs,x0+L,mid-zs,COL.warn,1.2,'6 4')+ln(x0,mid+zs,x0+L,mid+zs,COL.warn,1.2,'6 4');
+  g+=ln(x0,mid,x0+L,mid,COL.weld,5);
+  g+=tx(x0+L+10,mid-zs+4,'ısıtma sınırı',{sz:10.5,c:COL.warn})+tx(x0+L+10,mid+zs+4,'ısıtma sınırı',{sz:10.5,c:COL.warn})+tx(x0+L+10,mid+4,'dikiş',{sz:10.5,c:COL.weld,b:1});
+  g+=dimV(x0-12,mid-zs,mid,nf(zone,0)+' mm');g+=dimV(x0-12,mid,mid+zs,nf(zone,0)+' mm');
+  const pts=[[.15,0],[.5,0],[.85,0]];pts.forEach(q=>{g+=ci(x0+L*q[0],y0+14,5,'#fff',COL.bad,1.8)+ci(x0+L*q[0],y0+h-14,5,'#fff',COL.bad,1.8)});
+  g+=tx(x0,H-34,'○ Sıcaklık ölçüm noktaları: dikişten 25–75 mm uzakta, her iki parçada; ısıtma tamamlandıktan sonra bekleyip (≈ 2 dk / 25 mm) ölç.',{sz:10.5,c:COL.mut});
+  g+=tx(x0,H-16,'Ön ısıtma: en az '+(Tp>0?nf(Tp,0)+' °C':'—')+'; ısıtma bölgesi her iki yanda ≥ max(75 mm; 4·t) = '+nf(zone,0)+' mm.',{sz:10.5,b:1});
+  return g+'</svg>';
+}
+/* =====================  ISIL ÇEVRİM ve SICAKLIK PENCERESİ  ===================== */
+function figThermal(pr,T0,m){
+  const W=900,H=290;let g=svgOpen(W,H);const px=70,pw=520,py=22,ph=210;
+  const Y=T=>py+ph-T/1600*ph;
+  g+=rc(px,py,pw,ph,'#fbfcfd','#d6dde6',1);
+  for(let T=0;T<=1600;T+=400){g+=ln(px,Y(T),px+pw,Y(T),'#eef1f5',1)+tx(px-6,Y(T)+4,T+' °C',{a:'end',sz:10,c:COL.mut})}
+  g+=tx(px,py+ph+18,'Zaman (şematik, ölçekli değil) →',{sz:10.5,c:COL.mut});
+  const tT0=Math.max(T0,15),x1=px+30,xp=px+110,x8=px+200,x5=px+340,xe=px+pw-20;
+  const curve=[[px+8,Y(tT0)],[x1,Y(tT0)],[xp-30,Y(500)],[xp,Y(1500)],[xp+40,Y(1100)],[x8,Y(800)],[x8+60,Y(650)],[x5,Y(500)],[x5+80,Y(330)],[xe,Y(Math.max(tT0,40))]];
+  g+=pl(curve,COL.bad,2.4);
+  g+=ln(px,Y(800),px+pw,Y(800),COL.ink,1,'5 4')+ln(px,Y(500),px+pw,Y(500),COL.ink,1,'5 4');
+  g+=ln(x8,Y(800),x8,Y(500)+0,COL.ink,1)+ln(x5,Y(800),x5,Y(500),COL.ink,1);
+  if(pr.t85){g+=dimH(x8,x5,Y(800)-14,'t8/5 = '+nf(pr.t85.t,1)+' s',COL.ink)}
+  g+=tx(xp+12,Y(1500)+4,'tepe ≈ 1500 °C',{sz:10.5});
+  g+=tx(px+pw+14,Y(800)+4,'800 °C',{sz:10.5})+tx(px+pw+14,Y(500)+4,'500 °C',{sz:10.5});
+  // sağ panel: pencere
+  const qx=700,qw=150,Yq=T=>py+ph-T/400*ph;g+=tx(qx-6,py-6,'Sıcaklık penceresi (0–400 °C)',{sz:11,b:1});
+  g+=rc(qx,py,qw,ph,'#fbfcfd','#d6dde6',1);
+  for(let T=0;T<=400;T+=100){g+=ln(qx,Yq(T),qx+qw,Yq(T),'#eef1f5',1)+tx(qx-5,Yq(T)+4,T,{a:'end',sz:10,c:COL.mut})}
+  const lo=pr.preheatMin||0,hi=m.inter;
+  g+=rc(qx+8,Yq(Math.min(hi,400)),qw-16,Yq(lo)-Yq(Math.min(hi,400)),'rgba(30,142,78,.22)','#1e8e4e',1.2);
+  g+=ln(qx,Yq(Math.min(hi,400)),qx+qw,Yq(Math.min(hi,400)),COL.bad,1.6,'5 3');
+  const ok=T0>=lo&&T0<=hi;g+=ln(qx,Yq(clamp(T0,0,400)),qx+qw,Yq(clamp(T0,0,400)),ok?COL.ok:COL.bad,2.4);
+  g+=tx(qx+qw/2,Yq(Math.min(hi,400))-5,'paso arası en çok '+hi+' °C',{a:'middle',sz:10.5,c:COL.bad});
+  g+=tx(qx+qw/2,Yq(clamp(T0,0,400))+(T0>lo+25?-5:14),'uygulanan '+nf(T0,0)+' °C',{a:'middle',sz:10.5,c:ok?COL.ok:COL.bad,b:1});
+  if(lo>0)g+=tx(qx+qw/2,Yq(lo)+14,'gereken ön ısıtma ≥ '+lo+' °C',{a:'middle',sz:10.5,c:COL.ok});
+  else g+=tx(qx+qw/2,Yq(0)-8,'ön ısıtma gerekmez',{a:'middle',sz:10.5,c:COL.ok});
+  return g+'</svg>';
+}
+/* =====================  S–N EĞRİSİ  ===================== */
+function figSN(fc,pts){
+  const W=620,H=330;let g=svgOpen(W,H);const px=60,pw=350,py=22,ph=270;
+  const lx=n=>px+(Math.log10(n)-4)/4*pw,ly=s=>py+ph-(Math.log10(s)-1)/2*ph;
+  g+=rc(px,py,pw,ph,'#fbfcfd','#d6dde6',1);
+  [1e4,1e5,1e6,1e7,1e8].forEach(n=>{g+=ln(lx(n),py,lx(n),py+ph,'#eef1f5',1)+tx(lx(n),py+ph+14,'10'+['','','','','⁴','⁵','⁶','⁷','⁸'][Math.log10(n)],{a:'middle',sz:10,c:COL.mut})});
+  [10,20,50,100,200,500,1000].forEach(s=>{g+=ln(px,ly(s),px+pw,ly(s),'#eef1f5',1)+tx(px-5,ly(s)+4,s,{a:'end',sz:10,c:COL.mut})});
+  g+=tx(px+pw/2,py+ph+30,'Çevrim sayısı N',{a:'middle',sz:10.5,c:COL.mut})+tx(16,py+ph/2,'Gerilme aralığı Δσ (MPa)',{a:'middle',sz:10.5,c:COL.mut,rot:-90});
+  const cv=[];for(let k=0;k<=60;k++){const n=Math.pow(10,4+4*k/60);let ds;if(n<=5e6)ds=fc.dc*Math.pow(2e6/n,1/3);else if(n<=1e8)ds=fc.dd*Math.pow(5e6/n,1/5);else ds=fc.dl;cv.push([lx(n),ly(clamp(ds,10,1000))])}
+  g+=pl(cv,COL.pri,2.4);
+  pts.forEach(q=>{const x=lx(clamp(q.N,1e4,1e8)),y=ly(clamp(q.ds,10,1000));g+=ci(x,y,6,q.col||COL.bad,'#fff',1.6)+tx(x+9,y+4,q.n,{sz:11,b:1,c:q.col||COL.bad})});
+  // sağ lejant
+  let yy=40;const lg=(t,c)=>{g+=tx(430,yy,t,{sz:11,c:c||COL.ink});yy+=18};
+  g+=tx(430,yy-12,'EN 1993-1-9 eğrisi',{b:1,sz:11.5});yy+=6;
+  lg('Detay sınıfı Δσc = '+nf(fc.dc,0)+' MPa (2·10⁶ çevrimde)');lg('Sabit genlik sınırı Δσd = '+nf(fc.dd,0)+' MPa');lg('Kesme sınırı Δσl = '+nf(fc.dl,0)+' MPa (10⁸)');
+  if(fc.ks<1)lg('Kalınlık düzeltmesi ks = '+nf(fc.ks,3));
+  return g+'</svg>';
+}
+/* =====================  KAYNAK GRUBU GERİLME DAĞILIMI  ===================== */
+function figGroup(gr,fvw,ld){
+  const W=620,H=330,gw=360;let g=svgOpen(W,H);
+  let xs=gr.els.map(e=>e.x),ys=gr.els.map(e=>e.y);xs.push(ld.px);ys.push(ld.py);
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),m=40;
+  const bw=Math.max(xmax-xmin,1),bh=Math.max(ymax-ymin,1),s=Math.min((gw-2*m)/bw,(H-2*m)/bh);
+  const X=x=>m+(x-xmin)*s+((gw-2*m)-bw*s)/2,Y=y=>H-m-(y-ymin)*s-((H-2*m)-bh*s)/2;
+  gr.els.forEach(e=>{const u=e.s/fvw;g+=ci(X(e.x),Y(e.y),Math.max(2.4,e.a*s*.9),utilColor(u),null)});
+  g+=ci(X(gr.xc),Y(gr.yc),5,'#fff','#111',2)+ln(X(gr.xc)-8,Y(gr.yc),X(gr.xc)+8,Y(gr.yc),'#111',1)+ln(X(gr.xc),Y(gr.yc)-8,X(gr.xc),Y(gr.yc)+8,'#111',1);
+  const P=Math.hypot(ld.Fx,ld.Fy);if(P>0){const ux=ld.Fx/P,uy=ld.Fy/P;g+=arrow(X(ld.px)-ux*44,Y(ld.py)+uy*44,X(ld.px),Y(ld.py),COL.load,2.6,9)}
+  let yy=34;const lx=gw+14;
+  g+=tx(lx,yy-12,'Kaynak grubu',{b:1,sz:11.5});
+  [['Toplam boy',nf(gr.Lw,0)+' mm'],['Boğaz alanı Aw',nf(gr.Aw,0)+' mm²'],['Ağırlık merkezi',nf(gr.xc,1)+' ; '+nf(gr.yc,1)],['Burulma momenti',nf(gr.T/1e6,3)+' kN·m'],['En büyük gerilme',nf(gr.smax,1)+' MPa'],['Direnç fvw,d',nf(fvw,1)+' MPa'],['Kullanım','%'+nf(gr.util*100,0)]].forEach(([a,b])=>{g+=tx(lx,yy+4,a+':',{sz:11,c:COL.mut})+tx(lx+W-lx-12,yy+4,b,{a:'end',sz:11,b:1});yy+=19});
+  yy+=14;g+=tx(lx,yy,'Renk = kullanım',{sz:11,b:1});yy+=10;
+  [['< %50',.3],['%50–80',.65],['%80–100',.9],['> %100',1.2]].forEach(([t,u])=>{g+=ci(lx+7,yy,6,utilColor(u),null)+tx(lx+20,yy+4,t,{sz:11});yy+=19});
+  g+=tx(lx,yy+10,'● ağırlık merkezi   → uygulanan yük',{sz:10.5,c:COL.mut});
+  return g+'</svg>';
+}
+/* =====================  YER DEĞİŞTİRME VEKTÖRÜ (uç görünüş)  ===================== */
+function figDispVec(u,v,phi,upr){
+  const W=560,H=270;let g=svgOpen(W,H);const cx=130,cy=135,R=100;
+  g+=ln(cx-R,cy,cx+R,cy,'#9aa7b5',1)+ln(cx,cy-R,cx,cy+R,'#9aa7b5',1)+tx(cx+R+4,cy+4,'x',{sz:11,c:COL.mut})+tx(cx+4,cy-R-4,'y',{sz:11,c:COL.mut});
+  const d=Math.hypot(u,v)||1e-9,sc=Math.min(R/d,1e9),px=u*sc,py=-v*sc;
+  g+=ci(cx,cy,4,'#fff','#111',1.6)+arrow(cx,cy,cx+px*.92,cy+py*.92,COL.pri,3,10);
+  const ph=rad(phi);g+=arrow(cx+Math.sin(ph)*-R*.0+Math.sin(ph)*R*.95,cy-Math.cos(ph)*R*.95,cx+Math.sin(ph)*R*.45,cy-Math.cos(ph)*R*.45,COL.load,2,8);
+  let yy=48;const lx=290;g+=tx(lx,yy-14,'En büyük yer değiştirme (şasi ucu / orta)',{b:1,sz:11.5});
+  [['Düşey v',nf(v,1)+' mm'],['Yanal u',nf(u,1)+' mm'],['Bileşke',nf(Math.hypot(u,v),1)+' mm'],['Yön (x ekseninden)',nf(deg(Math.atan2(v,u)),1)+'°'],['Yük yönü θ',nf(phi,1)+'°']].forEach(([a,b])=>{g+=tx(lx,yy,a+':',{sz:11,c:COL.mut})+tx(lx+250,yy,b,{a:'end',sz:11,b:1});yy+=20});
+  g+=arrow(lx,yy+8,lx+30,yy+8,COL.pri,3,9)+tx(lx+38,yy+12,'yer değiştirme yönü',{sz:11});yy+=24;
+  g+=arrow(lx,yy+8,lx+30,yy+8,COL.load,2,8)+tx(lx+38,yy+12,'yük yönü',{sz:11});
+  if(upr)g+=tx(lx,yy+34,upr,{sz:10.5,c:COL.mut});
+  return g+'</svg>';
+}
+/* =====================  KİRİŞ ÜSTTEN GÖRÜNÜŞ (yanal yer değiştirme)  ===================== */
+function figPlanBeam(res,u,W=900){
+  const mx=60,H=170,pxmm=(W-2*mx)/res.L,X=x=>mx+x*pxmm,y0=80;let g=svgOpen(W,H);
+  const um=Math.max(...u.map(Math.abs),1e-9),exag=niceExag(Math.max(1,30/(um*pxmm)));
+  g+=ln(X(0),y0,X(res.L),y0,'#9aa7b5',1,'6 4');
+  res.sup.forEach(s=>{g+=ci(X(s.x),y0,5,'#fff','#333',1.6)});
+  g+=pl(res.x.map((x,i)=>[X(x),y0-u[i]*pxmm*exag]),COL.pri,5);
+  let im=0;u.forEach((v,i)=>{if(Math.abs(v)>Math.abs(u[im]))im=i});
+  const x=X(res.x[im]),y=y0-u[im]*pxmm*exag;g+=ci(x,y,4.5,'#fff',COL.ink,1.6);
+  const up=u[im]>0;g+=tx(x,y+(up?-12:20),'en büyük yanal çökme '+nf(Math.abs(u[im]),1)+' mm',{a:'middle',sz:11,b:1});
+  g+=tx(mx,18,'Üstten görünüş – yanal yer değiştirme',{b:1,sz:12.5})+tx(W-mx,18,'Yer değiştirme '+exag+' kat büyütülerek çizilmiştir',{a:'end',sz:10.5,c:COL.mut});
+  g+=tx(mx,H-12,'+x yönü: sayfada yukarı',{sz:10.5,c:COL.mut});
+  return g+'</svg>';
+}
+/* =====================  KAYNAK SIRASI (şasi kirişi)  ===================== */
+function figSequence(){
+  const W=900,H=190;let g=svgOpen(W,H);const x0=60,x1=W-60,y=70;
+  g+=rc(x0,y-8,x1-x0,16,COL.steel,COL.steelD,1.2);
+  for(let k=0;k<=10;k++){g+=ci(x0+(x1-x0)*k/10,y-14,3,COL.weld,null)}
+  const seg=[[.5,.62,1],[.38,.5,2],[.62,.74,3],[.26,.38,4],[.74,.86,5],[.14,.26,6],[.86,.98,7]];
+  seg.forEach(([a,b,n])=>{const xa=x0+(x1-x0)*a,xb=x0+(x1-x0)*b,yy=y+30;g+=ln(xa,yy,xb,yy,COL.weld,5)+ci((xa+xb)/2,yy+22,10,'#fff',COL.weld,2)+tx((xa+xb)/2,yy+26,n,{a:'middle',sz:11,b:1,c:COL.weld})});
+  g+=tx(x0,18,'Şasi kirişi üstten / yandan: ● puntalar (her 150–300 mm), numaralı dikiş sırası ortadan uçlara',{sz:11,b:1});
+  g+=tx(x0,H-30,'Kuralı: dikişleri ortadan uçlara doğru kısa parçalar (≈ 200–300 mm) halinde, ters yönde adım-geri (back-step) çek; iki taraf dikişi dönüşümlü çek.',{sz:10.5,c:COL.mut});
+  g+=tx(x0,H-12,'Aynı anda iki kaynakçı kirişin iki yüzünden simetrik çalışırsa çarpılma (kemerlenme) belirgin azalır.',{sz:10.5,c:COL.mut});
+  return g+'</svg>';
+}
+/* =====================  KAYNAK HATASI ÇİZİMLERİ  ===================== */
+function figDefect(id){
+  const W=230,H=130;let g=svgOpen(W,H);
+  const pc='#b9cfe6',ps=COL.steelD,wc='#e8a29a',ws='#c0392b';
+  const plate=(x,y,w,h)=>rc(x,y,w,h,pc,ps,1.2);
+  const butt=(extra='',gapx=6)=>plate(15,40,90,34)+plate(125,40,90,34)+pg([[105,40],[125,40],[125,74],[105,74]],wc,ws,1)+extra;
+  const V=()=>pg([[15,40],[96,40],[105,74],[15,74]],pc,ps,1.2)+pg([[215,40],[134,40],[125,74],[215,74]],pc,ps,1.2)+pg([[96,40],[134,40],[125,74],[105,74]],wc,ws,1.2);
+  if(id==='crack')g+=V()+pl([[115,42],[111,52],[118,60],[113,72]],'#111',1.8)+pl([[96,40],[92,36],[88,38]],'#111',1.4);
+  else if(id==='lof')g+=V()+ln(99,48,105,72,'#111',2,'3 2')+ln(131,48,125,72,'#111',2,'3 2');
+  else if(id==='ip')g+=V()+pg([[105,74],[125,74],[121,86],[109,86]],'#fff','#111',1.3);
+  else if(id==='por')g+=V()+[[108,48],[118,54],[113,62],[121,47],[107,68]].map(q=>ci(q[0],q[1],3,'#222',null)).join('');
+  else if(id==='slag')g+=V()+pg([[104,58],[118,56],[124,62],[110,66]],'#444',null);
+  else if(id==='uc')g+=V()+pg([[96,40],[100,40],[96,46]],'#fff','#111',1.2)+pg([[134,40],[130,40],[134,46]],'#fff','#111',1.2);
+  else if(id==='ov')g+=V()+pg([[96,40],[84,40],[96,44]],wc,ws,1.2)+pg([[134,40],[146,40],[134,44]],wc,ws,1.2);
+  else if(id==='conv')g+=V()+`<path d="M 96 40 Q 115 14 134 40 Z" fill="${wc}" stroke="${ws}" stroke-width="1.2"/>`;
+  else if(id==='mis'){g+=plate(15,40,90,34)+plate(125,46,90,34)+pg([[105,40],[125,46],[125,74],[105,74]],wc,ws,1)}
+  else if(id==='burn')g+=V()+pg([[105,74],[125,74],[121,92],[109,92]],'#fff','#111',1.3)+ci(115,80,5,'#fff','#111',1.5);
+  else if(id==='dist'){g+=pg([[15,70],[105,56],[105,74],[15,88]],pc,ps,1.2)+pg([[215,70],[125,56],[125,74],[215,88]],pc,ps,1.2)+pg([[105,56],[125,56],[125,74],[105,74]],wc,ws,1)+ln(15,70,215,70,'#999',1,'4 3')}
+  return g+'</svg>';
+}
+/* =====================  GÖÇME / HASAR MODLARI  ===================== */
+function figMode(id,col){
+  const W=230,H=130;let g=svgOpen(W,H);const c=col||COL.mut,st=COL.steelD,fl=COL.steel;
+  const I=(x,y,w,h,t)=>rc(x-w/2,y,w,t,fl,st,1)+rc(x-2.5,y+t,5,h-2*t,fl,st,1)+rc(x-w/2,y+h-t,w,t,fl,st,1);
+  if(id==='yield'){g+=pl([[20,88],[80,88],[110,70],[150,70],[210,88]],c,6)+ln(20,98,210,98,'#999',1,'4 3')+arrow(115,18,115,60,COL.load,2.4,8)+pg([[16,95],[26,95],[21,88]],'#fff','#333',1.2)+pg([[204,95],[214,95],[209,88]],'#fff','#333',1.2)}
+  else if(id==='ltb'){g+=I(115,38,60,50,7)+pl([[85,40],[70,34],[90,28]],c,2)+arrow(48,60,84,60,c,2.2,8);g+=pg([[60,100],[170,100],[160,110],[70,110]],'#e9eef4',st,1)}
+  else if(id==='local'){g+=pl([[20,60],[50,50],[80,60],[110,50],[140,60],[170,50],[210,60]],c,3)+ln(20,76,210,76,st,6)+ln(20,76,210,76,st,2)}
+  else if(id==='crip'){g+=rc(70,36,90,8,fl,st,1)+rc(111,44,8,50,fl,st,1)+rc(70,94,90,8,fl,st,1)+arrow(115,10,115,34,COL.load,2.4,8)+pg([[96,94],[134,94],[126,102],[104,102]],c,null)+pl([[111,60],[106,68],[111,76],[116,84],[111,92]],c,2)}
+  else if(id==='shear'){g+=rc(30,44,170,8,fl,st,1)+rc(30,88,170,8,fl,st,1)+rc(30,52,170,36,'#f0f4f8',null);for(let x=50;x<190;x+=30)g+=pl([[x,88],[x+14,52]],c,2.4);g+=arrow(24,40,24,24,COL.load,2,7)}
+  else if(id==='weld'){g+=rc(30,86,170,10,fl,st,1)+rc(105,40,10,46,fl,st,1)+pg([[115,86],[135,86],[115,66]],'#e8a29a',COL.weld,1)+pg([[105,86],[85,86],[105,66]],'#e8a29a',COL.weld,1)+pl([[85,86],[130,84],[170,82]],c,3,'4 3')+arrow(118,30,118,60,COL.load,2.2,8)}
+  else if(id==='fatigue'){g+=rc(30,60,170,30,fl,st,1)+pg([[110,60],[120,60],[115,40]],fl,st,1)+pg([[105,60],[100,60],[110,50]],'#e8a29a',COL.weld,1)+pl([[100,60],[98,70],[103,78],[101,88]],c,2.6)+tx(116,112,'çatlak ucu',{a:'middle',sz:10.5,c})}
+  else if(id==='net'){g+=rc(20,45,190,40,fl,st,1)+ci(115,65,9,'#fff',st,1.2)+pl([[106,65],[80,60],[60,70],[42,62]],c,2.6)+arrow(8,65,22,65,COL.load,2,7)+arrow(222,65,208,65,COL.load,2,7)}
+  else if(id==='haz'){g+=rc(20,50,190,26,fl,st,1)+rc(95,50,40,26,'#f2c9a0',null)+rc(115,50,2,26,'#e8a29a',null)+pl([[95,50],[95,76]],c,2.4)+pl([[135,50],[135,76]],c,2.4)+arrow(8,63,22,63,COL.load,2,7)+arrow(222,63,208,63,COL.load,2,7)}
+  return g+'</svg>';
+}
+/* ===== trailer.js ===== */
+/* =====================  TREYLER / ARAÇ ÜSTÜ ŞASİ ANALİZ ÇEKİRDEĞİ  ===================== */
+function webInfo(type,v){
+  switch(type){
+   case 'ibeam':return {top:{c:(v.b-v.tw)/2,t:v.tf,int:false},bot:{c:(v.b-v.tw)/2,t:v.tf,int:false},hw:v.h-2*v.tf,tw:v.tw,twTot:v.tw};
+   case 'ibeamA':return {top:{c:(v.b1-v.tw)/2,t:v.tf1,int:false},bot:{c:(v.b2-v.tw)/2,t:v.tf2,int:false},hw:v.hw,tw:v.tw,twTot:v.tw};
+   case 'chan':return {top:{c:v.b-v.tw,t:v.tf,int:false},bot:{c:v.b-v.tw,t:v.tf,int:false},hw:v.h-2*v.tf,tw:v.tw,twTot:v.tw};
+   case 'tee':return {top:{c:(v.b-v.tw)/2,t:v.tf,int:false},bot:null,hw:v.h-v.tf,tw:v.tw,twTot:v.tw};
+   case 'box':return {top:{c:v.B-2*v.tw,t:v.tf,int:true},bot:{c:v.B-2*v.tw,t:v.tf,int:true},hw:v.H-2*v.tf,tw:v.tw,twTot:2*v.tw};
+  }return null;
+}
+function flangeQ2(type,v,yc){
+  const f=[];
+  if(type==='ibeam'){f.push({A:v.b*v.tf,y:v.h-v.tf/2},{A:v.b*v.tf,y:v.tf/2})}
+  else if(type==='ibeamA'){f.push({A:v.b1*v.tf1,y:v.tf2+v.hw+v.tf1/2},{A:v.b2*v.tf2,y:v.tf2/2})}
+  else if(type==='chan'){f.push({A:v.b*v.tf,y:v.h-v.tf/2},{A:v.b*v.tf,y:v.tf/2})}
+  else if(type==='tee'){f.push({A:v.b*v.tf,y:v.h-v.tf/2})}
+  else if(type==='box'){f.push({A:v.B*v.tf,y:v.H-v.tf/2},{A:v.B*v.tf,y:v.tf/2})}
+  else return null;
+  return Math.max(...f.map(q=>q.A*Math.abs(q.y-yc)));
+}
+function maxThk(type,v){const ks=Object.keys(v).filter(k=>/^t/.test(k));return Math.max(...ks.map(k=>v[k]))}
+function flangeThk(type,v){return type==='ibeamA'?Math.max(v.tf1,v.tf2):(v.tf||v.t||v.tw||10)}
+function getMat(P){
+  if(P.mat==='OZEL'){return Object.assign({},MATBY.OZEL,{fy:[P.cfy],fu:P.cfu,E:P.cE,rho:P.crho,bw:1,fil:P.cfil||'G42',cmp:'S355',win:[5,30],inter:250,haz:1,fam:'steel',nm:'Özel malzeme'})}
+  return MATBY[P.mat];
+}
+
+/* P: tüm girdiler. opt.noSens: duyarlılık hesabını atla */
+function trCompute(P,opt){
+  opt=opt||{};const warn=[];
+  const m=getMat(P);
+  const L=P.L,x1=P.x1,x2=P.x2,n=Math.max(1,Math.round(P.n)),psi=P.psi,kd=P.kdyn,SF=P.SF;
+  chk(L>0,'Şasi boyu sıfırdan büyük olmalı.');chk(x1>=0&&x2<=L&&x2>x1+10,'Mesnet konumları: 0 ≤ x1 < x2 ≤ L olmalı (iki mesnet arası en az 10 mm).');
+  chk(SF>=1,'Güvenlik katsayısı en az 1 olmalı.');chk(kd>=1,'Dinamik (yol) katsayısı en az 1 olmalı.');
+  /* kesit */
+  const sec0=buildSection(P.type,P.v,P.customTxt),pr0=secProps(sec0.parts);
+  const loss=clamp(P.loss/100,0,.6);
+  const vD=degradeDims(P.v,loss),secD=loss>0?buildSection(P.type,vD,P.customTxt):sec0,prD=loss>0?secProps(secD.parts):pr0;
+  const tmax=P.type==='custom'?20:maxThk(P.type,P.v);
+  const fy=fyAt(m,tmax),fu=m.fu,E=m.E,rho=m.rho,G_=E/(2*(1+.3));
+  const sigA=fy/SF;
+  const mass0=pr0.A*rho*1e-6;   // kg/m (nominal)
+  const dc=dirCoef(prD,P.phi),ext=stressExtremes(prD,dc);
+  /* yükler (kiriş başına) */
+  const wDead=(mass0*G/1000)+(P.deadExtra*G/(L*n))/1;        // N/mm
+  const liveFac=psi/n;
+  const pay=P.payload*G*liveFac,e1=P.eq1*G*liveFac,e2=P.eq2*G*liveFac;
+  chk(P.pb>P.pa||P.payload===0,'Yük bitişi, başlangıçtan büyük olmalı.');
+  const sup=[{x:x1,t:'pin'},{x:x2,t:'pin'}];
+  const dead=solveBeam({L,sup,udl:[{a:0,b:L,q:wDead}]});
+  const live=solveBeam({L,sup,udl:P.payload>0?[{a:P.pa,b:P.pb,q:pay/(P.pb-P.pa)}]:[],pts:[...(P.eq1>0?[{x:P.eq1x,F:e1}]:[]),...(P.eq2>0?[{x:P.eq2x,F:e2}]:[])]});
+  const NN=dead.x.length,NV=dead.xm.length;
+  const nearSup=x=>Math.min(Math.abs(x-x1),Math.abs(x-x2));
+  /* ---- geometri özellikleri ---- */
+  const wi=webInfo(P.type,vD),eps=Math.sqrt(235/fy);
+  const cT=prD.ymax-prD.yc,cB=prD.yc-prD.ymin,Ixx=prD.Ix;
+  const Av=secD.Av||{X:prD.A/2,Y:prD.A/2};
+  const cphi=dc.c,sphi=dc.s;
+  const tLoc=P.type==='ibeamA'?vD.tf2:(vD.tf||vD.t||vD.tw||5);
+  const holeA=P.nh*P.d0*tLoc;const yh=cB-tLoc/2;
+  const Inet=Math.max(Ixx-holeA*yh*yh,Ixx*.05),fNet=P.nh>0?Ixx/Inet:1;
+  /* ---- Yerel burkulma ---- */
+  let loc=null;
+  if(wi){const rf=(f)=>f?{c:f.c,t:f.t,r:f.c/f.t,lim3:(f.int?42:14)*eps,lim1:(f.int?33:9)*eps}:null;
+    loc={top:rf(wi.top),bot:rf(wi.bot),web:{d:wi.hw,t:wi.tw,r:wi.hw/wi.tw,lim3:124*eps},shear:{r:wi.hw/wi.tw,lim:60*eps}}}
+  const rhoP=f=>{if(!f)return 1;const kS=f.int?4:.43,lp=(f.c/f.t)/(28.4*eps*Math.sqrt(kS));return lp<=.748?1:Math.min(1,(lp-.188)/(lp*lp))};
+  const rhoTop=loc?rhoP(wi.top):1,rhoBot=loc?rhoP(wi.bot):1;
+  /* ---- Kayma burkulması ---- */
+  let tauCap=.577*fy,tauCr=null,shBuck=false;
+  if(wi){const a=P.as>0?P.as:Infinity,al=a/wi.hw;const kt=al>=1?5.34+4/(al*al):4+5.34/(al*al);
+    tauCr=kt*PI*PI*E/(12*(1-.09))*Math.pow(wi.tw/wi.hw,2);
+    if(wi.hw/wi.tw>60*eps){shBuck=true;tauCap=Math.min(tauCap,.8*tauCr)}}
+  /* ---- Yanal burulmalı burkulma (I tipleri) ---- */
+  let ltb=null;
+  if(P.type==='ibeam'||P.type==='ibeamA'){
+    const Iz=prD.Iy,hs=P.type==='ibeam'?vD.h-vD.tf:vD.hw+(vD.tf1+vD.tf2)/2;
+    let Iw;if(P.type==='ibeam')Iw=Iz*hs*hs/4;else{const f1=vD.tf1*vD.b1**3/12,f2=vD.tf2*vD.b2**3/12;Iw=f1*f2/(f1+f2)*hs*hs}
+    const It=secD.tors.J,C1=P.c1||1.0,Lb=Math.max(P.Lb,1);
+    const Mcr=C1*PI*PI*E*Iz/(Lb*Lb)*Math.sqrt(Iw/Iz+Lb*Lb*G_*It/(PI*PI*E*Iz));
+    const hb=(prD.ymax-prD.ymin)/Math.max(prD.xmax-prD.xmin,1),aLT=hb<=2?.49:.76;
+    const chiFor=W=>{const lam=Math.sqrt(W*fy/Mcr);if(lam<=.4)return {chi:1,lam};const ph=.5*(1+aLT*(lam-.4)+.75*lam*lam);return {chi:Math.min(1,1/(ph+Math.sqrt(Math.max(ph*ph-.75*lam*lam,1e-9))),1/(lam*lam)),lam}};
+    ltb={Mcr,Iw,It,Iz,Lb,C1,alpha:aLT,top:chiFor(Ixx/cT),bot:chiFor(Ixx/cB)};
+  }
+  /* ---- Kontroller: yük çarpanı λ (canlı yük üzerine) için kullanım oranları ---- */
+  const E_=E,Cv=dc.Cv,Cu=dc.Cu;
+  const comb=(lam,dyn)=>{const k=dyn?kd*lam:lam;return {M:dead.M.map((v,i)=>v+k*live.M[i]),V:dead.V.map((v,i)=>v+k*live.V[i]),w:dead.w1.map((v,i)=>v+lam*live.w1[i]),
+    R:dead.R.map((r,i)=>r.R+k*live.R[i].R)}};
+  const tipLen=Math.max(x1,L-x2),spanLen=x2-x1;
+  const limSpan=spanLen/P.dspan,limTip=Math.max(2*tipLen,1)/P.dcant;
+  const evalAt=(lam)=>{
+    const c=comb(lam,true),cs=comb(lam,false);
+    let Mp=-1e99,Mn=1e99,iMp=0,iMn=0;c.M.forEach((v,i)=>{if(v>Mp){Mp=v;iMp=i}if(v<Mn){Mn=v;iMn=i}});
+    Mp=Math.max(Mp,0);Mn=Math.min(Mn,0);
+    const sT=Math.max(Mp*ext.gmax,Mn*ext.gmin),sC=Math.min(Mp*ext.gmin,Mn*ext.gmax);
+    const out={};
+    out.sT=sT;out.sC=sC;out.Mp=Mp;out.Mn=Mn;out.xMp=dead.x[iMp];out.xMn=dead.x[iMn];
+    out.bend=Math.max(sT,-sC)/sigA;
+    out.net=P.nh>0?Math.max(Mp*ext.gmax*fNet,0)/(.9*fu/(1.25*SF)):0;
+    out.haz=Math.max(sT,-sC)/(m.haz*sigA);
+    let Vm=0,iV=0;c.V.forEach((v,i)=>{if(Math.abs(v)>Vm){Vm=Math.abs(v);iV=i}});out.Vm=Vm;out.xV=dead.xm[iV];
+    out.tau=Math.max(Vm*Math.abs(cphi)/Av.X,Vm*Math.abs(sphi)/Av.Y);
+    out.shear=out.tau/(tauCap/SF);
+    let Rm=0;c.R.forEach(r=>{Rm=Math.max(Rm,Math.abs(r))});out.Rm=Rm;
+    if(wi){const bw_=P.lb+2*(wi.bot?wi.bot.t:wi.top.t);out.sLoc=Rm/(bw_*wi.twTot);out.crip=out.sLoc/sigA}else out.crip=0;
+    if(ltb){const t=Math.max(Mp*cphi/(ltb.top.chi*Ixx/cT),Math.abs(Mn)*cphi/(ltb.bot.chi*Ixx/cB));out.ltbS=t;out.ltb=t/sigA}else out.ltb=0;
+    if(loc&&(rhoTop<1||rhoBot<1)){const comp=Math.max(Mp*cphi*cT/Ixx/rhoTop,Math.abs(Mn)*cphi*cB/Ixx/rhoBot);out.local=comp/sigA}else out.local=0;
+    // sehim (servis, dinamik değil)
+    let vS=0,vT=0,uS=0;const xs=dead.x;
+    cs.w.forEach((w,i)=>{const v=w*Cv/E_,uu=-w*Cu/E_;const x=xs[i];if(x>=x1&&x<=x2){vS=Math.max(vS,Math.abs(v));uS=Math.max(uS,Math.abs(uu))}else{vT=Math.max(vT,Math.abs(v));uS=Math.max(uS,Math.abs(uu)*0)}});
+    out.vSpan=vS;out.vTip=vT;out.defl=Math.max(vS/limSpan,vT/limTip);
+    out.sMax=Math.max(sT,-sC);
+    return out;
+  };
+  const e0=evalAt(0),e1_=evalAt(1);
+  /* ---- Kaynak: flanş–gövde kayma akışı ---- */
+  const Qf=flangeQ2(P.type,vD,prD.yc),tfl=flangeThk(P.type,P.v);
+  const web=wi?wi.tw:vD.tw||5;
+  const thFor=P.type==='custom'?20:tfl;
+  const ws=weldStrength(m,P.filFu);
+  const zeff=P.wtype==='full'?null:P.z;
+  let weld={ws,Qf,zeff,n:P.nlines};
+  const aW=zeff?zeff/Math.SQRT2:0;
+  const ratio=P.wtype==='stitch'?clamp((P.ell-2*aW)/P.pitch,.01,1):1;
+  const qCap=P.wtype==='full'?web*fy/Math.sqrt(3):P.nlines*aW*ws.fvw*ratio;
+  weld.ratio=ratio;weld.qCap=qCap;weld.a=aW;
+  const qAt=lam=>{const c=comb(lam,true);let Vm=0;c.V.forEach(v=>{Vm=Math.max(Vm,Math.abs(v))});return Qf&&Ixx?Vm*Math.abs(cphi)*Qf/Ixx:0};
+  const uWeldAt=lam=>Qf?SF*qAt(lam)/qCap:0;
+  weld.q1=qAt(1);weld.zReq=P.wtype==='full'?null:SF*weld.q1/(P.nlines*ws.fvw*ratio)*Math.SQRT2;
+  weld.mm=filletMinMax(thFor,web);
+  weld.warn=[];if(zeff){if(aW<weld.mm.amin-1e-9)weld.warn.push('Boğaz a = '+nf(aW,2)+' mm; önerilen asgari '+nf(weld.mm.amin,2)+' mm (max(3; √t_max−0,5)).');
+    if(aW>weld.mm.amax+1e-9)weld.warn.push('Boğaz 0,7·t_min = '+nf(weld.mm.amax,2)+' mm değerini aşıyor: aşırı büyük dikiş, çarpılma artar.')}
+  if(P.wtype==='stitch'&&P.pitch<P.ell)throw new Error('Aralıklı kaynakta adım, parça boyundan küçük olamaz.');
+  if(P.wtype==='stitch')weld.warn.push('Aralıklı köşe kaynak yorulma yüklü şasi kirişlerinde önerilmez (başlangıç/bitiş çentikleri, korozyon).');
+  /* ---- Prosedür (ön ısıtma, t8/5) ---- */
+  const proc=procedure({m,t1:thFor,t2:web,joint:'fillet',pk:P.pk,U:P.U,I:P.I,v:P.v_,T0:P.T0,Tamb:P.Tamb,HD:P.HD,cmp:P.cmp});
+  const splicePrep=jointPrep(P.tspl);
+  const procButt=procedure({m,t1:P.tspl,t2:P.tspl,joint:'butt',pk:P.pk,U:P.U,I:P.I,v:P.v_,T0:P.T0,Tamb:P.Tamb,HD:P.HD,cmp:P.cmp});
+  /* ---- Yorulma ---- */
+  const det=DET.find(d=>d.id===P.det)||DET[0];
+  const gb=dc.g(0,-(cB)),gt=dc.g(0,cT);
+  const gF=P.fibre==='ust'?gt:gb;
+  const sLive=Math.max(Math.abs(live.Mmax*gF),Math.abs(live.Mmin*gF));
+  const dsig=2*Math.max(kd-1,.15)*sLive;
+  const fat=(m.fam==='steel')?fatigueCheck(dsig,det.dc,P.fibre==='ust'?vD.tf1||vD.tf||tLoc:tLoc,det.sz,P.Ncyc*1e6,P.gMf):null;
+  if(m.fam!=='steel')warn.push('Yorulma kontrolü yalnızca çelikler için yapıldı (EN 1993-1-9). Alüminyum ve paslanmaz çelikte EN 1999-1-3 / EN 1993-1-4 ve ilgili detay katalogları ayrıca uygulanmalıdır.');
+  /* ---- Satırlar ---- */
+  const rows=[];
+  const add=(id,nm,u0,u1,kind,sevTR,effect)=>rows.push({id,n:nm,u:u1,u0,kind,sev:sevTR,eff:effect});
+  add('bend','Eğilme (kirişin kalıcı bükülmesi)',e0.bend,e1_.bend,'akma','Kalıcı sehim',"Kirişin ortası kalıcı olarak aşağı bükülür; yük kalksa da geri dönmez.");
+  if(P.nh>0)add('net','Delikli kesitte kopma (net kesit)',e0.net,e1_.net,'kopma','Kopma / çatlama','Delik hizasından çatlak başlar, alt flanş kopabilir.');
+  if(m.haz<1)add('haz','Kaynak çevresi (ITAB) zayıflaması',e0.haz,e1_.haz,'akma','Erken akma / çatlak','Dikiş kenarında malzeme yumuşar, burası önce akar.');
+  if(wi)add('shear','Gövde kayması / kayma burkulması',e0.shear,e1_.shear,'burkulma','Buruşma','Gövde saçı çapraz kırışıklıklar yaparak buruşur.');
+  if(wi)add('crip','Mesnet / tırnak altında gövde ezilmesi',e0.crip,e1_.crip,'ezilme','Ezilme','Mesnet üstündeki gövde ezilir ve dışa doğru buruşur.');
+  if(ltb)add('ltb','Yanal devrilme (yanal burulmalı burkulma)',e0.ltb,e1_.ltb,'burkulma','Ani yan yatma','Kirişin üst flanşı yana kayar; kiriş yan yatar. Ani ve tehlikelidir.');
+  if(loc&&(rhoTop<1||rhoBot<1))add('local','Flanş / gövde yerel burkulması (sınıf 4)',e0.local,e1_.local,'burkulma','Buruşma','Basınçtaki flanş dalgalanarak buruşur.');
+  add('defl','Sarkma (esneme) sınırı',e0.defl,e1_.defl,'esneme','Aşırı esneme','Elastik: yük kalkınca geri döner; ama sınır aşılırsa kasa ve bağlantılar zorlanır.');
+  if(Qf)add('weld','Flanş–gövde birleşim kaynağı',uWeldAt(0),uWeldAt(1),'kopma','Dikiş sıyrılması','Dikiş boyunca flanş gövdeden ayrılır (kaynak kayma kopması).');
+  if(fat)rows.push({id:'fat',n:'Yorulma (kaynak ucunda çatlak)',u:fat.D,u0:0,kind:'yorulma',sev:'Zamanla çatlak',eff:'Yıllar içinde dikiş ucunda çatlak başlar ve büyür; sonunda ani kırılmaya gidebilir.'});
+  rows.forEach(r=>{r.slope=r.u-r.u0;r.lam=r.id==='fat'?null:(r.slope>1e-12?(1-r.u0)/r.slope:Infinity)});
+  const strRows=rows.filter(r=>r.id!=='fat');
+  const lamMin=Math.min(...strRows.map(r=>r.lam),50);
+  const lamGov=strRows.find(r=>r.lam===lamMin)||strRows[0];
+  const liveKg=P.payload+P.eq1+P.eq2;
+  const capKg=Math.max(0,lamMin)*liveKg;
+  const gov=rows.reduce((a,b)=>(b.u>a.u?b:a),rows[0]);
+  /* ---- Yük çarpanı basamakları (mevcut toplam yüke göre; SF'siz, dayanım düzeyi) ---- */
+  const cur=e1_,levels=[];
+  const sMax=Math.max(cur.sMax,1e-9);
+  const Zp=plasticModulus(secD.parts,prD,dc.naDeg);
+  const Mcur=Math.max(Math.abs(cur.Mp),Math.abs(cur.Mn),1e-9);
+  levels.push({id:'y',lam:fy/sMax,label:'ilk akma: kiriş kalıcı bükülmeye başlar',col:'#e6a21c'});
+  levels.push({id:'p',lam:fy*Zp/Mcur,label:'plastik mafsal: şasi çöker',col:'#c0392b'});
+  if(P.nh>0)levels.push({id:'net',lam:.9*fu/(Math.max(cur.sT,1e-9)*fNet),label:'delik hizasından kopma',col:'#7d3c98'});
+  if(ltb)levels.push({id:'ltb',lam:cur.ltbS?(1/(cur.ltbS/fy))*1:Infinity,label:'yanal devrilme (burkulma)',col:'#c0392b'});
+  if(wi)levels.push({id:'crip',lam:fy/Math.max(cur.sLoc,1e-9),label:'mesnet altında gövde ezilmesi',col:'#c0392b'});
+  if(Qf)levels.push({id:'weld',lam:qCap/Math.max(qAt(1),1e-9),label:'flanş–gövde kaynağı sıyrılır',col:'#7d3c98'});
+  if(wi)levels.push({id:'shear',lam:tauCap/Math.max(cur.tau,1e-9),label:'gövde kayma burkulması',col:'#c0392b'});
+  levels.push({id:'def',lam:e1_.defl>0?1/e1_.defl:Infinity,label:'sarkma sınırı aşılır',col:'#2f78c4'});
+  /* ---- Çökme ve ön yay ---- */
+  const cD=comb(0,false),cL=comb(1,false),xs=dead.x;
+  const vOf=(w,k)=>w.map(q=>q*Cv/E_);
+  const vDead=dead.w1.map(w=>w*Cv/E_),vLive=live.w1.map(w=>w*Cv/E_);
+  const uDead=dead.w1.map(w=>-w*Cu/E_),uLive=live.w1.map(w=>-w*Cu/E_);
+  const mid=Math.round(((x1+x2)/2)/dead.le);
+  const camber=Math.abs(vDead[mid])+.5*Math.abs(vLive[mid]);
+  /* ---- Toplu sonuç ---- */
+  const status=Math.max(...rows.map(r=>r.id==='fat'?Math.min(r.u,1.5):r.u))>1?'bad':Math.max(...rows.map(r=>r.id==='fat'?r.u:r.u))>.8?'warn':'ok';
+  const R={P,m,fy,fu,E,tmax,sigA,rows,status,gov,lamMin,lamGov,capKg,liveKg,mass0,wDead,sec0,secD,pr0,prD,dc,ext,dead,live,vDead,vLive,uDead,uLive,
+    cur,e0,e1:e1_,levels,loc,wi,ltb,tauCap,tauCr,shBuck,Zp,fNet,Inet,holeA,weld,proc,procButt,splicePrep,fat,det,dsig,sLive,camber,limSpan,limTip,
+    rhoTop,rhoBot,eps,Av,x1,x2,L,n,tmaxThk:tmax,thFor,warn,evalAt,comb,mid,
+    liveKgBeam:P.payload+P.eq1+P.eq2,totalKg:(P.payload+P.eq1+P.eq2)+mass0*L/1000*n+P.deadExtra,Cv,Cu};
+  if(P.loss>0)R.warn.push('Kalınlık kaybı %'+nf(P.loss,0)+' uygulandı: tüm dayanım kontrolleri hasarlı (inceltilmiş) kesitle yapıldı.');
+  if(shBuck)R.warn.push('Gövde narinliği hw/tw = '+nf(wi.hw/wi.tw,0)+' > 60ε = '+nf(60*eps,0)+': gövde kayma burkulmasına yatkın; düşey rijitlik levhası (kaburga) ekle.');
+  if(loc){[['üst flanş',loc.top],['alt flanş',loc.bot]].forEach(([nm,f])=>{if(f&&f.r>f.lim3)R.warn.push(nm+' c/t = '+nf(f.r,1)+' > '+nf(f.lim3,1)+' (sınıf 3 sınırı): sınıf 4, yerel burkulma etkili.')});
+    if(loc.web.r>loc.web.lim3)R.warn.push('Gövde d/tw = '+nf(loc.web.r,0)+' > '+nf(loc.web.lim3,0)+': gövde sınıf 4 (eğilmede yerel burkulma).')}
+  if(!opt.noSens)R.sens=trSens(P);
+  return R;
+}
+/* Duyarlılık: her parametre ±%10 → en yüksek kullanım (yorulma hariç) */
+function govU(R){return Math.max(...R.rows.filter(r=>r.id!=='fat').map(r=>r.u))}
+function trSens(P){
+  const base=govU(trCompute(P,{noSens:true})),out=[];
+  const tryP=(nm,mut)=>{try{const lo=govU(trCompute(mut(.9),{noSens:true})),hi=govU(trCompute(mut(1.1),{noSens:true}));out.push({n:nm,lo,hi})}catch(e){}};
+  const dimKeys=Object.keys(P.v);
+  dimKeys.forEach(k=>{const lab=(SECDEFS[P.type]||{f:[]}).f.find(f=>f[0]===k);tryP((lab?lab[1].replace(/\s*\(mm\)/,''):k)+' ±%10',f=>Object.assign({},P,{v:Object.assign({},P.v,{[k]:P.v[k]*f})}))});
+  tryP('Yük (kg) ±%10',f=>Object.assign({},P,{payload:P.payload*f,eq1:P.eq1*f,eq2:P.eq2*f}));
+  tryP('Dinamik katsayı ±%10',f=>Object.assign({},P,{kdyn:Math.max(1,P.kdyn*f)}));
+  tryP('Mesnetler arası açıklık ±%10',f=>{const mid=(P.x1+P.x2)/2,h=(P.x2-P.x1)/2*f;return Object.assign({},P,{x1:mid-h,x2:Math.min(P.L,mid+h)})});
+  tryP('Akma sınırı ±%10',f=>Object.assign({},P,{mat:'OZEL',cfy:getMat(P).fy[0]*f,cfu:getMat(P).fu,cE:getMat(P).E,crho:getMat(P).rho,cfil:getMat(P).fil}));
+  if(P.wtype!=='full')tryP('Kaynak bacak boyu ±%10',f=>Object.assign({},P,{z:P.z*f}));
+  out.sort((a,b)=>Math.abs(b.hi-b.lo)-Math.abs(a.hi-a.lo));
+  return {base,items:out.slice(0,10)};
+}
+/* ===== ui1.js ===== */
+/* =====================  ORTAK ARAYÜZ YARDIMCILARI  ===================== */
+const fld=(id,lab,val,o={})=>`<label>${lab}<input id="${id}" type="${o.type||'number'}" step="${o.step||'any'}" value="${val}"${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}>${o.hint?`<span class="hint">${o.hint}</span>`:''}</label>`;
+const selh=(id,lab,opts,val,hint)=>`<label>${lab}<select id="${id}">${opts.map(([v,t])=>`<option value="${v}"${String(v)===String(val)?' selected':''}>${esc(t)}</option>`).join('')}</select>${hint?`<span class="hint">${hint}</span>`:''}</label>`;
+const acc=(t,inner,open)=>`<details class="acc"${open?' open':''}><summary>${t}</summary><div>${inner}</div></details>`;
+const tilesH=a=>`<div class="tiles">${a.map(t=>`<div class="tile ${t.c||''}"><div class="tt">${t.t}</div><div class="tv">${t.v}</div><div class="ts">${t.s||''}</div></div>`).join('')}</div>`;
+const tblH=rows=>`<table class="t">${rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table>`;
+const figH=(svg,cap)=>`<div class="fig">${svg}${cap?`<div class="note" style="margin-top:4px">${cap}</div>`:''}</div>`;
+const errH=e=>`<div class="card bad">⚠ ${esc(e.message||e)}</div>`;
+const sevCls=u=>u<=.8?'ok':u<=1?'warn':'bad';
+function readDims(pre,type){const o={};(SECDEFS[type].f||[]).forEach(([k])=>o[k]=num(pre+'_f_'+k));return o}
+function dimsHTML(pre,type,vals){
+  if(type==='custom')return `<label>Parçalar (her satır: <b>x y genişlik yükseklik</b> veya <b>C cx cy çap</b>; delik için başa <b>-</b> koy)<textarea id="${pre}_custom" rows="6">${vals&&vals.custom!=null?vals.custom:CUSTOM_DEFAULT}</textarea></label>`;
+  return `<div class="row2">${SECDEFS[type].f.map(([k,l,d])=>fld(pre+'_f_'+k,l,vals&&vals[k]!=null?vals[k]:d,{min:0})).join('')}</div>`;
+}
+function libHTML(pre){
+  const gs=Object.keys(LIB);
+  return `<div class="row2">${selh(pre+'_lib','Standart profil',[['','— elle gir —'],...gs.map(g=>[g,g])],'')}${selh(pre+'_libItem','Boyut',[['','—']],'')}</div>`;
+}
+function wireLib(pre,onDims){
+  const gs=$(pre+'_lib'),it=$(pre+'_libItem');
+  gs.addEventListener('change',()=>{it.innerHTML='<option value="">—</option>'+(LIB[gs.value]?Object.keys(LIB[gs.value].r).map(k=>`<option>${k}</option>`).join(''):'');});
+  it.addEventListener('change',()=>{const r=libFill(gs.value,it.value);if(!r)return;$(pre+'_sec').value=r.type;onDims(r.type,r.dims);});
+}
+function matFromInputs(pre){
+  const id=$(pre+'_mat').value;
+  if(id==='OZEL')return Object.assign({},MATBY.OZEL,{fy:[num(pre+'_cfy')],fu:num(pre+'_cfu'),E:num(pre+'_cE'),rho:num(pre+'_crho'),nm:'Özel malzeme',fil:'G42',haz:1,fam:'steel',bw:1,inter:250,win:[5,30],cmp:'S355'});
+  return MATBY[id];
+}
+function matBlock(pre,def){
+  return `<label>Malzeme (standart adıyla)<select id="${pre}_mat">${matOptions()}</select></label>
+  <div id="${pre}_matc" class="row2 hidden">${fld(pre+'_cfy','Akma fy (MPa)',355)}${fld(pre+'_cfu','Çekme fu (MPa)',470)}${fld(pre+'_cE','E (MPa)',210000)}${fld(pre+'_crho','Yoğunluk (kg/m³)',7850)}</div>
+  <div id="${pre}_matinfo" class="hint"></div>`;
+}
+function matInfo(pre,t){
+  const m=matFromInputs(pre);$(pre+'_matc').classList.toggle('hidden',$(pre+'_mat').value!=='OZEL');
+  if(m.custom)$(pre+'_matinfo').textContent='Özel malzeme: değerleri sertifikadan gir.';
+  else $(pre+'_matinfo').textContent=m.std+'  ·  fy = '+fyAt(m,t||20)+' MPa (t = '+nf(t||20,0)+' mm için), fu ≥ '+m.fu+' MPa'+(m.ct!=null?'  ·  çentik: '+m.ct+' °C':'')+(m.haz<1?'  ·  ITAB katsayısı '+m.haz:'');
+}
+
+/* =====================  SEKME 1: KESİT & EĞİLME  ===================== */
+const T1D={sec:'ibeam',a:{}};
+function t1Panel(){
+  return `<div class="col-in">
+  ${acc('1 · Kesit',`${selh('a_sec','Kesit tipi',Object.keys(SECDEFS).map(k=>[k,SECDEFS[k].name]),'ibeam')}${libHTML('a')}<div id="a_dims"></div>`,true)}
+  ${acc('2 · Malzeme',`${matBlock('a')}${fld('a_sf','Güvenlik katsayısı SF',1.5,{min:1,hint:'İzin verilen gerilme = fy / SF.'})}`,true)}
+  ${acc('3 · Mesnet ve yükler',`
+    ${selh('a_case','Mesnet durumu',[['ss','İki mesnetli (çıkmalı olabilir)'],['cant','Konsol (bir ucu ankastre)'],['fixfix','İki ucu ankastre'],['propped','Bir ucu ankastre, diğeri mafsallı']],'ss')}
+    <div class="row3">${fld('a_L','Boy L (mm)',3000,{min:1})}${fld('a_ova','Sol çıkma (mm)',0,{min:0})}${fld('a_ovb','Sağ çıkma (mm)',0,{min:0})}</div>
+    <div class="row3">${fld('a_q','Yayılı yük toplam (kN)',20)}${fld('a_qa','Başlangıç x (mm)',0)}${fld('a_qb','Bitiş x (mm)',3000)}</div>
+    <div class="row2">${fld('a_P1','Tekil yük 1 (kN)',0)}${fld('a_P1x','Konum x (mm)',1500)}</div>
+    <div class="row2">${fld('a_P2','Tekil yük 2 (kN)',0)}${fld('a_P2x','Konum x (mm)',2200)}</div>
+    ${fld('a_dl','Sehim sınırı L / …',300,{min:1})}`,true)}
+  ${acc('4 · Eğilme ekseni (açı)',`
+    ${fld('a_theta','Yük doğrultusu / eğilme ekseni açısı θ (°)',0,{hint:'0° = düşey yük, x–x ekseni etrafında eğilme. 90° = y–y. 45° = eksenlerin açıortayı. İstediğin açıyı yaz.'})}
+    <div class="btnrow"><button class="btn sec" data-th="0">0° (x–x)</button><button class="btn sec" data-th="45">45° açıortay</button><button class="btn sec" data-th="90">90° (y–y)</button><button class="btn sec" data-th="135">135°</button><button class="btn sec" id="a_thp">Asal eksen</button></div>
+    ${fld('a_tq','Burulma momenti T (kN·m, ops.)',0)}`,true)}
+  </div>`;
+}
+function t1Dims(type,vals){$('a_dims').innerHTML=dimsHTML('a',type,vals)}
+function t1Init(){
+  $('t1in').innerHTML=t1Panel();$('a_mat').value='S355J2';
+  t1Dims('ibeam',{h:200,b:100,tf:8.5,tw:5.6});
+  $('a_sec').addEventListener('change',()=>{t1Dims($('a_sec').value);t1Update()});
+  wireLib('a',(type,dims)=>{t1Dims(type,dims);t1Update()});
+  document.querySelectorAll('[data-th]').forEach(b=>b.addEventListener('click',()=>{$('a_theta').value=b.dataset.th;t1Update()}));
+  $('a_thp').addEventListener('click',()=>{try{const type=$('a_sec').value;const sec=buildSection(type,readDims('a',type),$('a_custom')&&$('a_custom').value);$('a_theta').value=nf(secProps(sec.parts).thp,2).replace(',','.');t1Update()}catch(e){}});
+  $('t1in').addEventListener('input',t1Update);$('t1in').addEventListener('change',t1Update);
+  t1Update();
+}
+function t1Update(){
+  try{$('t1out').innerHTML=t1Html()}catch(e){$('t1out').innerHTML=errH(e)}
+}
+function t1Html(){
+  const type=$('a_sec').value,v=readDims('a',type);
+  const sec=buildSection(type,v,$('a_custom')&&$('a_custom').value),p=secProps(sec.parts);
+  const tm=type==='custom'?20:maxThk(type,v);
+  const m=matFromInputs('a');matInfo('a',tm);
+  const fy=fyAt(m,tm),SF=num('a_sf');chk(SF>=1,'Güvenlik katsayısı en az 1 olmalı.');
+  const L=num('a_L'),kind=$('a_case').value,theta=num('a_theta');chk(L>0,'Boy sıfırdan büyük olmalı.');
+  const a=kind==='ss'?num('a_ova'):0,b=kind==='ss'?num('a_ovb'):0;chk(a+b<L-1,'Çıkmalar toplamı boydan küçük olmalı.');
+  const q=num('a_q')*1000,qa=num('a_qa'),qb=num('a_qb'),P1=num('a_P1')*1000,P2=num('a_P2')*1000;
+  chk(qb>qa||q===0,'Yayılı yük bitişi başlangıçtan büyük olmalı.');
+  const res=solveBeam({L,sup:presetSupports(kind,L,a,b),udl:q>0?[{a:qa,b:qb,q:q/(qb-qa)}]:[],pts:[...(P1>0?[{x:num('a_P1x'),F:P1}]:[]),...(P2>0?[{x:num('a_P2x'),F:P2}]:[])]});
+  const dc=dirCoef(p,theta),ext=stressExtremes(p,dc),E=m.E;
+  const Mp=Math.max(res.Mmax,0),Mn=Math.min(res.Mmin,0);
+  const sT=Math.max(Mp*ext.gmax,Mn*ext.gmin),sC=Math.min(Mp*ext.gmin,Mn*ext.gmax),sMax=Math.max(sT,-sC),sA=fy/SF;
+  const util=sMax/sA,lam=sMax>0?sA/sMax:Infinity;
+  const v_=res.w1.map(w=>w*dc.Cv/E),u_=res.w1.map(w=>-w*dc.Cu/E);
+  const iv=v_.reduce((k,x,i)=>Math.abs(x)>Math.abs(v_[k])?i:k,0),iu=u_.reduce((k,x,i)=>Math.abs(x)>Math.abs(u_[k])?i:k,0);
+  const vmax=v_[iv],umax=u_[iu];
+  const span=kind==='ss'?L-a-b:L,dlim=span/num('a_dl'),dres=Math.hypot(vmax,umax);
+  const Av=sec.Av||{X:p.A/2,Y:p.A/2},Vm=res.Vmax,tau=Math.max(Vm*Math.abs(dc.c)/Av.X,Vm*Math.abs(dc.s)/Av.Y),tauA=.577*fy/SF;
+  const Zp=plasticModulus(sec.parts,p,dc.naDeg),Wel=ext.Weff,mass=p.A*m.rho*1e-6;
+  const inA=inertiaAt(p,theta);
+  let tors='';const T=num('a_tq')*1e6;
+  if(T>0){if(!sec.tors)tors='<div class="warnbox">Burulma bu kesit tipi için tanımlı değil.</div>';else{const ts=T/sec.tors.Wt;tors=`<div class="card"><h3>Burulma</h3>${tblH([['Yöntem',sec.tors.k],['St. Venant sabiti J',nf(sec.tors.J/1e4,2)+' cm⁴'],['Burulma gerilmesi τ',nf(ts,1)+' MPa'],['İzin verilen τ (0,577·fy/SF)',nf(tauA,1)+' MPa'],['Kullanım','%'+nf(ts/tauA*100,0)],['İzin verilen tork',nf(tauA*sec.tors.Wt/1e6,2)+' kN·m']])}</div>`}}
+  const mk=[{x:Mp>=Math.abs(Mn)?res.xMmax:res.xMmin,n:1,col:utilColor(util)}];
+  const utilFn=x=>{const i=clamp(Math.round(x/res.le),0,res.M.length-1);const mm=res.M[i];return Math.max(mm*ext.gmax,mm*ext.gmin,-mm*ext.gmax,-mm*ext.gmin)/sA};
+  const loads={udl:q>0?[{a:qa,b:qb,kg:q/1000}]:[],pts:[...(P1>0?[{x:num('a_P1x'),kg:P1/1000}]:[]),...(P2>0?[{x:num('a_P2x'),kg:P2/1000}]:[])]};
+  const dims=kind==='ss'?[{x1:res.sup[0].x,x2:res.sup[1].x,label:'açıklık '+nf(res.sup[1].x-res.sup[0].x,0)+' mm'}]:[{x1:0,x2:L,label:'L = '+nf(L,0)+' mm'}];
+  const figB=figBeam(res,{v:v_,util:utilFn,markers:mk,loadsKg:loads,reacKg:res.R.map(r=>({x:r.x,kg:Math.abs(r.R)/1000})),spanDims:dims,unit:'kN',title:'Yan görünüş – şekil değiştirmiş hali (renk = gerilme kullanımı)'});
+  const figP=Math.abs(umax)>.01?figPlanBeam(res,u_):'';
+  const fig1=figSection(sec.parts,p,{dc,ext,phi:theta,showMap:true,Mmax:Mp,Mmin:Mn,sigA:sT,sigB:sC});
+  const xs=res.x;
+  const panels=[{name:'Eğilme momenti M(x)',unit:'kN·m',xs,ys:res.M.map(x=>x/1e6),color:'#c0392b',fmt:x=>nf(x,2)+' kN·m'},
+    {name:'Kesme kuvveti V(x)',unit:'kN',xs:res.xm,ys:res.V.map(x=>x/1e3),color:'#2f78c4',fmt:x=>nf(x,2)+' kN'},
+    {name:'Düşey yer değiştirme v(x)',unit:'mm',xs,ys:v_,color:'#1e8e4e',fmt:x=>nf(x,2)+' mm',limit:{y:-dlim,label:'sehim sınırı −'+nf(dlim,1)+' mm'}}];
+  if(Math.abs(umax)>.01)panels.push({name:'Yanal yer değiştirme u(x)',unit:'mm',xs,ys:u_,color:'#7d3c98',fmt:x=>nf(x,2)+' mm'});
+  const figC=figCurves(L,panels);
+  const figD=figDispVec(umax*(Math.abs(umax)>=Math.abs(u_[iv])?1:1),vmax,theta,'En büyük bileşenler ayrı noktalarda olabilir.');
+  const tiles=tilesH([
+    {t:'En büyük gerilme',v:nf(sMax,0)+' MPa',s:'izin verilen '+nf(sA,0)+' MPa',c:sevCls(util)},
+    {t:'Gerilme kullanımı',v:'%'+nf(util*100,0),s:util>1?'YETERSİZ':'yük çarpanı '+nf(lam,2)+'× kadar artırılabilir',c:sevCls(util)},
+    {t:'En büyük sehim',v:nf(Math.abs(vmax),1)+' mm',s:'sınır '+nf(dlim,1)+' mm (%'+nf(Math.abs(vmax)/dlim*100,0)+')',c:sevCls(Math.abs(vmax)/dlim)},
+    {t:'Yanal yer değiştirme',v:nf(Math.abs(umax),1)+' mm',s:'bileşke '+nf(dres,1)+' mm'},
+    {t:'En büyük moment',v:nf(Math.max(Math.abs(Mp),Math.abs(Mn))/1e6,2)+' kN·m',s:'x = '+nf(Mp>=Math.abs(Mn)?res.xMmax:res.xMmin,0)+' mm'},
+    {t:'En büyük kesme',v:nf(Vm/1000,2)+' kN',s:'τ = '+nf(tau,1)+' MPa (%'+nf(tau/tauA*100,0)+')',c:sevCls(tau/tauA)}]);
+  const prop=tblH([['Alan A',nf(p.A/100,2)+' cm²'],['Ağırlık',nf(mass,2)+' kg/m'],['Ağırlık merkezi (x, y)',nf(p.xc,2)+' ; '+nf(p.yc,2)+' mm'],
+    ['Ix (x–x)',nf(p.Ix/1e4,2)+' cm⁴'],['Iy (y–y)',nf(p.Iy/1e4,2)+' cm⁴'],['Ixy (çarpım atalet)',nf(p.Ixy/1e4,2)+' cm⁴'],
+    ['Asal I₁ / I₂',nf(p.I1/1e4,2)+' / '+nf(p.I2/1e4,2)+' cm⁴'],['Asal eksen açısı',nf(p.thp,2)+'°'],
+    ['θ = '+nf(theta,1)+'° eksene göre Iu / Iv',nf(inA.Iu/1e4,2)+' / '+nf(inA.Iv/1e4,2)+' cm⁴'],
+    ['Tarafsız eksen açısı',nf(dc.naDeg,2)+'°'],['Elastik mukavemet momenti (yük yönünde)',nf(Wel/1e3,2)+' cm³'],['Plastik mukavemet momenti Zp',nf(Zp/1e3,2)+' cm³'],['Şekil katsayısı Zp/W',nf(Zp/Wel,3)],
+    ['Kesme alanı (düşey / yatay)',nf(Av.X/100,2)+' / '+nf(Av.Y/100,2)+' cm²']]);
+  const rt=res.R.map(r=>`${nf(Math.abs(r.R)/1000,2)} kN (x = ${nf(r.x,0)}${r.t==='fix'?', Mr = '+nf(Math.abs(r.Mr)/1e6,2)+' kN·m':''})`).join('<br>');
+  let warn='';if(Math.abs(theta)>.01&&Math.abs(p.Ixy)>1e-6*p.Ix)warn+='<div class="warnbox">Kesit simetrik değil veya eksen asal eksenden farklı: iki eksenli eğilme oluşur, yer değiştirme yükün yönünden farklı olabilir (şekilde gösterilmiştir).</div>';
+  if(type==='custom'&&!sec.tors)warn+='';
+  return tiles+warn+`<div class="figs2"><div class="card"><h3>Kesit, eksenler ve gerilme</h3>${fig1}</div><div class="card"><h3>Kesit özellikleri</h3>${prop}<div style="margin-top:8px" class="note"><b>Mesnet tepkileri</b><br>${rt}</div></div></div>`+
+    `<div class="card"><h3>Yük, tepki ve şekil değiştirme</h3>${figB}${figP}</div>`+
+    `<div class="card"><h3>İç kuvvetler ve yer değiştirme</h3>${figC}</div>`+
+    `<div class="card"><h3>Yer değiştirme yönü</h3>${figD}</div>`+tors+
+    `<div class="card note">Elastik, doğrusal Euler–Bernoulli kiriş; kendi ağırlık hesaba katılmamıştır. Kök yarıçapları ve çarpılma (warping) ihmal edilir. Yanal burulmalı burkulma, yerel burkulma ve yorulma için <b>Treyler / Şasi</b> sekmesine bak.</div>`;
+}
+/* ===== ui2.js ===== */
+/* =====================  SEKME 2: KAYNAK  ===================== */
+const W_TYPES=[['fillet','Köşe kaynağı (sürekli)'],['stitch','Aralıklı (kesikli) köşe kaynağı'],['butt','Alın kaynağı – tam nüfuziyet'],['partial','Alın kaynağı – kısmi nüfuziyet'],['plug','Tıkaç kaynağı'],['slot','Yuva (slot) kaynağı'],['group','Kaynak grubu (eksantrik / iki eksenli yük)']];
+function wDyn(){
+  const t=$('w_type').value;let h='';
+  if(t==='fillet')h=`<div class="row2">${fld('w_z','Bacak boyu z (mm)',5,{min:0})}${fld('w_z2','2. bacak z₂ (mm, ops.)','',{hint:'Boş = eşit kenarlı'})}</div><div class="row2">${fld('w_L','Dikiş boyu L (mm)',100,{min:0})}${fld('w_n','Dikiş sayısı',2,{min:1,step:1})}</div>${selh('w_ends','Dikiş uçları',[['open','Açık uç (etkin boy = L − 2a)'],['wrap','Köşeden dönüyor (tam boy)']],'open')}`;
+  else if(t==='stitch')h=`<div class="row2">${fld('w_z','Bacak boyu z (mm)',5,{min:0})}${fld('w_L','Toplam hat boyu (mm)',1000,{min:0})}</div><div class="row3">${fld('w_ell','Parça boyu ℓ (mm)',50,{min:0})}${fld('w_pitch','Adım p (mm)',150,{min:0})}${fld('w_n','Hat sayısı',2,{min:1,step:1})}</div>${selh('w_ends','Parça uçları',[['open','Açık uç (ℓ − 2a)'],['wrap','Köşeden dönüyor']],'open')}`;
+  else if(t==='butt')h=`<div class="row2">${fld('w_tb','Boğaz = levha kalınlığı t (mm)','',{hint:'Boş = ince levha kalınlığı'})}${fld('w_L','Dikiş boyu L (mm)',200,{min:0})}</div><div class="row2">${fld('w_n','Dikiş sayısı',1,{min:1,step:1})}${selh('w_ends','Bitiş plakası',[['no','Kullanılmadı (L − 2t)'],['tab','Kullanıldı (tam boy)']],'no')}</div>`;
+  else if(t==='partial')h=`<div class="row2">${fld('w_s','Nüfuziyet derinliği s (mm)',6,{min:0})}${fld('w_alpha','Ağız açısı α (°)',60,{min:0})}</div><div class="row2">${fld('w_L','Dikiş boyu L (mm)',200,{min:0})}${fld('w_n','Dikiş sayısı',1,{min:1,step:1})}</div>`;
+  else if(t==='plug')h=`<div class="row2">${fld('w_d','Tıkaç çapı d (mm)',20,{min:0})}${fld('w_n','Tıkaç sayısı',4,{min:1,step:1})}</div>`;
+  else if(t==='slot')h=`<div class="row3">${fld('w_ls','Yuva boyu (mm)',50,{min:0})}${fld('w_d','Yuva genişliği (mm)',16,{min:0})}${fld('w_n','Yuva sayısı',2,{min:1,step:1})}</div>`;
+  else h=`${selh('w_gk','Kaynak grubu şekli',[['line','Paralel doğrusal dikişler'],['twoPar','İki paralel dikiş (konsol bağlantı)'],['rect','Dikdörtgen çevre'],['U','U (üç kenar)'],['L','L (iki kenar)'],['circ','Boru / mil çevresi'],['custom','Özel (satır satır girilir)']],'twoPar')}
+    <div class="row3">${fld('w_gb','Genişlik b (mm)',100,{min:0})}${fld('w_gh','Yükseklik h (mm)',150,{min:0})}${fld('w_gD','Çap D (mm)',60,{min:0})}</div>
+    <div class="row3">${fld('w_gL','Dikiş boyu L (mm)',150,{min:0})}${fld('w_gn','Dikiş sayısı',2,{min:1,step:1})}${fld('w_ggap','Dikiş aralığı (mm)',20,{min:0})}</div>
+    ${fld('w_z','Bacak boyu z (mm)',5,{min:0})}
+    <label>Özel parçalar (satır: x1 y1 x2 y2 [z])<textarea id="w_gtxt" rows="4">0 0 100 0\n100 0 100 80 6\n0 80 100 80</textarea></label>
+    <div class="note" style="margin-top:6px"><b>Yükler</b> (kaynak düzlemi x–y; z düzleme dik)</div>
+    <div class="row3">${fld('w_Fx','Fx (kN)',0)}${fld('w_Fy','Fy (kN)',20)}${fld('w_Fz','Fz (kN, dik/çekme)',0)}</div>
+    <div class="row2">${fld('w_px','Yükün x konumu (mm)',250)}${fld('w_py','Yükün y konumu (mm)',0)}</div>
+    <div class="row3">${fld('w_Tz','Ek burulma (kN·m)',0)}${fld('w_Mx','Mx dik eğilme (kN·m)',0)}${fld('w_My','My dik eğilme (kN·m)',0)}</div>`;
+  $('w_dyn').innerHTML=h;
+  if(t==='group'){const k=$('w_gk');k.addEventListener('change',wUpdate)}
+}
+function wPanel(){
+  return `<div class="col-in">
+  ${acc('1 · Birleşim ve dikiş tipi',`${selh('w_type','Dikiş tipi',W_TYPES,'fillet')}<div id="w_dyn"></div>
+    <div class="row2">${fld('w_t1','Kalın parça t₁ (mm)',12,{min:0})}${fld('w_t2','İnce parça t₂ (mm)',8,{min:0})}</div>
+    ${fld('w_F','Uygulanan yük (kN, ops.)',0,{hint:'Dikiş boyunca / kesme yönünde etkiyen tasarım yükü.'})}`,true)}
+  ${acc('2 · Malzeme ve dolgu',`${matBlock('w')}${fld('w_filfu','Dolgu metali çekme dayanımı (MPa, ops.)','',{hint:'Boş = otomatik seçilen telin değeri.'})}`,true)}
+  ${acc('3 · Kaynak prosedürü (ön ısıtma, ısı girdisi)',`
+    ${selh('w_jt','Bağlantı türü',[['fillet','T / köşe bağlantı (köşe dikiş)'],['butt','Alın bağlantısı']],'fillet')}
+    ${selh('w_pk','Kaynak yöntemi',Object.keys(PROC).map(k=>[k,PROC[k].n]),'mag')}
+    <div class="row3">${fld('w_U','Gerilim U (V)',26)}${fld('w_I','Akım I (A)',250)}${fld('w_v','Hız (mm/dk)',350)}</div>
+    <div class="row3">${fld('w_T0','Uygulanan ön ısıtma (°C)',20)}${fld('w_Tamb','Ortam (°C)',15)}${selh('w_HD','Hidrojen (ml/100 g)',[[5,'HD ≤ 5 (dolu tel, kuru)'],[10,'HD ≤ 10'],[15,'HD ≤ 15 (örtülü, nemli)']],5)}</div>
+    <div class="note" style="margin-top:8px"><b>Kimyasal bileşim (%)</b> — 3.1 sertifikasından gir</div>
+    <div class="row3">${['C','Mn','Cr','Mo','V','Ni','Cu'].map(k=>fld('w_c'+k,k,0,{step:'0.01'})).join('')}</div>`,false)}
+  </div>`;
+}
+function wSetChem(){const m=matFromInputs('w'),c=CMP[m.cmp]||CMP.S355;['C','Mn','Cr','Mo','V','Ni','Cu'].forEach(k=>$('w_c'+k).value=c[k])}
+function t2Init(){
+  $('t2in').innerHTML=wPanel();wDyn();$('w_mat').value='S355J2';wSetChem();
+  $('t2in').addEventListener('input',wUpdate);
+  $('t2in').addEventListener('change',e=>{if(e.target.id==='w_type'){wDyn()}if(e.target.id==='w_mat')wSetChem();wUpdate()});
+  wUpdate();
+}
+function wUpdate(){try{$('t2out').innerHTML=wHtml()}catch(e){$('t2out').innerHTML=errH(e)}}
+function wHtml(){
+  const t=$('w_type').value,m=matFromInputs('w');
+  const t1=num('w_t1'),t2=num('w_t2');chk(t1>0&&t2>0,'Levha kalınlıkları sıfırdan büyük olmalı.');
+  matInfo('w',Math.max(t1,t2));
+  const ws=weldStrength(m,num('w_filfu')||0);
+  const F=num('w_F')*1000;let body='',cap=null;
+  const SFw=1.35;
+  const tilesW=[];
+  if(t==='group'){
+    const z=num('w_z');chk(z>0,'Bacak boyu sıfırdan büyük olmalı.');
+    const gk=$('w_gk').value;
+    const segs=groupPreset(gk,{n:num('w_gn'),gap:num('w_ggap'),L:num('w_gL'),b:num('w_gb'),h:num('w_gh'),D:num('w_gD'),txt:$('w_gtxt').value},z);
+    const ld={Fx:num('w_Fx')*1000,Fy:num('w_Fy')*1000,Fz:num('w_Fz')*1000,px:num('w_px'),py:num('w_py'),Tz:num('w_Tz')*1e6,Mx:num('w_Mx')*1e6,My:num('w_My')*1e6};
+    const g=weldGroup(segs,ld,ws.fvw);const u=g.util;
+    const Pres=Math.hypot(ld.Fx,ld.Fy,ld.Fz);
+    body=`${tilesH([{t:'Kullanım (EN 1993-1-8 basit yöntem)',v:'%'+nf(u*100,0),s:u>1?'YETERSİZ':'yeterli',c:sevCls(u)},{t:'En büyük kaynak gerilmesi',v:nf(g.smax,1)+' MPa',s:'direnç fvw,d = '+nf(ws.fvw,1)+' MPa'},{t:'Bileşke yük',v:nf(Pres/1000,2)+' kN',s:'≈ '+nf(Pres/G,0)+' kg'},{t:'Bu yükte izin verilen ölçek',v:nf(u>0?1/u:Infinity,2)+'×',s:Pres>0&&u>0?'≈ '+nf(Pres/u/1000,2)+' kN':''}])}
+    <div class="card"><h3>Kaynak grubu – eleman gerilmeleri</h3>${figH(figGroup(g,ws.fvw,ld),'Her noktanın rengi, o noktadaki kaynak gerilmesinin dirence oranıdır (burulma + kesme + dik çekme vektörel toplam).')}</div>
+    <div class="card"><h3>Grup özellikleri</h3>${tblH([['Toplam dikiş boyu',nf(g.Lw,0)+' mm'],['Boğaz alanı Aw',nf(g.Aw,0)+' mm²'],['Ağırlık merkezi',nf(g.xc,1)+' ; '+nf(g.yc,1)+' mm'],['Polar atalet Jw',nf(g.Jw/1e4,2)+' cm⁴'],['Burulma momenti T',nf(g.T/1e6,3)+' kN·m'],['Dik eğilme momentleri',nf(g.Mxx/1e6,3)+' ; '+nf(g.Myy/1e6,3)+' kN·m']])}</div>`;
+  }else{
+    const o={type:t,z:num('w_z'),z2:num('w_z2'),L:num('w_L'),n:num('w_n'),ends:$('w_ends')?$('w_ends').value:'open',ell:num('w_ell'),pitch:num('w_pitch'),tb:num('w_tb'),depth:num('w_s'),alpha:num('w_alpha'),d:num('w_d'),ls:num('w_ls')};
+    if(['fillet','stitch'].includes(t))chk(o.z>0,'Bacak boyu sıfırdan büyük olmalı.');
+    if(['fillet','stitch','butt','partial'].includes(t))chk(o.L>0,'Dikiş boyu sıfırdan büyük olmalı.');
+    cap=weldCapacity(o,ws,m,t1,t2);const u=F>0?F/cap.F:null;
+    body=tilesH([{t:cap.type+' – tasarım direnci',v:nf(cap.F/1000,1)+' kN',s:'≈ '+nf(cap.F/G,0)+' kg'},
+      {t:'Servis yükü karşılığı',v:nf(cap.F/SFw/1000,1)+' kN',s:'≈ '+nf(cap.F/SFw/G,0)+' kg (Fd/1,35)'},
+      {t:'Etkin kaynak boyu',v:cap.Lt!=null?nf(cap.Lt,0)+' mm':'—',s:cap.a?'boğaz a = '+nf(cap.a,2)+' mm':'alan = '+nf(cap.Aeff,0)+' mm²'},
+      ...(u!=null?[{t:'Uygulanan yük kullanımı',v:'%'+nf(u*100,0),s:u>1?'YETERSİZ':'yeterli',c:sevCls(u)}]:[])]);
+    let fig='';
+    if(t==='fillet'||t==='stitch')fig=figFillet(t1,t2,o.z,o.z2>0?o.z2:o.z,{pre:Math.max(75,4*t1)});
+    else if(t==='butt'){const prep=jointPrep(o.tb>0?o.tb:Math.min(t1,t2));fig=figButt(prep,o.tb>0?o.tb:Math.min(t1,t2))}
+    else if(t==='partial'){fig=figButt({k:'V',name:'V',alpha:o.alpha||60,gap:2,root:Math.max(0,Math.min(t1,t2)-o.depth)},Math.min(t1,t2))}
+    body+=(fig?`<div class="card"><h3>Dikiş kesiti</h3>${figH(fig)}</div>`:'')+
+      `<div class="card"><h3>Hesap ayrıntısı</h3>${tblH([['Dikiş sayısı',cap.n],['Etkin kaynak boyu (toplam)',cap.Lt!=null?nf(cap.Lt,1)+' mm':'—'],['Etkin boğaz alanı',nf(cap.Aeff,0)+' mm²'],['Kaynak dayanımı fvw,d',nf(ws.fvw,1)+' MPa  (= '+nf(ws.fuEff,0)+' /(√3·'+nf(ws.bw,2)+'·1,25))'],['Dolgu metali',ws.fil.d],['Dolgu çekme dayanımı',nf(ws.fuF,0)+' MPa'],...(cap.ratio!=null?[['Etkin boy oranı',nf(cap.ratio*100,0)+' %']]:[]),...(cap.fyEff?[['Alın dikişi akma gerilmesi',nf(cap.fyEff,0)+' MPa']]:[])])}
+      ${(cap.notes||[]).map(x=>`<div class="note">• ${esc(x)}</div>`).join('')}${(cap.warn||[]).map(x=>`<div class="warnbox">⚠ ${esc(x)}</div>`).join('')}
+      ${cap.mm?`<div class="note">Önerilen köşe dikiş boğazı: <b>${nf(cap.mm.amin,2)} mm ≤ a ≤ ${nf(cap.mm.amax,2)} mm</b> (asgari: max(3; √t_max − 0,5); azami: 0,7·t_min). Şu an a = ${nf(cap.a,2)} mm.</div>`:''}</div>`;
+    if(ws.under)body+=`<div class="warnbox">Dolgu metali esas metale göre düşük dayanımlı (undermatching). Dikiş direnci dolgu dayanımıyla sınırlandı.</div>`;
+  }
+  /* WPS / prosedür */
+  const jt=$('w_jt').value,cmp={};['C','Mn','Cr','Mo','V','Ni','Cu'].forEach(k=>cmp[k]=num('w_c'+k)||0);
+  let pr;try{pr=procedure({m,t1:Math.max(t1,t2),t2:Math.min(t1,t2),joint:jt,pk:$('w_pk').value,U:num('w_U'),I:num('w_I'),v:num('w_v'),T0:num('w_T0'),Tamb:num('w_Tamb'),HD:num('w_HD'),cmp})}catch(e){return body+errH(e)}
+  body+=wpsHtml(m,ws,pr,t1,t2,num('w_T0'));
+  return body+`<div class="card note">Standart dayanım ve ön ısıtma yöntemleri: EN 1993-1-8 (köşe/alın kaynak, γM2 = 1,25), EN 1011-2 Yöntem B (CET), EN ISO 9692-1 (ağız), EN ISO 5817:2023 (kusur). Sonuçlar ön boyutlandırma içindir; imalat için onaylı WPS/WPQR (EN ISO 15609-1 / 15614-1) esastır.</div>`;
+}
+function wpsHtml(m,ws,pr,t1,t2,T0){
+  const tl=[];
+  tl.push({t:'Isı girdisi Q',v:nf(pr.Q,2)+' kJ/mm',s:'EN 1011-1 (k = '+PROC[$('w_pk')?$('w_pk').value:'mag'].k+')'});
+  if(m.fam==='steel'){
+    tl.push({t:'Ön ısıtma',v:pr.needPre?'≥ '+pr.preheatMin+' °C':'gerekmez',s:'EN 1011-2 B: Tp = '+nf(pr.Tp,0)+' °C (CET '+nf(pr.CET,3)+')',c:pr.underPre?'bad':pr.needPre?'warn':'ok'});
+    tl.push({t:'t8/5 soğuma süresi',v:nf(pr.t85.t,1)+' s',s:'önerilen '+pr.win[0]+'–'+pr.win[1]+' s',c:pr.t85ok==='ok'?'ok':'warn'});
+  }else tl.push({t:'Ön ısıtma',v:'uygulanmaz',s:m.fam==='stainless'?'paslanmaz çelik':'alüminyum'});
+  tl.push({t:'Paso arası sıcaklık',v:'≤ '+m.inter+' °C',s:'malzemeye göre'});
+  let h=`<div class="card"><h3>Kaynak prosedürü önerisi (WPS taslağı)</h3>${tilesH(tl)}`;
+  if(m.fam==='steel'&&pr.underPre)h+=`<div class="badbox">Uygulanan ön ısıtma (${nf(T0,0)} °C) gerekenin (${pr.preheatMin} °C) altında: soğuk çatlak riski var.</div>`;
+  if(m.fam==='steel'&&pr.t85ok!=='ok')h+=`<div class="warnbox">t8/5 = ${nf(pr.t85.t,1)} s, malzeme için önerilen ${pr.win[0]}–${pr.win[1]} s aralığının ${pr.t85ok==='low'?'altında (çok hızlı soğuma → sertleşme, çatlak riski): ısı girdisini veya ön ısıtmayı artır.':'üstünde (yavaş soğuma → ITAB yumuşar, tokluk düşer): ısı girdisini azalt.'}</div>`;
+  (pr.valid||[]).forEach(x=>h+=`<div class="note">⚠ Formül geçerlilik dışı: ${esc(x)} — sonuç yaklaşıktır.</div>`);
+  h+=`<div class="figs2">${figH(figThermal(pr,Math.max(T0,num('w_Tamb')||15),m),'Isıl çevrim (şematik) ve sıcaklık penceresi.')}${m.fam==='steel'?figH(figPreheat(pr.zone,Math.max(t1,t2),pr.preheatMin,'fillet')):''}</div>`;
+  h+=tblH([['Dolgu teli',ws.fil.d+' — '+ws.fil.tr],['Koruyucu gaz',gasFor(m)],['Birleşim kalınlığı (EN 1011-2 d)',nf(pr.d,1)+' mm'],['Isıl işlem',pr.pwht]]);
+  h+=`<h3 style="margin-top:10px">Uygulama adımları</h3><ol>${pr.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`;
+  const jp=jointPrep(Math.min(t1,t2));
+  h+=`<h3>Alın bağlantısı için ağız önerisi (t = ${nf(Math.min(t1,t2),0)} mm)</h3><div class="note">${esc(jp.name)}: ${esc(jp.note)} (EN ISO 9692-1:2013 ile teyit et.)</div>`;
+  return h+'</div>';
+}
+/* ===== ui3.js ===== */
+/* =====================  SEKME 3: TREYLER / ARAÇ ÜSTÜ ŞASİ  ===================== */
+let TR_LAST=null;
+function t3Panel(){
+  const dets=DET.map(d=>[d.id,d.dc+' – '+d.t]);
+  return `<div class="col-in">
+  ${acc('1 · Proje bilgisi',`${fld('t_name','Proje / şasi adı','Yarı römork şasisi',{type:'text'})}<div class="row2">${fld('t_doc','Rapor no','RP-001',{type:'text'})}${fld('t_by','Hazırlayan','',{type:'text'})}</div>`,true)}
+  ${acc('2 · Boyuna kiriş kesiti',`${selh('t_sec','Kesit tipi',Object.keys(SECDEFS).map(k=>[k,SECDEFS[k].name]),'ibeamA')}${libHTML('t')}<div id="t_dims"></div>
+    <div class="row3">${fld('t_n','Kiriş sayısı',2,{min:1,step:1})}${fld('t_psi','Yük dağılım katsayısı ψ',1.1,{min:1,hint:'Kirişler arası dengesiz paylaşım (1,0–1,2)'})}${fld('t_loss','Kalınlık kaybı (%)',0,{min:0,hint:'korozyon / aşınma'})}</div>
+    <div class="row3">${fld('t_d0','Delik çapı (mm)',0,{min:0})}${fld('t_nh','Delik sayısı (alt flanş)',0,{min:0,step:1})}${fld('t_phi','Yük/eksen açısı θ (°)',0)}</div>`,true)}
+  ${acc('3 · Malzeme',`${matBlock('t')}${fld('t_sf','Güvenlik katsayısı SF',1.5,{min:1})}`,true)}
+  ${acc('4 · Boy, mesnet ve yükler',`
+    <div class="row3">${fld('t_L','Şasi boyu L (mm)',12000,{min:1})}${fld('t_x1','Ön mesnet x₁ (kingpin, mm)',1300,{min:0})}${fld('t_x2','Arka mesnet x₂ (aks grubu, mm)',10200,{min:0})}</div>
+    <div class="row3">${fld('t_pay','Yük (kg)',24000,{min:0})}${fld('t_pa','Yük başlangıcı x (mm)',1500)}${fld('t_pb','Yük bitişi x (mm)',11500)}</div>
+    <div class="row2">${fld('t_e1','Ekipman 1 (kg)',0,{min:0})}${fld('t_e1x','Konum x (mm)',6000)}</div>
+    <div class="row2">${fld('t_e2','Ekipman 2 (kg)',0,{min:0})}${fld('t_e2x','Konum x (mm)',8000)}</div>
+    ${fld('t_dead','Ek ölü yük: kasa, zemin, traversler (toplam kg)',1500,{min:0})}
+    ${selh('t_kdp','Yol / çalışma koşulu',[[1.4,'Asfalt – iyi yol (1,4)'],[1.8,'Karma yol (1,8)'],[2.2,'Bozuk / şantiye yolu (2,2)'],[2.5,'Arazi (2,5)']],1.8)}
+    ${fld('t_kd','Dinamik katsayı',1.8,{min:1,hint:'Yoldaki sarsıntı için yükü büyüten katsayı.'})}`,true)}
+  ${acc('5 · Sınırlar ve yerel koşullar',`
+    <div class="row2">${fld('t_dsp','Sehim sınırı: açıklık / …',300,{min:1})}${fld('t_dcn','Çıkma sehim sınırı: 2·çıkma / …',250,{min:1})}</div>
+    <div class="row3">${fld('t_Lb','Yanal destek aralığı Lb (mm)',1500,{min:1,hint:'Traversler arası'})}${fld('t_lb','Mesnet taşıma boyu (mm)',100,{min:1})}${fld('t_as','Gövde kaburga aralığı (mm)',0,{min:0,hint:'0 = kaburgasız'})}</div>`,false)}
+  ${acc('6 · Kaynak ve prosedür',`
+    ${selh('t_wt','Flanş–gövde dikişi',[['cont','Sürekli köşe dikiş (her iki yüz)'],['stitch','Aralıklı köşe dikiş'],['full','Tam nüfuziyetli alın dikiş']],'cont')}
+    <div class="row3">${fld('t_z','Bacak boyu z (mm)',5,{min:0})}${fld('t_ell','Aralıklı: ℓ (mm)',50)}${fld('t_pitch','Aralıklı: adım p (mm)',150)}</div>
+    ${fld('t_nl','Flanş–gövde arayüzünde dikiş çizgisi sayısı',2,{min:1,step:1})}
+    ${selh('t_pk','Kaynak yöntemi',Object.keys(PROC).map(k=>[k,PROC[k].n]),'mag')}
+    <div class="row3">${fld('t_U','Gerilim (V)',26)}${fld('t_I','Akım (A)',250)}${fld('t_v','Hız (mm/dk)',350)}</div>
+    <div class="row3">${fld('t_T0','Ön ısıtma (°C)',20)}${fld('t_Tamb','Ortam (°C)',15)}${selh('t_HD','Hidrojen',[[5,'HD ≤ 5'],[10,'HD ≤ 10'],[15,'HD ≤ 15']],5)}</div>
+    <div class="row2">${fld('t_tspl','Ek yeri levha kalınlığı (mm)',16)}${fld('t_filfu','Dolgu fu (MPa, ops.)','')}</div>
+    <div class="note" style="margin-top:8px"><b>Kimyasal bileşim (%)</b></div>
+    <div class="row3">${['C','Mn','Cr','Mo','V','Ni','Cu'].map(k=>fld('t_c'+k,k,0,{step:'0.01'})).join('')}</div>`,false)}
+  ${acc('7 · Yorulma',`${selh('t_det','Kaynak detay sınıfı (en kritik)',dets,'125')}${selh('t_fib','Kontrol edilen lif',[['alt','Alt flanş (çekme)'],['ust','Üst flanş']],'alt')}
+    <div class="row2">${fld('t_N','Tasarım ömrü (milyon çevrim)',2,{min:0})}${fld('t_gmf','γMf',1.15,{min:1})}</div>`,false)}
+  <div class="btnrow noprint"><button class="btn" id="t_rep">Raporları aç</button></div>
+  </div>`;
+}
+function t3Dims(type,vals){$('t_dims').innerHTML=dimsHTML('t',type,vals)}
+function t3SetChem(){const m=matFromInputs('t'),c=CMP[m.cmp]||CMP.S355;['C','Mn','Cr','Mo','V','Ni','Cu'].forEach(k=>$('t_c'+k).value=c[k])}
+function t3Init(){
+  $('t3in').innerHTML=t3Panel();$('t_mat').value='S355J2';t3SetChem();
+  t3Dims('ibeamA',{hw:550,tw:8,b1:200,tf1:14,b2:250,tf2:16});
+  $('t_sec').addEventListener('change',()=>{t3Dims($('t_sec').value);t3Update()});
+  wireLib('t',(type,dims)=>{t3Dims(type,dims);t3Update()});
+  $('t_kdp').addEventListener('change',()=>{$('t_kd').value=$('t_kdp').value;t3Update()});
+  $('t3in').addEventListener('input',t3Update);
+  $('t3in').addEventListener('change',e=>{if(e.target.id==='t_mat')t3SetChem();t3Update()});
+  $('t_rep').addEventListener('click',()=>showTab(4));
+  t3Update();
+}
+function readP(){
+  const type=$('t_sec').value,cmp={};['C','Mn','Cr','Mo','V','Ni','Cu'].forEach(k=>cmp[k]=num('t_c'+k)||0);
+  const matId=$('t_mat').value;
+  return {type,v:readDims('t',type),customTxt:$('t_custom')?$('t_custom').value:'',n:num('t_n'),psi:num('t_psi'),loss:num('t_loss')||0,d0:num('t_d0')||0,nh:num('t_nh')||0,phi:num('t_phi')||0,
+   mat:matId,cfy:num('t_cfy'),cfu:num('t_cfu'),cE:num('t_cE'),crho:num('t_crho'),SF:num('t_sf'),
+   L:num('t_L'),x1:num('t_x1'),x2:num('t_x2'),payload:num('t_pay')||0,pa:num('t_pa'),pb:num('t_pb'),eq1:num('t_e1')||0,eq1x:num('t_e1x'),eq2:num('t_e2')||0,eq2x:num('t_e2x'),deadExtra:num('t_dead')||0,kdyn:num('t_kd'),
+   dspan:num('t_dsp'),dcant:num('t_dcn'),Lb:num('t_Lb'),lb:num('t_lb'),as:num('t_as')||0,c1:1,
+   wtype:$('t_wt').value,z:num('t_z'),ell:num('t_ell'),pitch:num('t_pitch'),nlines:num('t_nl')||2,pk:$('t_pk').value,U:num('t_U'),I:num('t_I'),v_:num('t_v'),T0:num('t_T0'),Tamb:num('t_Tamb'),HD:num('t_HD'),tspl:num('t_tspl'),filFu:num('t_filfu')||0,cmp,
+   det:$('t_det').value,fibre:$('t_fib').value,Ncyc:num('t_N'),gMf:num('t_gmf'),
+   name:$('t_name').value,doc:$('t_doc').value,by:$('t_by').value};
+}
+function t3Update(){
+  try{
+    const P=readP();const tm=P.type==='custom'?20:maxThk(P.type,P.v);matInfo('t',tm);
+    const R=trCompute(P);TR_LAST=R;
+    $('t3out').innerHTML=t3Summary(R)+`<div id="t3map">${mapHTML(R,1)}</div>`+engBody(R);
+    const sl=$('t_lam');if(sl)sl.addEventListener('input',()=>{$('t3map').innerHTML=mapHTML(R,parseFloat(sl.value));const s2=$('t_lam');s2.focus();});
+    if(!$('tab4').classList.contains('hidden'))repUpdate();
+  }catch(e){TR_LAST=null;$('t3out').innerHTML=errH(e)}
+}
+/* ---- özet ---- */
+function t3Summary(R){
+  const P=R.P,st=R.status,txt={ok:'UYGUN',warn:'DİKKAT – sınıra yakın',bad:'UYGUN DEĞİL'}[st];
+  const g=R.gov;const pct=R.liveKg>0?R.liveKg/R.capKg*100:0;
+  const tl=[{t:'Genel durum',v:txt,s:'belirleyici: '+g.n,c:st},
+   {t:'En fazla taşıyabileceği yük',v:nf(R.capKg,0)+' kg',s:'mevcut '+nf(R.liveKg,0)+' kg (yük + ekipman) → %'+nf(pct,0),c:R.liveKg<=R.capKg?(pct>85?'warn':'ok'):'bad'},
+   {t:'Ortada sarkma (dolu, servis)',v:nf(R.e1.vSpan,1)+' mm',s:'sınır '+nf(R.limSpan,1)+' mm',c:sevCls(R.e1.vSpan/R.limSpan)},
+   {t:'Çıkma ucu sarkması',v:nf(R.e1.vTip,1)+' mm',s:'sınır '+nf(R.limTip,1)+' mm',c:sevCls(R.e1.vTip/R.limTip)},
+   {t:'Önerilen ön yay (kambur)',v:nf(Math.ceil(R.camber/5)*5,0)+' mm',s:'üretimde yukarı doğru ver'},
+   {t:'Kaynak',v:R.proc.needPre?'ön ısıtma ≥ '+R.proc.preheatMin+' °C':'ön ısıtma gerekmez',s:'z = '+nf(P.z,0)+' mm · '+(FIL[R.m.fil]?FIL[R.m.fil].tr:''),c:R.proc.underPre?'bad':''}];
+  let w='';R.warn.forEach(x=>w+=`<div class="warnbox">⚠ ${esc(x)}</div>`);
+  return tilesH(tl)+w;
+}
+/* ---- hasar / yer değiştirme haritası ---- */
+function damageMarkers(R){
+  const rowU=id=>{const r=R.rows.find(q=>q.id===id);return r?r.u:0},ro=id=>R.rows.find(q=>q.id===id);
+  const mk=[],c=R.cur,sigA=R.sigA,ex=R.ext,gabs=Math.max(Math.abs(ex.gmax),Math.abs(ex.gmin));
+  const uMid=Math.max(rowU('bend'),rowU('net'),rowU('ltb'),rowU('haz'),rowU('local'));
+  const midIds=['bend','net','ltb','haz','local'].filter(i=>ro(i)).sort((a,b)=>rowU(b)-rowU(a));
+  mk.push({n:1,x:c.xMp,u:uMid,t:'Şasi ortası – en büyük eğilme bölgesi',w:'x = '+nf(c.xMp,0)+' mm',e:ro(midIds[0]).eff});
+  const uH=Math.abs(c.Mn)*gabs/sigA;
+  if(uH>.2)mk.push({n:mk.length+1,x:c.xMn,u:uH,t:'Çıkma / mesnet üstü – ters eğilme',w:'x = '+nf(c.xMn,0)+' mm',e:'Üst flanş çekmeye çalışır; burada dikiş ucu veya delik varsa çatlak başlar.'});
+  const Rm=Math.max(...R.comb(1,true).R.map(Math.abs),1),Rs=R.comb(1,true).R;
+  [[R.x1,'Ön mesnet (kingpin / bağlantı)',0],[R.x2,'Arka mesnet (aks grubu)',1]].forEach(([x,nm,i])=>{
+    const f=Math.abs(Rs[i])/Rm,u=Math.max(rowU('crip')*f,rowU('shear')*f,rowU('weld')*f);
+    mk.push({n:mk.length+1,x,u,t:nm+' – gövde ezilmesi ve kaynak kayması',w:'x = '+nf(x,0)+' mm · tepki ≈ '+nf(Math.abs(Rs[i])*R.n/G,0)+' kg (2 kiriş)',e:'Mesnet üstündeki gövde ezilir; flanş–gövde dikişi kayma ile sıyrılır.'})});
+  const tipx=Math.abs(R.vDead[0]+R.vLive[0])>=Math.abs(R.vDead[R.vDead.length-1]+R.vLive[R.vLive.length-1])?0:R.L;
+  mk.push({n:mk.length+1,x:tipx,u:Math.max(R.e1.vTip/R.limTip,0),t:'Çıkma ucu – sarkma',w:'x = '+nf(tipx,0)+' mm',e:'Uç aşağı sarkar; yük kalkınca geri döner (elastik). Sınır aşılırsa kasa ve bağlantılar zorlanır.'});
+  if(R.fat)mk.push({n:mk.length+1,x:c.xMp+(c.xMp<R.L/2?600:-600),u:Math.min(R.fat.D,1.5),t:'Kaynak uçları (traverse, ek parça) – yorulma',w:'orta bölgeye yakın',e:'Yıllar içinde dikiş ucunda çatlak başlar ve büyür.'});
+  return mk;
+}
+function mapHTML(R,lam){
+  const E=R.E,P=R.P,kd=P.kdyn,dead=R.dead,live=R.live;
+  const gabs=Math.max(Math.abs(R.ext.gmax),Math.abs(R.ext.gmin)),cur=R.comb(1,true);
+  const vv=dead.w1.map((w,i)=>lam*(w+kd*live.w1[i])*R.Cv/E);
+  const util=x=>{const i=clamp(Math.round(x/dead.le),0,dead.M.length-1);return lam*Math.abs(cur.M[i])*gabs/R.sigA};
+  const mk=damageMarkers(R);mk.forEach(m=>m.col=utilColor(m.u));
+  const loads={udl:P.payload>0?[{a:P.pa,b:P.pb,kg:P.payload}]:[],pts:[...(P.eq1>0?[{x:P.eq1x,kg:P.eq1}]:[]),...(P.eq2>0?[{x:P.eq2x,kg:P.eq2}]:[])]};
+  const reac=R.comb(1,true).R.map((r,i)=>({x:i?R.x2:R.x1,kg:Math.abs(r)*R.n/G}));
+  const fig=figBeam(R.dead,{v:vv,util,markers:mk,loadsKg:loads,reacKg:reac,spanDims:[{x1:R.x1,x2:R.x2,label:'mesnetler arası '+nf(R.x2-R.x1,0)+' mm'},{x1:0,x2:R.L,label:'toplam boy '+nf(R.L,0)+' mm'}].slice(0,2),H:340,title:'Şasi yan görünüşü – esneme ve hasar noktaları (yük çarpanı '+nf(lam,2)+'×)'});
+  const ev=R.levels.filter(l=>l.lam<=lam).sort((a,b)=>a.lam-b.lam);
+  const evH=ev.length?`<div class="badbox"><b>Bu yük çarpanında (${nf(lam,2)}×) gerçekleşir:</b><ul style="margin:4px 0 0 18px">${ev.map(l=>`<li>${nf(l.lam,2)}× → ${esc(l.label)}</li>`).join('')}</ul></div>`:`<div class="okbox">Bu yük çarpanında (${nf(lam,2)}×) şasi elastik sınırlar içinde kalır.</div>`;
+  return `<div class="card"><h3>Yer değiştirme ve hasar haritası</h3>
+   <label>Yük çarpanı (mevcut tasarım yüküne göre): <b>${nf(lam,2)}×</b> <input type="range" id="t_lam" min="0.2" max="3" step="0.05" value="${lam}"></label>
+   ${figH(fig,'Renk: yeşil &lt; %50 · açık yeşil &lt; %80 · sarı &lt; %100 · kırmızı ≥ %100 gerilme kullanımı. Çizgi, kirişin şekil değiştirmiş halidir.')}${evH}
+   ${markerTable(mk)}</div>`;
+}
+function markerTable(mk){
+  return `<table class="g"><tr><th style="width:34px">No</th><th>Yer</th><th>Neler olabilir?</th><th style="width:110px">Durum</th></tr>${mk.map(m=>`<tr><td><b>${m.n}</b></td><td>${esc(m.t)}<br><span class="note">${esc(m.w)}</span></td><td>${esc(m.e)}</td><td><span class="chip ${m.u<=.8?'ok':m.u<=1?'warn':'bad'}">${m.u<=.8?'UYGUN':m.u<=1?'SINIRDA':'YETERSİZ'} %${nf(m.u*100,0)}</span></td></tr>`).join('')}</table>`;
+}
+/* ===== report.js ===== */
+/* =====================  RAPOR BÖLÜMLERİ  ===================== */
+const REF={bend:'EN 1993-1-1 §6.2.5',net:'EN 1993-1-1 §6.2.3',haz:'EN 1993-1-12 / üretici',shear:'EN 1993-1-1 §6.2.6; EN 1993-1-5 §5',crip:'EN 1993-1-5 §6',ltb:'EN 1993-1-1 §6.3.2',local:'EN 1993-1-1 §5.5; EN 1993-1-5 §4',defl:'Proje sınırı (EN 1993-1-1 NA)',weld:'EN 1993-1-8 §4.5',fat:'EN 1993-1-9'};
+const MODEFIG={bend:'yield',net:'net',haz:'haz',shear:'shear',crip:'crip',ltb:'ltb',local:'local',defl:'yield',weld:'weld',fat:'fatigue'};
+const sec3=(t,inner)=>`<div class="card"><h3>${t}</h3>${inner}</div>`;
+const stChip=u=>`<span class="chip ${u<=.8?'ok':u<=1?'warn':'bad'}">${u<=.8?'UYGUN':u<=1?'SINIRDA':'YETERSİZ'}</span>`;
+
+function engBody(R){
+  const P=R.P,m=R.m;let h='';
+  /* A. Kontrol özeti */
+  const items=R.rows.map(r=>({n:r.n,u:Math.min(r.u,9.99)}));
+  h+=sec3('A · Tüm kontroller (kullanım oranı)',figH(figUtil(items),'%100 sınırın sağında kalan her çubuk yetersizdir. Yorulma çubuğu “hasar oranı” D’dir (D ≥ 1 → tasarım ömründe çatlak beklenir).')+
+    `<table class="g"><tr><th>Kontrol</th><th>Oran</th><th>Durum</th><th>Ne olur?</th><th>Dayanak</th></tr>${R.rows.map(r=>`<tr><td>${esc(r.n)}</td><td>%${nf(r.u*100,0)}</td><td>${stChip(r.u)}</td><td>${esc(r.eff)}</td><td>${esc(REF[r.id]||'')}</td></tr>`).join('')}</table>`);
+  /* B. Yük çarpanı */
+  h+=sec3('B · Yük artarsa ne olur? (esner, kırılır, kopar)',
+    figH(figLadder(R.levels.map(l=>({lam:l.lam,label:l.label,col:l.col}))),'Mevcut tasarım yükü = 1×. Soldan sağa: önce esneme/sarkma, sonra kalıcı eğilme (akma), en sonunda çökme veya kopma.')+
+    `<div class="gal">${R.rows.map(r=>`<div><div style="font-weight:650;font-size:13px;color:${utilColor(r.u)}">${esc(r.n)}</div>${figMode(MODEFIG[r.id],utilColor(r.u))}<p><b>%${nf(r.u*100,0)}</b> · ${esc(r.sev)}</p><p>${esc(r.eff)}</p></div>`).join('')}</div>`);
+  /* C. Kesit */
+  const pr=R.prD;
+  h+=sec3('C · Kesit, atalet momenti ve gerilme dağılımı',`<div class="figs2">${figH(figSection(R.secD.parts,pr,{dc:R.dc,ext:R.ext,phi:P.phi,showMap:true,Mmax:R.cur.Mp,Mmin:R.cur.Mn,sigA:R.cur.sT,sigB:R.cur.sC}))}
+    <div>${tblH([['Alan A',nf(pr.A/100,2)+' cm²'],['Kiriş ağırlığı',nf(R.mass0,1)+' kg/m (kiriş başına)'],['Ix',nf(pr.Ix/1e4,0)+' cm⁴'],['Iy',nf(pr.Iy/1e4,0)+' cm⁴'],['Ixy',nf(pr.Ixy/1e4,0)+' cm⁴'],['Asal eksen açısı',nf(pr.thp,2)+'°'],
+      ['Wx üst / alt',nf(pr.Ix/(pr.ymax-pr.yc)/1e3,0)+' / '+nf(pr.Ix/(pr.yc-pr.ymin)/1e3,0)+' cm³'],['Plastik mukavemet momenti Zp',nf(R.Zp/1e3,0)+' cm³'],['Kullanılan akma sınırı',nf(R.fy,0)+' MPa (t = '+nf(R.tmax,0)+' mm)'],['İzin verilen gerilme fy/SF',nf(R.sigA,0)+' MPa'],
+      ['En büyük çekme / basınç gerilmesi',nf(R.cur.sT,0)+' / '+nf(R.cur.sC,0)+' MPa'],['Çarpılma (warping) ve kök yarıçapı','ihmal edildi']])}
+    ${P.nh>0?`<div class="warnbox">Delik: ${P.nh}×Ø${nf(P.d0,0)} mm → alt flanşta net kesit atalet kaybı %${nf((1-1/R.fNet)*100,0)}; net kesit gerilmesi %${nf(R.rows.find(r=>r.id==='net').u*100,0)} kullanım.</div>`:''}
+    ${P.loss>0?`<div class="warnbox">Kesit daralması: kalınlıklar %${nf(P.loss,0)} azaltılmış kesitle hesaplandı (Ix kaybı %${nf((1-R.prD.Ix/R.pr0.Ix)*100,0)}).</div>`:''}</div></div>`);
+  /* D. İç kuvvetler ve çökme */
+  const comb=R.comb(1,true),cs=R.comb(1,false),xs=R.dead.x;
+  const vTot=R.dead.w1.map((w,i)=>(w+R.live.w1[i])*R.Cv/R.E),uTot=R.dead.w1.map((w,i)=>-(w+R.live.w1[i])*R.Cu/R.E);
+  const vDyn=R.dead.w1.map((w,i)=>(w+P.kdyn*R.live.w1[i])*R.Cv/R.E);
+  const panels=[{name:'Eğilme momenti (tasarım, dinamik dahil) – 1 kiriş',unit:'kN·m',xs,ys:comb.M.map(x=>x/1e6),color:'#c0392b',fmt:x=>nf(x,1)+' kN·m'},
+    {name:'Kesme kuvveti – 1 kiriş',unit:'kN',xs:R.dead.xm,ys:comb.V.map(x=>x/1e3),color:'#2f78c4',fmt:x=>nf(x,1)+' kN'},
+    {name:'Düşey yer değiştirme (servis yükü) ve sınırlar',unit:'mm',xs,ys:vTot,color:'#1e8e4e',fmt:x=>nf(x,1)+' mm',limit:{y:-R.limSpan,label:'orta sınır −'+nf(R.limSpan,1)+' mm'}}];
+  if(Math.max(...uTot.map(Math.abs))>.01)panels.push({name:'Yanal yer değiştirme',unit:'mm',xs,ys:uTot,color:'#7d3c98',fmt:x=>nf(x,1)+' mm'});
+  h+=sec3('D · İç kuvvetler, yük dağılımı ve yer değiştirme',figH(figCurves(R.L,panels))+
+    `<div class="figs2">${figH(figBeam(R.dead,{v:vDyn,exag:undefined,util:null,loadsKg:{udl:P.payload>0?[{a:P.pa,b:P.pb,kg:P.payload}]:[],pts:[...(P.eq1>0?[{x:P.eq1x,kg:P.eq1}]:[]),...(P.eq2>0?[{x:P.eq2x,kg:P.eq2}]:[])]},reacKg:comb.R.map((r,i)=>({x:i?R.x2:R.x1,kg:Math.abs(r)*R.n/G})),spanDims:[{x1:R.x1,x2:R.x2,label:nf(R.x2-R.x1,0)+' mm'}],title:'Dinamik yükte şekil değiştirme',H:300}))}
+    ${figH(figDispVec(R.cur.vSpan>0?(Math.max(...uTot.map(Math.abs))*(P.phi<0?-1:1)):0,-R.cur.vSpan,P.phi,'Orta bölgedeki en büyük bileşenler.'))}</div>`+
+    tblH([['Tepki (ön mesnet, dinamik)',nf(Math.abs(comb.R[0])*R.n/G,0)+' kg (tüm kirişler)'],['Tepki (arka mesnet, dinamik)',nf(Math.abs(comb.R[1])*R.n/G,0)+' kg (tüm kirişler)'],['Toplam ağırlık (şasi + yük)',nf(R.totalKg,0)+' kg'],['Orta sarkma: ölü / yük',nf(Math.abs(R.vDead[R.mid]),1)+' / '+nf(Math.abs(R.vLive[R.mid]),1)+' mm'],['Dinamik sarkma (tahmini)',nf(Math.max(...vDyn.map(Math.abs)),1)+' mm']]));
+  /* E. Kaynak */
+  const web=R.wi?R.wi.tw:5,z=P.z,a=z/Math.SQRT2;
+  let wh=`<div class="figs2">${P.wtype!=='full'?figH(figFillet(R.thFor,web,z,z,{pre:R.proc.zone}),'Flanş–gövde köşe dikişi kesiti.'):figH(figButt(jointPrep(web),web),'Tam nüfuziyet için örnek ağız.')}
+    ${figH(figButt(R.splicePrep,P.tspl),'Kiriş ek yeri (alın) için önerilen ağız hazırlığı – EN ISO 9692-1.')}</div>`;
+  const wd=R.weld;
+  wh+=tblH([['Kayma akışı q = V·Q/I (tasarım)',nf(wd.q1,1)+' N/mm'],['Dikiş kapasitesi (tüm çizgiler)',nf(wd.qCap,1)+' N/mm'],['Dikiş kullanımı (SF dahil)','%'+nf((R.rows.find(r=>r.id==='weld')||{u:0}).u*100,0)],
+    ...(wd.zReq!=null?[['Hesaplanan en küçük bacak boyu',nf(wd.zReq,2)+' mm (uygulamada ≥ '+nf(Math.max(wd.zReq,wd.mm.amin*Math.SQRT2),1)+' mm)']]:[]),
+    ['Kaynak direnci fvw,d',nf(wd.ws.fvw,1)+' MPa (fu,eff='+nf(wd.ws.fuEff,0)+', βw='+nf(wd.ws.bw,2)+', γM2=1,25)'],['Dolgu metali',wd.ws.fil.d],['Koruyucu gaz',gasFor(m)]]);
+  wd.warn.forEach(x=>wh+=`<div class="warnbox">⚠ ${esc(x)}</div>`);
+  wh+=wpsHtmlT(R);
+  h+=sec3('E · Kaynak: tip, ölçü, ön ısıtma ve prosedür',wh+figH(figSequence(),'Önerilen kaynak sırası (çarpılmayı azaltır).'));
+  /* F. Yorulma */
+  if(R.fat){const f=R.fat;
+    h+=sec3('F · Yorulma (kaynak ucunda çatlak) – EN 1993-1-9',`<div class="figs2">${figH(figSN(f.c,[{N:P.Ncyc*1e6,ds:f.dsd,n:'çalışma noktası',col:f.D>1?COL.bad:COL.ok}]))}
+      <div>${tblH([['Detay sınıfı',R.det.dc+' – '+R.det.t],['Gerilme aralığı Δσ (yol titreşimi)',nf(R.dsig,1)+' MPa'],['γMf ile Δσ',nf(f.dsd,1)+' MPa'],['İzin verilen çevrim N',f.N===Infinity?'sınırsız':f.N.toExponential(2)],['İstenen çevrim',(P.Ncyc*1e6).toExponential(1)],['Hasar oranı D (Miner)',nf(f.D,3)],['Sonuç',f.D<=1?'tasarım ömrü yeterli':'tasarım ömründe çatlak beklenir']])}
+      <div class="note">Δσ = 2·(kdyn − 1)·σ<sub>yük,statik</sub>. Basitleştirilmiş sabit genlik; gerçek yol yükü spektrumu için hasar toplamı (Miner) ile ayrıca değerlendirilmelidir.</div></div></div>`);}
+  /* G. Duyarlılık */
+  if(R.sens&&R.sens.items.length)h+=sec3('G · Duyarlılık: hangi veri sonucu en çok etkiler?',figH(figTornado(R.sens.items,R.sens.base),'Her parametre ±%10 değiştirildiğinde en büyük kullanım oranının aralığı. Çubuğu uzun olan parametre en kritik olandır.'));
+  /* H. Kaynak hataları */
+  h+=sec3('H · Oluşabilecek kaynak hataları (EN ISO 5817:2023)',`<div class="gal">${DEFECTS.map(d=>`<div>${figDefect(d.id)}<h4>${esc(d.n)}</h4><p><b>Neden:</b> ${esc(d.why)}</p><p><b>Etkisi:</b> ${esc(d.eff)}</p><p><b>Tespit:</b> ${esc(d.det)}</p><p><b>Kabul:</b> ${esc(d.acc)}</p></div>`).join('')}</div><div class="note" style="margin-top:6px">Sınırlar kısaltılmıştır; bağlayıcı olan EN ISO 5817:2023 tablolarıdır.</div>`);
+  /* I. Kalite planı */
+  const qc=qcPlan({fatigue:!!R.fat,m});
+  h+=sec3('I · Kalite kontrol ve belgeler',`${tblH([['Önerilen uygulama sınıfı (EN 1090-2)',qc.exc+' (yorulma yüklü ana taşıyıcı; üretici/proje onayıyla teyit)'],['Kusur kabul seviyesi (EN ISO 5817)',qc.lvl+' (yorulma kritik bölgelerde B)'],['Görsel muayene (EN ISO 17637)',qc.ndt.vt],['Manyetik parçacık / penetrant',qc.ndt.mt],['Ultrasonik / radyografik',qc.ndt.ut]])}
+    <div class="note">Muayene kapsamı başlangıç önerisidir; EN 1090-2 Tablo 24 ve proje şartnamesiyle teyit edilmelidir.</div>
+    <h3 style="margin-top:10px">Oluşturulması gereken kalite dosyaları</h3><table class="g"><tr><th style="width:150px">Grup</th><th>Belge / kayıt</th></tr>${qc.docs.map(d=>`<tr><td>${d[0]}</td><td>${esc(d[1])}</td></tr>`).join('')}</table>`);
+  /* J. Esneme payları ve toleranslar */
+  h+=sec3('J · Esneme payları, ön yay ve çarpılma toleransları',tblH([['Önerilen ön yay (kambur)',nf(Math.ceil(R.camber/5)*5,0)+' mm yukarı (≈ ölü yük sarkması + yarım yük sarkması)'],['Ortadaki ölü yük sarkması',nf(Math.abs(R.vDead[R.mid]),1)+' mm'],['Dolu yük ek sarkması (servis)',nf(Math.abs(R.vLive[R.mid]),1)+' mm'],['Sarkma sınırı (orta)',nf(R.limSpan,1)+' mm  (açıklık/'+P.dspan+')'],['Sarkma sınırı (çıkma ucu)',nf(R.limTip,1)+' mm'],
+    ['Alın dikişi enine büzülme (tipik)','V ağızda ≈ 1–2 mm; X ağızda ≈ 1 mm (ek yeri boyuna pay bırak)'],['Köşe dikişi açısal çarpılma (tipik)','dikiş başına ≈ 1–2° (flanşta kemerlenme): ters yönde ön gerdirme/sıkma'],['Boyuna büzülme (tipik)','sürekli köşe dikişte ≈ 0,1 mm/m dikiş'],['Boyut toleransı','çizimde yoksa EN ISO 13920 (B–F sınıfı); doğrusallık ve gönye ölçümü zorunlu']])+
+    `<div class="note">Büzülme ve çarpılma değerleri genel pratik kurallarıdır; seri imalatta ilk numune ölçümüyle düzeltilmelidir.</div>`);
+  /* K. Standartlar */
+  h+=sec3('K · Dayanak standartlar ve sınırlamalar',`<ul class="note" style="margin:0 0 0 18px"><li>Dayanım: EN 1993-1-1, EN 1993-1-5, EN 1993-1-8, EN 1993-1-9 (bkz. Standartlar sekmesi; 2. nesil sürümler yayımlanmıştır, projede yürürlükteki sürüm ve Ulusal Ek esastır).</li><li>İmalat/kalite: EN 1090-2:2018+A1:2024, EN ISO 3834-2, EN ISO 5817:2023, EN ISO 15614-1, EN ISO 9606-1.</li><li>Elastik doğrusal analiz; çarpılma (warping), dinamik tepki spektrumu, burulma ve yanal yük etkileri sadeleştirilmiştir. Araç tip onayı (R 55, 2018/858 vb.) ayrıca gerekir.</li><li><b>Bu program ön boyutlandırma ve kontrol aracıdır; nihai tasarım ve üretim onayı yetkili mühendise aittir.</b></li></ul>`);
+  return h;
+}
+/* Prosedür bölümü (treyler) */
+function wpsHtmlT(R){
+  const pr=R.proc,m=R.m,P=R.P;let h='';
+  const tl=[{t:'Isı girdisi Q',v:nf(pr.Q,2)+' kJ/mm',s:'EN 1011-1'}];
+  if(m.fam==='steel'){tl.push({t:'Ön ısıtma',v:pr.needPre?'≥ '+pr.preheatMin+' °C':'gerekmez',s:'EN 1011-2 B: Tp = '+nf(pr.Tp,0)+' °C (CET '+nf(pr.CET,3)+')',c:pr.underPre?'bad':pr.needPre?'warn':'ok'});
+    tl.push({t:'t8/5',v:nf(pr.t85.t,1)+' s',s:'önerilen '+pr.win[0]+'–'+pr.win[1]+' s',c:pr.t85ok==='ok'?'ok':'warn'})}
+  else tl.push({t:'Ön ısıtma',v:'uygulanmaz',s:m.fam==='stainless'?'paslanmaz çelik':'alüminyum'});
+  tl.push({t:'Paso arası',v:'≤ '+m.inter+' °C',s:'malzemeye göre'});
+  h+=tilesH(tl);
+  if(m.fam==='steel'&&pr.underPre)h+=`<div class="badbox">Uygulanan ön ısıtma (${nf(P.T0,0)} °C), gerekenin (${pr.preheatMin} °C) altında: soğuk çatlak riski.</div>`;
+  if(m.fam==='steel'&&pr.t85ok!=='ok')h+=`<div class="warnbox">t8/5 = ${nf(pr.t85.t,1)} s, önerilen ${pr.win[0]}–${pr.win[1]} s aralığının ${pr.t85ok==='low'?'altında → hızlı soğuma, sertleşme/çatlak riski (ısı girdisi veya ön ısıtmayı artır).':'üstünde → yavaş soğuma, ITAB yumuşar (ısı girdisini azalt).'}</div>`;
+  (pr.valid||[]).forEach(x=>h+=`<div class="note">⚠ EN 1011-2 B formülü geçerlilik dışı: ${esc(x)}.</div>`);
+  h+=`<div class="figs2">${figH(figThermal(pr,Math.max(P.T0,P.Tamb),m),'Isıl çevrim (şematik) ve ön ısıtma/paso arası penceresi.')}${m.fam==='steel'?figH(figPreheat(pr.zone,R.thFor,pr.preheatMin,'fillet')):''}</div>`;
+  h+=`<ol>${pr.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><div class="note">Isıl işlem: ${esc(pr.pwht)}</div>`;
+  if(R.procButt&&m.fam==='steel')h+=`<div class="note">Ek yeri (alın, t = ${nf(P.tspl,0)} mm): ön ısıtma ${R.procButt.needPre?'≥ '+R.procButt.preheatMin+' °C':'gerekmez'}, t8/5 ≈ ${nf(R.procButt.t85.t,1)} s.</div>`;
+  return h;
+}
+
+/* =====================  USTA (SAHA) RAPORU  ===================== */
+function fieldReport(R){
+  const P=R.P,m=R.m,pr=R.proc,st=R.status,wd=R.weld;
+  const verdict={ok:['ok','✔ BU ŞASİ BU YÜKLE KULLANILABİLİR'],warn:['warn','⚠ DİKKAT – SINIRA YAKIN, YÜKÜ AZALT VEYA ŞASİYİ GÜÇLENDİR'],bad:['bad','✖ KULLANILMAMALI – ŞASİ BU YÜKE YETMİYOR']}[st];
+  const mk=damageMarkers(R);mk.forEach(x=>x.col=utilColor(x.u));
+  const dyn=R.comb(1,true),vDyn=R.dead.w1.map((w,i)=>(w+P.kdyn*R.live.w1[i])*R.Cv/R.E);
+  const util=null;
+  const gabs=Math.max(Math.abs(R.ext.gmax),Math.abs(R.ext.gmin));
+  const utilFn=x=>{const i=clamp(Math.round(x/R.dead.le),0,R.dead.M.length-1);return Math.abs(dyn.M[i])*gabs/R.sigA};
+  const loads={udl:P.payload>0?[{a:P.pa,b:P.pb,kg:P.payload}]:[],pts:[...(P.eq1>0?[{x:P.eq1x,kg:P.eq1}]:[]),...(P.eq2>0?[{x:P.eq2x,kg:P.eq2}]:[])]};
+  const fig=figBeam(R.dead,{v:vDyn,util:utilFn,markers:mk,loadsKg:loads,reacKg:dyn.R.map((r,i)=>({x:i?R.x2:R.x1,kg:Math.abs(r)*R.n/G})),spanDims:[{x1:R.x1,x2:R.x2,label:'mesnetler arası '+nf(R.x2-R.x1,0)+' mm'}],H:330,title:'Dolu şasi: nasıl esner, nerelere dikkat edilecek'});
+  const zUse=Math.max(wd.zReq||0,wd.mm.amin*Math.SQRT2);
+  const jp=R.splicePrep;
+  const dateS=new Date().toLocaleDateString('tr-TR');
+  const ladder=figLadder(R.levels.map(l=>({lam:l.lam,label:l.label,col:l.col})));
+  let h=`<div class="report usta"><h1>Şasi Kontrol ve İmalat Talimatı</h1><div class="note">Saha / atölye kullanımı için sade rapor</div>
+   <table class="g" style="margin-top:8px"><tr><th>Proje</th><td>${esc(P.name)}</td><th>Rapor no</th><td>${esc(P.doc)}</td></tr><tr><th>Tarih</th><td>${dateS}</td><th>Hazırlayan</th><td>${esc(P.by)}</td></tr>
+   <tr><th>Malzeme</th><td>${esc(m.nm)} (${esc(m.std)})</td><th>Kiriş</th><td>${P.n} adet, ${esc(SECDEFS[P.type].name)}</td></tr></table>
+   <div class="big ${verdict[0]}">${verdict[1]}</div>
+   <table class="g"><tr><th style="width:55%">Bu şasi en fazla ne kadar yük taşır? (yük + ekipman)</th><td style="font-size:20px;font-weight:800">${nf(Math.floor(R.capKg/10)*10,0)} kg</td></tr>
+   <tr><th>Şu an girilen yük (yük + ekipman)</th><td style="font-size:18px;font-weight:700">${nf(R.liveKg,0)} kg</td></tr>
+   <tr><th>Kapasitenin kullanılan kısmı</th><td>%${nf(R.liveKg/Math.max(R.capKg,1)*100,0)}</td></tr>
+   <tr><th>Şasinin kendi ağırlığı + ek donanım</th><td>${nf(R.mass0*R.L/1000*R.n+P.deadExtra,0)} kg</td></tr>
+   <tr><th>Sınırı belirleyen şey</th><td>${esc(R.lamGov.n)}</td></tr></table>
+   <h2>1) Şasi dolu iken nasıl esner?</h2>${figH(fig,'Çizgi ve rakamlar: kirişin yük altındaki şekli (büyütülmüş çizilmiştir). Yeşil kısımlar rahat, sarı sınırda, kırmızı tehlikeli bölgedir. Numaralı daireler dikkat noktalarıdır.')}
+   <table class="g"><tr><th>Dolu yükte orta bölgenin sarkması</th><td>${nf(R.e1.vSpan,1)} mm &nbsp; (izin verilen en çok ${nf(R.limSpan,1)} mm)</td></tr>
+   <tr><th>Arka/ön çıkma ucunun sarkması</th><td>${nf(R.e1.vTip,1)} mm &nbsp; (izin verilen en çok ${nf(R.limTip,1)} mm)</td></tr>
+   <tr><th>Üretimde kirişe verilecek ön yay (kambur)</th><td><b>${nf(Math.ceil(R.camber/5)*5,0)} mm yukarı doğru</b> (boş şasi ortası uçlardan bu kadar yüksek olmalı)</td></tr></table>
+   <h2>2) Dikkat edilecek yerler</h2>${markerTable(mk)}
+   <h2>3) Yük artarsa ne olur?</h2>${figH(ladder,'1× = şu anki yük. Sağdaki her işaret, yük o kata çıkarsa başlayan olayı gösterir. Önce esneme, sonra kalıcı eğilme, en son çökme/kopma gelir.')}
+   <div class="${R.levels.some(l=>l.lam<1.25)?'warnbox':'okbox'}">${R.levels.some(l=>l.lam<1.25)?'<b>Dikkat:</b> yük %25 artınca bile bir sınıra ulaşılıyor. Fazla yükleme yapma.':'Yük %25 artsa da ani bir hasar beklenmez; yine de fazla yükleme yapma.'}</div>
+   <h2 class="pgbrk">4) Kaynak talimatı</h2>
+   <table class="g"><tr><th style="width:38%">Kaynak tipi</th><td>${P.wtype==='cont'?'Kiriş gövdesi ile flanşı <b>sürekli köşe dikişle, her iki yüzden</b> birleştir.':P.wtype==='stitch'?'Aralıklı köşe dikiş (ℓ='+P.ell+' mm, adım '+P.pitch+' mm). <b>Yorulma yüklü şasi için önerilmez.</b>':'<b>Tam nüfuziyetli alın dikiş.</b>'}</td></tr>
+   ${P.wtype!=='full'?`<tr><th>Dikiş ölçüsü (bacak boyu z)</th><td><b>z = ${nf(Math.max(P.z,zUse),0)} mm</b> (dikiş kalınlığı ≈ ${nf(Math.max(P.z,zUse)/Math.SQRT2,1)} mm). Hesapla gereken en az ${nf(wd.zReq,1)} mm, kural olarak en az ${nf(wd.mm.amin*Math.SQRT2,1)} mm.</td></tr>`:''}
+   <tr><th>Tel / elektrot</th><td>${esc(FIL[m.fil].tr)}<br><span class="note">${esc(FIL[m.fil].d)}</span></td></tr>
+   <tr><th>Koruyucu gaz</th><td>${esc(gasFor(m))}</td></tr>
+   <tr><th>Ayar (referans)</th><td>${P.U} V · ${P.I} A · ${P.v_} mm/dk · ısı girdisi ${nf(pr.Q,2)} kJ/mm</td></tr>
+   <tr><th>Ön ısıtma</th><td>${m.fam==='steel'?(pr.needPre?'<b>En az '+pr.preheatMin+' °C</b> (her iki levha, dikişten her yana en az '+nf(pr.zone,0)+' mm). Sıcaklık kalemi ile kontrol et.':'Gerekmez. Levha +5 °C altındaysa veya nemliyse +20 °C’ye ısıtıp kurut.'):'Uygulanmaz (malzeme türü gereği).'}</td></tr>
+   <tr><th>Paso arası sıcaklık</th><td>En çok <b>${m.inter} °C</b>; aşarsa bekle.</td></tr>
+   <tr><th>Kiriş ek yeri (alın)</th><td>${esc(jp.name)} ağız; açı ${jp.alpha||'—'}°, kök aralığı ≈ ${nf(jp.gap,1)} mm, kök yüzü ≈ ${nf(jp.root,1)} mm. Tam nüfuziyet kaynak; flanş ve gövde ek yerlerini en az 200 mm kaydır; ek yerini en büyük moment bölgesine koyma.</td></tr></table>
+   <div class="figs2">${figH(figSequence())}${m.fam==='steel'?figH(figPreheat(pr.zone,R.thFor,pr.preheatMin,'fillet')):''}</div>
+   <div class="figs2"><div><h3>YAP ✔</h3><ul><li>Yüzeyi temizle: pas, yağ, boya, nem olmasın.</li><li>Önce punta at (her 150–300 mm), sonra ortadan uçlara doğru kısa parçalar halinde kaynak yap.</li><li>Her pasoda cürufu/temizliği yap.</li><li>Kirişin iki yüzünü dönüşümlü kaynakla (tek yüzü bitirip diğerine geçme).</li><li>Dikiş başlangıç/bitişini levha kenarında bitirme; krater doldur.</li><li>Teli kuru ve kapalı tut.</li></ul></div>
+   <div><h3>YAPMA ✖</h3><ul><li>Dikişi su ile soğutma, rüzgârda gazsız kaynak yapma.</li><li>Delik veya dikiş ucunu yüksek gerilmeli (orta) bölgede bırakma.</li><li>Flanşın kenarına keskin kesik/yanma oluğu bırakma.</li><li>Hesaptaki dikiş ölçüsünden küçük dikiş çekme.</li><li>Aynı kesitte flanş ve gövde ek yerini üst üste getirme.</li><li>Paso arası sıcaklığı aşma.</li></ul></div></div>
+   <h2 class="pgbrk">5) Bitince kontrol listesi</h2>
+   <ul class="chk"><li>Tüm dikişlere gözle bak (çatlak, delik/gözenek, yanma oluğu, taşma, eksik dolgu yok). Dikiş ölçüsünü mastarla ölç (z ≥ ${nf(Math.max(P.z,zUse),0)} mm).</li><li>Boyuna doğrusallık ve ön yay ölç: <b>${nf(Math.ceil(R.camber/5)*5,0)} mm</b> yukarı yay olmalı. Kiriş eğriliği, gönye ve diyagonal ölçüsü çizimle uyumlu olmalı (EN ISO 13920).</li><li>Mesnet (kingpin, aks) bölgesinde gövde buruşması, dikiş çatlağı yok.</li><li>Manyetik parçacık veya penetrant muayenesi yap (kalite planındaki oranda; kritik dikiş uçlarında %100).</li><li>Tam nüfuziyetli ek yerlerine ultrasonik veya röntgen yaptır.</li><li>Dikiş haritasını doldur: dikiş no, kaynakçı no, tel partisi, tarih.</li><li>Boyadan önce yüzeyi kumla, boya kalınlığını ölç.</li><li>Yük deneyi: yükle, orta sarkmayı ölç (hesap ≈ ${nf(R.e1.vSpan,0)} mm), yük kalkınca <b>kalıcı sarkma kalmamalı</b>.</li><li>Kalite dosyasını tamamla ve imzala.</li></ul>
+   <h3>Bu hatalara özellikle bak</h3><div class="gal">${['crack','uc','por','lof','ip','ov'].map(id=>{const d=DEFECTS.find(q=>q.id===id);return `<div>${figDefect(id)}<h4>${esc(d.n)}</h4><p>${esc(d.eff)}</p><p><b>Kabul:</b> ${esc(d.acc)}</p></div>`}).join('')}</div>
+   <div class="sig"><div>Hazırlayan</div><div>Kontrol eden</div><div>Kaynak koordinatörü</div><div>Teslim alan (usta)</div></div>
+   <div class="note" style="margin-top:8px">Bu talimat hesap sonuçlarına dayanır. Hesapta kullanılan değerlerden (yük, malzeme, ölçüler) sapma olursa mühendise danış. Ayrıntılar için Mühendislik Raporu’na bak.</div></div>`;
+  return h;
+}
+function engReport(R){
+  const P=R.P,dateS=new Date().toLocaleDateString('tr-TR');
+  return `<div class="report"><h1>Mühendislik Hesap Raporu</h1><div class="note">Kaynaklı şasi kirişi – mukavemet, kaynak, yorulma ve kalite planı</div>
+   <table class="g" style="margin-top:8px"><tr><th>Proje</th><td>${esc(P.name)}</td><th>Rapor no</th><td>${esc(P.doc)}</td></tr><tr><th>Tarih</th><td>${dateS}</td><th>Hazırlayan</th><td>${esc(P.by)}</td></tr></table>
+   <h2>Girdi özeti</h2>${tblH([['Kesit',SECDEFS[P.type].name+' — '+Object.entries(P.v).map(([k,v])=>k+'='+nf(v,1)).join(', ')+' mm'],['Malzeme',R.m.nm+' ('+R.m.std+'), fy = '+nf(R.fy,0)+' MPa, fu ≥ '+nf(R.fu,0)+' MPa, E = '+nf(R.E,0)+' MPa'],['Boy / mesnetler','L = '+nf(P.L,0)+' mm; x₁ = '+nf(P.x1,0)+' mm; x₂ = '+nf(P.x2,0)+' mm'],['Yük','yük '+nf(P.payload,0)+' kg ['+nf(P.pa,0)+'–'+nf(P.pb,0)+' mm]; ekipman '+nf(P.eq1,0)+' + '+nf(P.eq2,0)+' kg; ek ölü '+nf(P.deadExtra,0)+' kg'],['Katsayılar','SF = '+P.SF+'; dinamik = '+P.kdyn+'; ψ = '+P.psi+'; kiriş sayısı = '+R.n+'; θ = '+P.phi+'°'],['Kalınlık kaybı / delik',nf(P.loss,0)+' % / '+P.nh+'×Ø'+nf(P.d0,0)+' mm']])}
+   ${engBody(R)}
+   <div class="sig"><div>Hazırlayan</div><div>Kontrol eden</div><div>Onaylayan</div><div>Tarih / mühür</div></div></div>`;
+}
+/* =====================  RAPORLAR SEKMESİ  ===================== */
+let REPMODE='both';
+function repUpdate(){
+  const o=$('t4out');
+  const bar=`<div class="card noprint" style="max-width:1000px;margin:0 auto 14px"><div class="btnrow"><button class="btn ${REPMODE==='field'?'':'sec'}" data-rm="field">Usta (saha) raporu</button><button class="btn ${REPMODE==='eng'?'':'sec'}" data-rm="eng">Mühendislik raporu</button><button class="btn ${REPMODE==='both'?'':'sec'}" data-rm="both">İkisi birlikte</button><button class="btn" id="rep_print">Yazdır / PDF</button></div><div class="hint">Raporlar, Treyler / Şasi sekmesindeki en son hesaptan üretilir. Yazdırırken “Arka plan grafikleri” seçeneğini aç.</div></div>`;
+  if(!TR_LAST){o.innerHTML=bar+`<div class="card" style="max-width:1000px;margin:auto">Önce <b>Treyler / Şasi</b> sekmesinde bir hesap yap (hatasız girdilerle).</div>`}
+  else{const R=TR_LAST;o.innerHTML=bar+(REPMODE!=='eng'?fieldReport(R):'')+(REPMODE!=='field'?engReport(R):'')}
+  o.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{REPMODE=b.dataset.rm;repUpdate()}));
+  const pb=$('rep_print');if(pb)pb.addEventListener('click',()=>window.print());
+}
+/* =====================  UYGULAMA İSKELETİ  ===================== */
+const TABS=[[1,'1 · Kesit & Eğilme'],[2,'2 · Kaynak'],[3,'3 · Treyler / Şasi'],[4,'4 · Raporlar'],[5,'5 · Standartlar']];
+function showTab(n){
+  TABS.forEach(([i])=>{$('tab'+i).classList.toggle('hidden',i!==n);$('tb'+i).classList.toggle('on',i===n)});
+  if(n===4)repUpdate();
+  window.scrollTo(0,0);
+}
+function stdHtml(){
+  return `<div class="card" style="max-width:1100px;margin:auto"><h2>Kullanılan standartlar</h2>
+  <div class="note" style="margin-bottom:8px">“doğrulandı” yazanlar yayın durumu çevrimiçi kaynaklardan teyit edilen sürümlerdir (Aralık 2026). Diğer sürüm bilgileri standardın bilinen son baskısına göredir; satın alınan güncel nüsha ve ülkenin Ulusal Eki ile mutlaka teyit edilmelidir.</div>
+  <table class="g"><tr><th>Standart</th><th>Konu</th><th>Sürüm / durum</th><th>Programda kullanıldığı yer</th></tr>${STDS.map(s=>`<tr><td><b>${esc(s[0])}</b></td><td>${esc(s[1])}</td><td>${esc(s[2])}</td><td>${esc(s[3])}</td></tr>`).join('')}</table>
+  <h3 style="margin-top:14px">Önemli notlar</h3><ul class="note"><li>Eurocode 3’ün ikinci nesil bölümleri (EN 1993-1-8:2024 gibi) yayımlanmıştır; ulusal yürürlüğe giriş ve Ulusal Ek durumu ülkeye göre değişir. Programdaki dayanım formülleri her iki nesilde de temel yaklaşım olarak kullanılan klasik ifadelerdir.</li>
+  <li>Malzeme değerleri ürün standartlarındaki alt sınırlardır (kalınlık basamaklı). Gerçek sertifika (EN 10204 – 3.1) değerleri esas alınmalıdır.</li>
+  <li>Kimyasal bileşimler tipik değerlerdir; ön ısıtma hesabı için mutlaka sertifikadaki değerleri gir.</li>
+  <li>Alüminyum ve paslanmaz çelikte yorulma ve ITAB değerleri yaklaşıktır (EN 1999-1-1/-1-3, EN 1993-1-4).</li></ul></div>`;
+}
+function initApp(){
+  $('tabs').innerHTML=TABS.map(([i,t])=>`<button id="tb${i}" onclick="showTab(${i})">${t}</button>`).join('');
+  $('app').innerHTML=`<div id="tab1" class="wrap hidden"><div id="t1in"></div><div id="t1out"></div></div>
+   <div id="tab2" class="wrap hidden"><div id="t2in"></div><div id="t2out"></div></div>
+   <div id="tab3" class="wrap hidden"><div id="t3in"></div><div id="t3out"></div></div>
+   <div id="tab4" class="wrap hidden" style="grid-template-columns:1fr"><div id="t4out"></div></div>
+   <div id="tab5" class="wrap hidden" style="grid-template-columns:1fr"><div id="t5out">${stdHtml()}</div></div>`;
+  t1Init();t2Init();t3Init();
+  showTab(3);
+}
+initApp();
+</script>
+</body></html>

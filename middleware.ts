@@ -17,5 +17,7 @@ export const config = {
     "/activity-records/:path*",
     "/settings/:path*",
     "/excel-aktar/:path*",
+    "/kaynakli-imalat/:path*",
+    "/kaynakli-imalat.html",
   ],
 };
