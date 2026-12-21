@@ -454,6 +454,15 @@ function mapDecision(r: any): Decision {
             "KG Eksik Sipariş": c.missing,
           })),
         },
+        {
+          name: "Ürün KG",
+          rows: productKgRows.map((r) => ({
+            "Ürün Tipi": r.name,
+            "Toplam KG": r.value,
+            "Sipariş Sayısı": r.orders,
+            "KG Eksik Sipariş": r.missing,
+          })),
+        },
         { name: "Müşteri Adet", rows: groupBy("musteri", (o) => Number(o.adet || 0), 1000).map((x) => ({ Müşteri: x.name, Adet: x.value })) },
         { name: "Ürün Adet", rows: groupBy("urun_tipi", (o) => Number(o.adet || 0), 1000).map((x) => ({ "Ürün Tipi": x.name, Adet: x.value })) },
         {
@@ -689,6 +698,31 @@ function mapDecision(r: any): Decision {
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "tr"));
   })();
 
+  // Ürün tipine göre ağırlık (KG verisi olmayan siparişler ayrıca sayılır)
+  const productKgRows = (() => {
+    const map = new Map<string, { kg: number; orders: number; missing: number }>();
+    customerOrders.forEach((o) => {
+      const key = (o.urun_tipi || "").trim() || "(Belirtilmemiş)";
+      const cur = map.get(key) || { kg: 0, orders: 0, missing: 0 };
+      const kg = Number(o.toplam_kg || 0);
+      cur.kg += kg;
+      cur.orders += 1;
+      if (!(kg > 0)) cur.missing += 1;
+      map.set(key, cur);
+    });
+    return [...map.entries()]
+      .map(([name, v]) => ({ name, value: Math.round(v.kg), orders: v.orders, missing: v.missing }))
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "tr"));
+  })();
+  const productKgPie = (() => {
+    const withKg = productKgRows.filter((r) => r.value > 0);
+    const head = withKg.slice(0, 10);
+    const rest = withKg.slice(10).reduce((t, r) => t + r.value, 0);
+    return rest > 0
+      ? [...head, { name: `Diğer (${withKg.length - 10})`, value: rest, orders: 0, missing: 0 }]
+      : head;
+  })();
+
   const ordersWithoutKg = customerOrders.filter(
     (o) => !(Number(o.toplam_kg || 0) > 0)
   ).length;
@@ -853,6 +887,65 @@ function mapDecision(r: any): Decision {
               </PieChart>
             </ResponsiveContainer>
           </ChartBox>
+        </div>
+
+        <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6 mb-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+            <h3 className="text-xl font-bold text-white">Ürün Tipine Göre Toplam Ağırlık (KG)</h3>
+            <p className="text-sm text-amber-300">
+              Genel toplam: {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg
+            </p>
+          </div>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="h-[360px]">
+              {productKgPie.length === 0 ? (
+                <p className="text-slate-300 pt-10">Bu dönemde ağırlığı girilmiş sipariş yok (0 kg).</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={productKgPie} dataKey="value" nameKey="name" outerRadius={110} label={pieLabel}>
+                      {productKgPie.map((_, index) => (
+                        <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
+                    <Legend
+                      layout="vertical"
+                      align="right"
+                      verticalAlign="middle"
+                      formatter={(v: any) => (
+                        <span style={{ color: "#e2e8f0", fontSize: 12 }}>{shortName(String(v))}</span>
+                      )}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+            <div className="max-h-[360px] overflow-auto rounded-xl border border-slate-700" data-tf-skip="1">
+              <table className="w-full text-sm text-slate-200">
+                <thead className="bg-slate-900 sticky top-0">
+                  <tr>
+                    <th className="text-left px-3 py-2">Ürün Tipi</th>
+                    <th className="text-right px-3 py-2">KG</th>
+                    <th className="text-right px-3 py-2">Sipariş</th>
+                    <th className="text-right px-3 py-2">KG eksik</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {productKgRows.map((r) => (
+                    <tr key={r.name} className="border-t border-slate-700">
+                      <td className="px-3 py-2">{r.name}</td>
+                      <td className={`px-3 py-2 text-right ${r.value > 0 ? "" : "text-red-300"}`}>
+                        {r.value.toLocaleString("tr-TR")}
+                      </td>
+                      <td className="px-3 py-2 text-right">{r.orders}</td>
+                      <td className={`px-3 py-2 text-right ${r.missing > 0 ? "text-amber-300" : ""}`}>{r.missing}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6 mb-6">
