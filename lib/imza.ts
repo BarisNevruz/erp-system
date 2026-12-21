@@ -29,12 +29,8 @@ export function imzaEkle(doc: Document | null | undefined) {
   if (wrap.firstElementChild) doc.body.appendChild(wrap.firstElementChild);
 }
 
-/** Excel sayfasının A1 hücresine imza yazar, sayfa aralığını genişletir. */
-export function xlsxImza(XLSX: any, ws: any) {
-  XLSX.utils.sheet_add_aoa(ws, [[IMZA]], { origin: "A1" });
-}
-
-/** Excel dosyasının yazar bilgisini ayarlar. */
-export function xlsxYazar(wb: any) {
-  wb.Props = { ...(wb.Props || {}), Author: IMZA, LastAuthor: IMZA, Company: IMZA };
+/** Excel satırları: A1 imza, 2. satır başlıklar, altı veriler. */
+export function imzaliSatirlar(rows: Record<string, unknown>[]): unknown[][] {
+  const header = Object.keys(rows[0] || {});
+  return [[IMZA], header, ...rows.map((r) => header.map((h) => r[h]))];
 }
