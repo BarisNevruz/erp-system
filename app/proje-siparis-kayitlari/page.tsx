@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { materialTotals, type MaterialRow } from "@/lib/material-stats";
 import * as XLSX from "xlsx";
-import { xlsxImza, xlsxYazar } from "@/lib/imza";
 import {
   BarChart,
   Bar,
@@ -593,10 +592,8 @@ async function uretimeAktar(k: ProjectOrder) {
       "Kalan Gün": kalanGunHesapla(k.termin_tarihi),
     }));
 
-    const worksheet = XLSX.utils.json_to_sheet(excelData, { origin: "A2" });
-    xlsxImza(XLSX, worksheet);
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
     const workbook = XLSX.utils.book_new();
-    xlsxYazar(workbook);
 
     XLSX.utils.book_append_sheet(workbook, worksheet, "Proje Siparişleri");
     XLSX.writeFile(workbook, "proje_siparis_kayitlari.xlsx");

@@ -4,7 +4,6 @@ import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import * as XLSX from "xlsx";
-import { xlsxImza, xlsxYazar } from "@/lib/imza";
 
 type ActivityRecord = {
   id: number;
@@ -155,10 +154,8 @@ export default function ActivityRecordsPage() {
       Kaydeden: k.created_by || "",
     }));
 
-    const worksheet = XLSX.utils.json_to_sheet(excelData, { origin: "A2" });
-    xlsxImza(XLSX, worksheet);
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
     const workbook = XLSX.utils.book_new();
-    xlsxYazar(workbook);
 
     XLSX.utils.book_append_sheet(workbook, worksheet, "Faaliyet Kayıtları");
     XLSX.writeFile(workbook, "faaliyet_kayitlari.xlsx");
