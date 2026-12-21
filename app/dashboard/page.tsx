@@ -1236,9 +1236,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-slate-800 rounded-xl border border-slate-700 p-3 mb-6">
-      <h3 className="text-sm font-bold text-slate-200 mb-2">{title}</h3>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+    <div className="bg-slate-800 rounded-xl border border-slate-700 px-3 py-2 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h3 className="w-40 shrink-0 text-xs font-bold uppercase tracking-wide text-slate-300">{title}</h3>
+      <div
+        className="flex-1 min-w-[280px] grid gap-2"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}
+      >
         {children}
       </div>
     </div>
@@ -1255,9 +1258,9 @@ function KpiCard({
   color: string;
 }) {
   return (
-    <div className={`${color} text-white rounded-lg px-3 py-2`}>
-      <p className="text-xs opacity-90">{title}</p>
-      <h3 className="text-2xl font-bold leading-tight">
+    <div className={`${color} text-white rounded-md px-2.5 py-1 flex items-center justify-between gap-2`}>
+      <p className="text-xs opacity-90 leading-tight">{title}</p>
+      <h3 className="text-lg font-bold leading-tight">
         {Number(value || 0).toLocaleString("tr-TR")}
       </h3>
     </div>
