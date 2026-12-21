@@ -72,12 +72,16 @@ export const authOptions: any = {
         ...session,
         accessToken: token.accessToken,
         refreshToken: token.refreshToken,
+        // Mail göndermek için Microsoft hesabının bağlı olup olmadığı (şifreyle girişte false).
+        microsoftBagli: !!token.accessToken,
         rol: token.rol ?? "Görüntüleyici",
         adSoyad: token.adSoyad ?? session?.user?.name ?? "",
       };
     },
 
-    async redirect({ baseUrl }: any) {
+    // Aynı siteye ait adresler korunur (örneğin Microsoft bağlandıktan sonra aynı sayfaya dönülür); başka adres ana sayfaya gider.
+    async redirect({ url, baseUrl }: any) {
+      if (typeof url === "string" && (url === baseUrl || url.startsWith(baseUrl + "/"))) return url;
       return `${baseUrl}/dashboard`;
     },
   },

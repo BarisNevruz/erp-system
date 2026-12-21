@@ -97,7 +97,8 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          "Access token bulunamadı. Çıkış yapıp tekrar Microsoft ile giriş yapın.",
+          "Mail göndermek için Microsoft hesabınızı bağlamanız gerekir. Sol menüdeki \"Mail için Microsoft'a bağlan\" düğmesine basın, giriş yaptıktan sonra tekrar deneyin.",
+        kod: "MICROSOFT_BAGLI_DEGIL",
       },
       { status: 401 }
     );
@@ -157,6 +158,17 @@ export async function POST(req: Request) {
         { status: 401 }
       );
     }
+  }
+
+  if (graphResponse.status === 401) {
+    return NextResponse.json(
+      {
+        error:
+          "Microsoft bağlantınızın süresi dolmuş. Sol menüdeki \"Microsoft bağlantısını yenile\" düğmesine basın, giriş yaptıktan sonra tekrar deneyin.",
+        kod: "MICROSOFT_SURESI_DOLDU",
+      },
+      { status: 401 }
+    );
   }
 
   if (!graphResponse.ok) {

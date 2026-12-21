@@ -14,7 +14,11 @@ export async function POST(req: Request) {
 
     if (!accessToken) {
       return NextResponse.json(
-        { error: "Microsoft access token bulunamadı." },
+        {
+          error:
+            "Microsoft hesabınız bağlı değil. Sol menüdeki \"Mail için Microsoft'a bağlan\" düğmesine basıp tekrar deneyin.",
+          kod: "MICROSOFT_BAGLI_DEGIL",
+        },
         { status: 401 }
       );
     }

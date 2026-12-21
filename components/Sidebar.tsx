@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
-import { getSession } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 import { rolDuzelt, type Rol } from "@/lib/roller";
 import { GomuluContext } from "@/components/GomuluContext";
 import { usePathname, useRouter } from "next/navigation";
@@ -54,11 +54,11 @@ export default function Sidebar({
 
   // Ad ve rol, giriş yapan kişinin oturumundan gelir (sayfalardan elle verilen değer kullanılmaz).
   // Oturum gelene kadar en kısıtlı menü gösterilir.
-  const [oturum, setOturum] = useState<{ ad: string; rol: string } | null>(null);
+  const [oturum, setOturum] = useState<{ ad: string; rol: string; ms: boolean } | null>(null);
   useEffect(() => {
     let iptal = false;
     getSession().then((s: any) => {
-      if (!iptal && s) setOturum({ ad: s.adSoyad || s.user?.name || "", rol: s.rol || "Görüntüleyici" });
+      if (!iptal && s) setOturum({ ad: s.adSoyad || s.user?.name || "", rol: s.rol || "Görüntüleyici", ms: !!s.microsoftBagli });
     });
     return () => {
       iptal = true;
@@ -169,6 +169,16 @@ export default function Sidebar({
       </nav>
 
       <div className={`${collapsed ? "p-2" : "p-3"}`}>
+        {!collapsed && oturum && role !== "Görüntüleyici" && (
+          <button
+            type="button"
+            onClick={() => signIn("azure-ad", { callbackUrl: window.location.href })}
+            title="Mail göndermek için Microsoft hesabınızla giriş yapar; aynı sayfaya geri dönersiniz."
+            className="keep-size w-full text-left px-3 py-1.5 mb-1 text-sm text-slate-300 hover:text-white"
+          >
+            {oturum.ms ? "📧 Microsoft bağlantısını yenile" : "📧 Mail için Microsoft'a bağlan"}
+          </button>
+        )}
         {!collapsed && (
           <button
             type="button"
