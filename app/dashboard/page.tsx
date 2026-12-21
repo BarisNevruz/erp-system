@@ -16,6 +16,8 @@ import {
   PieChart,
   Pie,
   Cell,
+  Legend,
+  LabelList,
 } from "recharts";
 
 type Decision = {
@@ -510,22 +512,75 @@ function mapDecision(r: any): Decision {
     };
   }, [decisions, projectOrders, customerOrders, productionRows]);
 
-  const materialChart = [
-    { name: "Siyah Sac", value: dashboard.siyahSac },
-    { name: "Hardox", value: dashboard.hardox },
-    { name: "MC700", value: dashboard.mc700 },
-    { name: "Alüminyum", value: dashboard.aluminyum },
-    { name: "CrNi", value: dashboard.crni },
-    { name: "Talaşlı", value: dashboard.talasli },
+  const PIE_COLORS = [
+    "#2563eb",
+    "#16a34a",
+    "#dc2626",
+    "#d97706",
+    "#7c3aed",
+    "#0891b2",
+    "#db2777",
+    "#65a30d",
+    "#ea580c",
+    "#0d9488",
+    "#64748b",
   ];
 
-  const orderChart = [
-    { name: "Müşteri Siparişi", value: dashboard.totalCustomerOrders },
-    { name: "Proje Siparişi", value: dashboard.totalProjectOrders },
-    { name: "Üretim Kaydı", value: dashboard.productionTotal },
-  ];
+  // Siparişleri bir alana göre gruplar; en büyük N grup ayrı, kalanı "Diğer".
+  function groupBy(
+    field: "musteri" | "urun_tipi",
+    value: (o: CustomerOrder) => number,
+    top: number
+  ) {
+    const map = new Map<string, number>();
+    customerOrders.forEach((o) => {
+      const key = (o[field] || "").trim() || "(Belirtilmemiş)";
+      map.set(key, (map.get(key) || 0) + value(o));
+    });
+    const all = [...map.entries()]
+      .map(([name, v]) => ({ name, value: Math.round(v * 100) / 100 }))
+      .sort((a, b) => b.value - a.value);
+    if (all.length <= top) return all;
+    const head = all.slice(0, top);
+    const rest = all.slice(top).reduce((t, x) => t + x.value, 0);
+    return [...head, { name: `Diğer (${all.length - top})`, value: rest }];
+  }
 
-  const PIE_COLORS = ["#2563eb", "#16a34a", "#dc2626", "#d97706"];
+  function shortName(name: string, max = 26) {
+    return name.length > max ? name.slice(0, max - 1) + "…" : name;
+  }
+
+  const customerQtyChart = groupBy("musteri", (o) => Number(o.adet || 0), 10);
+  const productQtyChart = groupBy("urun_tipi", (o) => Number(o.adet || 0), 10);
+
+  // Ağırlık: KG verisi olmayan müşteriler de 0 kg olarak listelenir.
+  const customerKgChart = (() => {
+    const map = new Map<string, { kg: number; orders: number; missing: number }>();
+    customerOrders.forEach((o) => {
+      const key = (o.musteri || "").trim() || "(Belirtilmemiş)";
+      const cur = map.get(key) || { kg: 0, orders: 0, missing: 0 };
+      const kg = Number(o.toplam_kg || 0);
+      cur.kg += kg;
+      cur.orders += 1;
+      if (!(kg > 0)) cur.missing += 1;
+      map.set(key, cur);
+    });
+    return [...map.entries()]
+      .map(([name, v]) => ({
+        name,
+        value: Math.round(v.kg),
+        orders: v.orders,
+        missing: v.missing,
+      }))
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "tr"));
+  })();
+
+  const ordersWithoutKg = customerOrders.filter(
+    (o) => !(Number(o.toplam_kg || 0) > 0)
+  ).length;
+
+  const pieLabel = (props: any) =>
+    `${((Number(props?.percent) || 0) * 100).toFixed(0)}%`;
 
   return (
     <main className="min-h-screen bg-slate-100 flex">
@@ -586,46 +641,130 @@ function mapDecision(r: any): Decision {
         </Section>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
-          <ChartBox title="Sipariş / Üretim Dağılımı">
+          <ChartBox title="Müşteriye Göre Sipariş Adedi">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={orderChart}
+                  data={customerQtyChart}
                   dataKey="value"
                   nameKey="name"
-                  outerRadius={110}
-                  label={({ name, percent }) =>
-                    `${name} ${(((percent ?? 0) as number) * 100).toFixed(0)}%`
-                  }
+                  outerRadius={105}
+                  label={pieLabel}
                 >
-                  {orderChart.map((_, index) => (
+                  {customerQtyChart.map((_, index) => (
                     <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={(v: any) => [`${v} adet`, "Adet"]} />
+                <Legend
+                  layout="vertical"
+                  align="right"
+                  verticalAlign="middle"
+                  formatter={(v: any) => (
+                    <span style={{ color: "#e2e8f0", fontSize: 12 }}>
+                      {shortName(String(v))}
+                    </span>
+                  )}
+                />
               </PieChart>
             </ResponsiveContainer>
           </ChartBox>
 
-          <ChartBox title="Malzeme Ağırlık Dağılımı">
+          <ChartBox title="Ürün Tipine Göre Adet">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={materialChart}
-                margin={{ top: 20, right: 20, left: 20, bottom: 80 }}
-              >
-                <XAxis
-                  dataKey="name"
-                  interval={0}
-                  angle={-30}
-                  textAnchor="end"
-                  tick={{ fill: "#ffffff", fontSize: 12 }}
+              <PieChart>
+                <Pie
+                  data={productQtyChart}
+                  dataKey="value"
+                  nameKey="name"
+                  outerRadius={105}
+                  label={pieLabel}
+                >
+                  {productQtyChart.map((_, index) => (
+                    <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: any) => [`${v} adet`, "Adet"]} />
+                <Legend
+                  layout="vertical"
+                  align="right"
+                  verticalAlign="middle"
+                  formatter={(v: any) => (
+                    <span style={{ color: "#e2e8f0", fontSize: 12 }}>
+                      {shortName(String(v))}
+                    </span>
+                  )}
                 />
-                <YAxis tick={{ fill: "#ffffff" }} />
-                <Tooltip />
-                <Bar dataKey="value" fill="#3b82f6" radius={[6, 6, 0, 0]} />
-              </BarChart>
+              </PieChart>
             </ResponsiveContainer>
           </ChartBox>
+        </div>
+
+        <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6 mb-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <h3 className="text-xl font-bold text-white">
+              Müşteriye Göre Toplam Ağırlık (KG)
+            </h3>
+            <p className="text-sm text-amber-300">
+              KG verisi eksik sipariş: {ordersWithoutKg} / {customerOrders.length}
+            </p>
+          </div>
+          <p className="text-slate-400 text-sm mb-4">
+            Ağırlığı girilmemiş müşteriler 0 kg olarak görünür. Parantez içi: KG
+            verisi eksik sipariş sayısı / toplam sipariş.
+          </p>
+          <div style={{ height: Math.max(260, customerKgChart.length * 30 + 40) }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={customerKgChart}
+                layout="vertical"
+                margin={{ top: 5, right: 90, left: 10, bottom: 5 }}
+              >
+                <XAxis type="number" tick={{ fill: "#ffffff" }} />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={200}
+                  interval={0}
+                  tick={{ fill: "#ffffff", fontSize: 12 }}
+                  tickFormatter={(v: any) => shortName(String(v), 28)}
+                />
+                <Tooltip
+                  formatter={(v: any) => [
+                    `${Number(v).toLocaleString("tr-TR")} kg`,
+                    "Toplam",
+                  ]}
+                />
+                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+                  {customerKgChart.map((row, index) => (
+                    <Cell
+                      key={index}
+                      fill={row.value > 0 ? "#3b82f6" : "#ef4444"}
+                    />
+                  ))}
+                  <LabelList
+                    dataKey="value"
+                    position="right"
+                    content={(props: any) => {
+                      const { x, y, width, height, index } = props;
+                      const row = customerKgChart[index];
+                      if (!row) return null;
+                      return (
+                        <text
+                          x={Number(x) + Number(width) + 6}
+                          y={Number(y) + Number(height) / 2 + 4}
+                          fill={row.value > 0 ? "#e2e8f0" : "#fca5a5"}
+                          fontSize={12}
+                        >
+                          {`${row.value.toLocaleString("tr-TR")} kg (${row.missing}/${row.orders})`}
+                        </text>
+                      );
+                    }}
+                  />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
