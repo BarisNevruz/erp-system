@@ -1,3 +1,4 @@
+import { musteriBirlestir, urunBirlestir } from "./ad-birlestir";
 /**
  * Excel içe aktarma mantığı (saf fonksiyonlar, tarayıcıya veya Supabase'e bağlı değil).
  * - Başlık satırını kendisi bulur
@@ -341,7 +342,13 @@ export function buildRecords(
           record[f.key] = null;
         } else record[f.key] = d;
       } else {
-        record[f.key] = String(cell).trim();
+        const ham = String(cell).trim();
+        record[f.key] =
+          f.key === "musteri" || f.key === "musteri_adi"
+            ? musteriBirlestir(ham)
+            : f.key === "urun_tipi"
+            ? urunBirlestir(ham)
+            : ham;
       }
     }
 
