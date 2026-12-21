@@ -16,6 +16,8 @@ export type FieldDef = {
   synonyms: string[];
   /** Excel'de bu sütun yoksa kullanılacak değer */
   defaultValue?: string | number | null;
+  /** Yalnızca tam / içeren eşleşme; ortak kelimeyle tahmin yapılmaz */
+  strict?: boolean;
 };
 
 export type TargetDef = {
@@ -138,6 +140,8 @@ function scoreMatch(header: string, field: FieldDef): number {
   const h = normalize(header);
   if (!h) return 0;
   const hs = squash(h);
+  // Sayı alanları tarih sütunlarına bağlanmaz (ör. "Sac Kesim Talep Tarihi" bir ağırlık değildir)
+  if (field.type === "number" && /tarih|termin|date/.test(h)) return 0;
   const candidates = [field.key.replace(/_/g, " "), field.label, ...field.synonyms].map(normalize);
 
   let best = 0;
@@ -147,7 +151,7 @@ function scoreMatch(header: string, field: FieldDef): number {
     if (hs === cs) best = Math.max(best, c === normalize(field.label) || c === field.key.replace(/_/g, " ") ? 100 : 92);
     else if (cs.length >= 4 && hs.includes(cs)) best = Math.max(best, 65 + Math.min(20, cs.length));
     else if (hs.length >= 4 && cs.includes(hs)) best = Math.max(best, 55);
-    else {
+    else if (!field.strict) {
       // ortak kelime oranı
       const a = new Set(h.split(" "));
       const b = c.split(" ");
@@ -378,6 +382,13 @@ export const IMALAT_TARGET: TargetDef = {
     { key: "bitis", label: "Proje Bitiş (Montaj Dahil)", type: "date", synonyms: ["proje bitis", "bitis tarihi", "uretim bitis", "fiili bitis"] },
     { key: "durum", label: "İmalat Durumu", type: "text", synonyms: ["uretim durumu", "durum", "statu"] },
     { key: "toplam_kg", label: "Toplam KG", type: "number", synonyms: ["toplam agirlik", "agirlik kg", "kg"] },
+    // Malzeme çeşidine göre ağırlık (isteğe bağlı; Excel'de bu sütunlar varsa yazılır, yoksa atlanır)
+    { key: "siyah_sac_kg", label: "Siyah Sac (kg)", type: "number", strict: true, synonyms: ["siyah sac", "siyah sac kg", "sac kg", "st37", "s355"] },
+    { key: "hardox_kg", label: "Hardox (kg)", type: "number", strict: true, synonyms: ["hardox", "hardox kg"] },
+    { key: "mc700_strenx_kg", label: "MC700 / Strenx (kg)", type: "number", strict: true, synonyms: ["mc700", "strenx", "mc 700", "mc700 strenx", "mc700 strenx kg", "s700"] },
+    { key: "aluminyum_kg", label: "Alüminyum (kg)", type: "number", strict: true, synonyms: ["aluminyum", "aluminium", "alu", "aluminyum kg"] },
+    { key: "crni_kg", label: "CrNi (kg)", type: "number", strict: true, synonyms: ["crni", "cr ni", "paslanmaz", "inox", "crni kg"] },
+    { key: "talasli_imalat_kg", label: "Talaşlı İmalat (kg)", type: "number", strict: true, synonyms: ["talasli imalat", "talasli", "torna", "talasli imalat kg"] },
   ],
 };
 TARGETS.push(IMALAT_TARGET);
@@ -415,7 +426,14 @@ export type OrderRec = {
   siparis_tarihi: string | null;
   termin_tarihi: string | null;
   toplam_kg: number | null;
+  siyah_sac_kg: number | null;
+  hardox_kg: number | null;
+  mc700_strenx_kg: number | null;
+  aluminyum_kg: number | null;
+  crni_kg: number | null;
+  talasli_imalat_kg: number | null;
 };
+export const MATERIAL_FIELDS = ["siyah_sac_kg", "hardox_kg", "mc700_strenx_kg", "aluminyum_kg", "crni_kg", "talasli_imalat_kg"] as const;
 export type UnitRec = {
   uretim_no: string;
   orderRef: string; // is_emri_no|siparis_no
@@ -446,6 +464,12 @@ export function expandImalatNo(v: unknown): { kind: "empty" | "text" | "ok" | "b
 
 const digitsOnly = (s: string) => s.replace(/\D/g, "");
 export const unitKey = (no: string, strip: boolean) => (strip ? digitsOnly(no) : no.trim().toUpperCase());
+
+/** Malzeme ağırlığı: sıfırdan büyük geçerli sayı ya da null (boş/0 hücre mevcut değeri silmez). */
+function matKg(v: unknown): number | null {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
 
 export function buildImalat(rows: unknown[][], headerIdx: number, mapping: ColumnMapping, opts: ImalatOpts) {
   const recs = buildRecords(IMALAT_TARGET, rows, headerIdx, mapping);
@@ -527,6 +551,12 @@ export function buildImalat(rows: unknown[][], headerIdx: number, mapping: Colum
         siparis_tarihi: (c.siparis_tarihi as string) || null,
         termin_tarihi: (c.termin_tarihi as string) || null,
         toplam_kg: Number.isFinite(kg) && kg > 0 && !kgSuspect ? kg : null,
+        siyah_sac_kg: matKg(c.siyah_sac_kg),
+        hardox_kg: matKg(c.hardox_kg),
+        mc700_strenx_kg: matKg(c.mc700_strenx_kg),
+        aluminyum_kg: matKg(c.aluminyum_kg),
+        crni_kg: matKg(c.crni_kg),
+        talasli_imalat_kg: matKg(c.talasli_imalat_kg),
       },
     });
     if (ex.kind === "ok" && rule) {
@@ -579,7 +609,7 @@ export function planUpsert(
     if (!hit) return { op: "new", rec: o.rec, excelRow: o.excelRow, held: o.held, changes: [] };
     const changes: Change[] = [];
     if (!hit.is_emri_no) changes.push({ field: "is_emri_no", from: "", to: o.rec.is_emri_no });
-    (["musteri", "urun_tipi", "proje_adi", "adet", "siparis_tarihi", "termin_tarihi", "toplam_kg"] as const).forEach((f) => {
+    (["musteri", "urun_tipi", "proje_adi", "adet", "siparis_tarihi", "termin_tarihi", "toplam_kg", ...MATERIAL_FIELDS] as const).forEach((f) => {
       const nv = o.rec[f];
       if (nv === null || nv === "" || nv === undefined) return;
       if (!eqv(hit[f], nv)) changes.push({ field: f, from: hit[f] ?? "", to: nv });

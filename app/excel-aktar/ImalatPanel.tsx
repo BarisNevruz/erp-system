@@ -33,6 +33,12 @@ const FIELD_LABEL: Record<string, string> = {
   siparis_tarihi: "Sipariş tarihi",
   termin_tarihi: "Termin",
   toplam_kg: "Toplam KG",
+  siyah_sac_kg: "Siyah sac KG",
+  hardox_kg: "Hardox KG",
+  mc700_strenx_kg: "MC700/Strenx KG",
+  aluminyum_kg: "Alüminyum KG",
+  crni_kg: "CrNi KG",
+  talasli_imalat_kg: "Talaşlı imalat KG",
   uretim_durumu: "Durum",
   uretim_yuzdesi: "Yüzde",
   baslama_tarihi: "Başlama",
@@ -41,7 +47,8 @@ const FIELD_LABEL: Record<string, string> = {
 
 const SQL_TEXT =
   "alter table customer_orders add column if not exists is_emri_no text;\n" +
-  "alter table customer_orders add column if not exists toplam_kg numeric;";
+  "alter table customer_orders add column if not exists toplam_kg numeric;\n" +
+  "alter table customer_orders add column if not exists siyah_sac_kg numeric, add column if not exists hardox_kg numeric, add column if not exists mc700_strenx_kg numeric, add column if not exists aluminyum_kg numeric, add column if not exists crni_kg numeric, add column if not exists talasli_imalat_kg numeric;";
 
 async function fetchAll(table: string) {
   const all: any[] = [];
@@ -94,7 +101,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
     setOrders(null);
     setUnits(null);
     try {
-      const chk = await supabase.from("customer_orders").select("is_emri_no,toplam_kg").limit(1);
+      const chk = await supabase.from("customer_orders").select("is_emri_no,toplam_kg,siyah_sac_kg,hardox_kg,mc700_strenx_kg,aluminyum_kg,crni_kg,talasli_imalat_kg").limit(1);
       setColumnsOk(!chk.error);
       const [o, u] = await Promise.all([fetchAll("customer_orders"), fetchAll("production_tracking")]);
       setOrders(o);

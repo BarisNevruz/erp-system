@@ -112,6 +112,12 @@ export async function applyImalat(
         siparis_tarihi: x.rec.siparis_tarihi,
         termin_tarihi: x.rec.termin_tarihi,
         toplam_kg: x.rec.toplam_kg,
+        siyah_sac_kg: x.rec.siyah_sac_kg,
+        hardox_kg: x.rec.hardox_kg,
+        mc700_strenx_kg: x.rec.mc700_strenx_kg,
+        aluminyum_kg: x.rec.aluminyum_kg,
+        crni_kg: x.rec.crni_kg,
+        talasli_imalat_kg: x.rec.talasli_imalat_kg,
         aciklama: "",
         durum: "Aktif",
       }));

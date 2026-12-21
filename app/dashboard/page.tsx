@@ -64,6 +64,12 @@ type CustomerOrder = {
   termin_tarihi: string;
   durum: string;
   toplam_kg?: number | string | null;
+  siyah_sac_kg?: number | string | null;
+  hardox_kg?: number | string | null;
+  mc700_strenx_kg?: number | string | null;
+  aluminyum_kg?: number | string | null;
+  crni_kg?: number | string | null;
+  talasli_imalat_kg?: number | string | null;
   created_at?: string;
 };
 
@@ -455,6 +461,13 @@ function mapDecision(r: any): Decision {
           })),
         },
         {
+          name: "Malzeme KG",
+          rows: [
+            ...materialChart.map((m) => ({ "Malzeme Çeşidi": m.name, KG: m.value })),
+            { "Malzeme Çeşidi": "TOPLAM", KG: materialTotal },
+          ],
+        },
+        {
           name: "Ürün KG",
           rows: productKgRows.map((r) => ({
             "Ürün Tipi": r.name,
@@ -697,6 +710,33 @@ function mapDecision(r: any): Decision {
       }))
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "tr"));
   })();
+
+  // Malzeme çeşidine göre ağırlık (müşteri siparişlerindeki malzeme sütunlarından).
+  // Malzemeye ayrılmamış KG "Malzeme belirtilmemiş" olarak ayrıca gösterilir.
+  const MATERIAL_COLORS = ["#475569", "#ea580c", "#7c3aed", "#0ea5e9", "#14b8a6", "#ec4899", "#9ca3af"];
+  const materialDefs: { name: string; key: keyof CustomerOrder }[] = [
+    { name: "Siyah Sac", key: "siyah_sac_kg" },
+    { name: "Hardox", key: "hardox_kg" },
+    { name: "MC700 / Strenx", key: "mc700_strenx_kg" },
+    { name: "Alüminyum", key: "aluminyum_kg" },
+    { name: "CrNi", key: "crni_kg" },
+    { name: "Talaşlı İmalat", key: "talasli_imalat_kg" },
+  ];
+  const materialChart = (() => {
+    const rows = materialDefs.map((m) => ({
+      name: m.name,
+      value: Math.round(
+        customerOrders.reduce((t, o) => t + Number((o as any)[m.key] || 0), 0)
+      ),
+    }));
+    const classified = rows.reduce((t, r) => t + r.value, 0);
+    const rest = Math.max(0, Math.round(dashboard.customerKg) - classified);
+    return [...rows, { name: "Malzeme belirtilmemiş", value: rest }];
+  })();
+  const materialTotal = materialChart.reduce((t, x) => t + x.value, 0);
+  const ordersWithMaterial = customerOrders.filter((o) =>
+    materialDefs.some((m) => Number((o as any)[m.key] || 0) > 0)
+  ).length;
 
   // Ürün tipine göre ağırlık (KG verisi olmayan siparişler ayrıca sayılır)
   const productKgRows = (() => {
@@ -944,6 +984,83 @@ function mapDecision(r: any): Decision {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-slate-800 rounded-2xl border border-slate-700 p-6 mb-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
+            <h3 className="text-xl font-bold text-white">Malzeme Çeşidine Göre Ağırlık</h3>
+            <p className="text-2xl font-bold text-emerald-400">
+              Genel Toplam: {materialTotal.toLocaleString("tr-TR")} kg
+            </p>
+          </div>
+          <p className="text-slate-400 text-sm mb-4">
+            Malzeme bilgisi girilen sipariş: {ordersWithMaterial} / {customerOrders.length}. Excel'de malzeme
+            sütunları (Siyah Sac, Hardox, MC700/Strenx, Alüminyum, CrNi, Talaşlı İmalat) bulunursa aktarım bu
+            alanları doldurur. Malzemeye ayrılmamış ağırlık "Malzeme belirtilmemiş" olarak görünür.
+            Veri girilmemiş malzemeler 0 kg gösterilir.
+          </p>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="h-[340px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={materialChart} margin={{ top: 25, right: 20, left: 10, bottom: 60 }}>
+                  <XAxis
+                    dataKey="name"
+                    interval={0}
+                    angle={-25}
+                    textAnchor="end"
+                    tick={{ fill: "#ffffff", fontSize: 12 }}
+                  />
+                  <YAxis tick={{ fill: "#ffffff" }} />
+                  <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                    {materialChart.map((_, i) => (
+                      <Cell key={i} fill={MATERIAL_COLORS[i % MATERIAL_COLORS.length]} />
+                    ))}
+                    <LabelList
+                      dataKey="value"
+                      position="top"
+                      fill="#e2e8f0"
+                      fontSize={12}
+                      formatter={(v: any) => `${Number(v).toLocaleString("tr-TR")} kg`}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="h-[340px]">
+              {materialTotal === 0 ? (
+                <p className="text-slate-300 pt-10">Bu dönemde ağırlık verisi yok (0 kg).</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={materialChart.filter((m) => m.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      outerRadius={105}
+                      label={pieLabel}
+                    >
+                      {materialChart
+                        .filter((m) => m.value > 0)
+                        .map((m) => (
+                          <Cell
+                            key={m.name}
+                            fill={MATERIAL_COLORS[materialChart.findIndex((x) => x.name === m.name) % MATERIAL_COLORS.length]}
+                          />
+                        ))}
+                    </Pie>
+                    <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
+                    <Legend
+                      layout="vertical"
+                      align="right"
+                      verticalAlign="middle"
+                      formatter={(v: any) => <span style={{ color: "#e2e8f0", fontSize: 12 }}>{String(v)}</span>}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
         </div>
