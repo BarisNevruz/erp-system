@@ -716,11 +716,21 @@ function mapDecision(r: any): Decision {
   })();
 
   // Malzeme çeşidine göre ağırlık: Proje Sipariş Kayıtları ile aynı ortak hesaplama (lib/material-stats).
-  const materialChart = materialTotals(projectOrders).map((m) => ({
+  const materialClassified = materialTotals(projectOrders).map((m) => ({
     name: m.name,
     value: m.kg,
     color: m.color,
   }));
+  const materialClassifiedTotal = materialClassified.reduce((t, x) => t + x.value, 0);
+  // Müşteri siparişlerinin toplam ağırlığından malzemeye ayrılmış kısım çıkınca kalan: belirsiz ağırlık
+  const materialUnspecified = Math.max(
+    0,
+    Math.round(dashboard.customerKg) - Math.round(materialClassifiedTotal)
+  );
+  const materialChart = [
+    ...materialClassified,
+    { name: "Malzeme belirtilmemiş", value: materialUnspecified, color: "#cbd5e1" },
+  ];
   const materialTotal = materialChart.reduce((t, x) => t + x.value, 0);
   const materialRecordCount = projectOrders.filter(
     (p) => Number((p as any).toplam_malzeme_kg || 0) > 0
@@ -1003,8 +1013,10 @@ function mapDecision(r: any): Decision {
             </p>
           </div>
           <p className="text-slate-600 text-xs mb-2">
-            Kaynak: Proje Sipariş Kayıtları ({projectOrders.length} kayıt, malzeme girilen {materialRecordCount}).
-            Proje Sipariş Kayıtları sayfasındaki &quot;Malzeme Bazlı Tonaj&quot; grafiğiyle aynı veridir.
+            Müşteri siparişleri toplamı {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg =
+            malzemesi belirli {Math.round(materialClassifiedTotal).toLocaleString("tr-TR")} kg (Proje Sipariş
+            Kayıtları, {projectOrders.length} kayıt, malzeme girilen {materialRecordCount}; &quot;Malzeme Bazlı
+            Tonaj&quot; ile aynı veri) + malzeme belirtilmemiş {materialUnspecified.toLocaleString("tr-TR")} kg.
           </p>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div className="h-[260px]">
