@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 type CustomerOrder = {
   id: string;
   siparis_no?: string;
+  is_emri_no?: string | null;
+  toplam_kg?: number | string | null;
   musteri: string;
   proje_adi?: string;
   urun_tipi?: string;
@@ -232,6 +234,7 @@ export default function CustomerOrdersPage() {
   const filteredOrders = orders.filter((order) => {
     const text = `
       ${order.siparis_no || ""}
+      ${order.is_emri_no || ""}
       ${order.musteri || ""}
       ${order.proje_adi || ""}
       ${order.urun_tipi || ""}
@@ -244,10 +247,12 @@ export default function CustomerOrdersPage() {
   function exportExcel() {
     const rows = filteredOrders.map((o) => ({
       "Sipariş No": o.siparis_no || "",
+      "İş Emri No": o.is_emri_no || "",
       Müşteri: o.musteri || "",
       Proje: o.proje_adi || "",
       "Ürün Tipi": o.urun_tipi || "",
       Adet: o.adet || 1,
+      "Toplam KG": o.toplam_kg ?? "",
       "Sipariş Tarihi": o.siparis_tarihi || "",
       Termin: o.termin_tarihi || "",
       Durum: o.durum || "",
@@ -435,10 +440,12 @@ export default function CustomerOrdersPage() {
                 <thead className="bg-slate-50 text-slate-700">
                   <tr>
                     <th className="px-4 py-4 text-left">Başlangıç No</th>
+                    <th className="px-4 py-4 text-left">İş Emri No</th>
                     <th className="px-4 py-4 text-left">Müşteri</th>
                     <th className="px-4 py-4 text-left">Proje</th>
                     <th className="px-4 py-4 text-left">Ürün Tipi</th>
                     <th className="px-4 py-4 text-left">Adet</th>
+                    <th className="px-4 py-4 text-left">Toplam KG</th>
                     <th className="px-4 py-4 text-left">Sipariş Tarihi</th>
                     <th className="px-4 py-4 text-left">Termin</th>
                     <th className="px-4 py-4 text-left">Durum</th>
@@ -457,6 +464,9 @@ export default function CustomerOrdersPage() {
                         {order.siparis_no || "-"}
                       </td>
                       <td className="px-4 py-4 text-slate-700">
+                        {order.is_emri_no || "-"}
+                      </td>
+                      <td className="px-4 py-4 text-slate-700">
                         {order.musteri || "-"}
                       </td>
                       <td className="px-4 py-4 text-slate-700">
@@ -467,6 +477,11 @@ export default function CustomerOrdersPage() {
                       </td>
                       <td className="px-4 py-4 text-slate-700">
                         {order.adet || 1}
+                      </td>
+                      <td className="px-4 py-4 text-slate-700 whitespace-nowrap">
+                        {order.toplam_kg != null && order.toplam_kg !== ""
+                          ? Number(order.toplam_kg).toLocaleString("tr-TR", { maximumFractionDigits: 2 })
+                          : "-"}
                       </td>
                       <td className="px-4 py-4 text-slate-700">
                         {order.siparis_tarihi || "-"}
