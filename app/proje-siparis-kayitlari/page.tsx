@@ -6,17 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { materialTotals, type MaterialRow } from "@/lib/material-stats";
 import * as XLSX from "xlsx";
 import { IMZA, imzaliSatirlar } from "@/lib/imza";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
+import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
 
 type ProjectOrder = {
   id: string;
@@ -810,33 +800,10 @@ async function uretimeAktar(k: ProjectOrder) {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
             <ChartCard title="Malzeme Bazlı Tonaj">
               {hasMalzemeData ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={malzemeTonajData}
-                    margin={{ top: 20, right: 20, left: 10, bottom: 80 }}
-                  >
-                    <XAxis
-                      dataKey="name"
-                      interval={0}
-                      angle={-35}
-                      textAnchor="end"
-                      height={80}
-                      tick={{ fontSize: 11, fill: "#334155" }}
-                    />
-                    <YAxis tick={{ fontSize: 11, fill: "#334155" }} />
-                    <Tooltip
-                      cursor={{ fill: "rgba(148,163,184,0.12)" }}
-                      formatter={(value) =>
-                        `${Number(value).toLocaleString("tr-TR")} kg`
-                      }
-                    />
-                    <Bar dataKey="kg" radius={[6, 6, 0, 0]}>
-                      {malzemeTonajData.map((m) => (
-                        <Cell key={m.key} fill={m.color} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <YatayCubuk
+                  veri={malzemeTonajData.map((m: any) => ({ name: m.name, value: m.kg, color: m.color }))}
+                  birim="kg"
+                />
               ) : (
                 <EmptyChartText />
               )}
@@ -844,29 +811,11 @@ async function uretimeAktar(k: ProjectOrder) {
 
             <ChartCard title="Müşteri Bazlı Tonaj">
               {hasMusteriData ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={musteriTonajData}
-                      dataKey="kg"
-                      nameKey="name"
-                      outerRadius={95}
-                      label={({ name }) => String(name).slice(0, 14)}
-                    >
-                      {musteriTonajData.map((_, index) => (
-                        <Cell
-                          key={index}
-                          fill={COLORS[index % COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) =>
-                        `${Number(value).toLocaleString("tr-TR")} kg`
-                      }
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+                <HalkaGrafik
+                  veri={musteriTonajData.map((m: any) => ({ name: m.name, value: m.kg }))}
+                  birim="kg"
+                  renkler={COLORS}
+                />
               ) : (
                 <EmptyChartText />
               )}
@@ -874,28 +823,11 @@ async function uretimeAktar(k: ProjectOrder) {
 
             <ChartCard title="Ürün Tipi Bazlı Tonaj">
               {hasUrunData ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={urunTipiTonajData}
-                    margin={{ top: 20, right: 20, left: 10, bottom: 80 }}
-                  >
-                    <XAxis
-                      dataKey="name"
-                      interval={0}
-                      angle={-35}
-                      textAnchor="end"
-                      height={80}
-                      tick={{ fontSize: 11, fill: "#334155" }}
-                    />
-                    <YAxis tick={{ fontSize: 11, fill: "#334155" }} />
-                    <Tooltip
-                      formatter={(value) =>
-                        `${Number(value).toLocaleString("tr-TR")} kg`
-                      }
-                    />
-                    <Bar dataKey="kg" fill="#16a34a" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <YatayCubuk
+                  veri={urunTipiTonajData.map((m: any) => ({ name: m.name, value: m.kg }))}
+                  birim="kg"
+                  renk="#16a34a"
+                />
               ) : (
                 <EmptyChartText />
               )}
@@ -1378,7 +1310,7 @@ function ChartCard({
   return (
     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 min-h-[430px]">
       <h2 className="text-lg font-bold text-slate-900 mb-4">{title}</h2>
-      <div className="w-full h-[360px]">{children}</div>
+      <div className="w-full">{children}</div>
     </div>
   );
 }

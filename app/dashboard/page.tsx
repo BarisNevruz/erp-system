@@ -9,19 +9,7 @@ import { exportXlsx, fileStamp, printPdf } from "@/lib/export";
 import { materialTotals } from "@/lib/material-stats";
 import { isProductionDone } from "@/lib/production-status";
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
-  LabelList,
-} from "recharts";
+import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
 
 type Decision = {
   id: string;
@@ -765,9 +753,6 @@ function mapDecision(r: any): Decision {
     (o) => !(Number(o.toplam_kg || 0) > 0)
   ).length;
 
-  const pieLabel = (props: any) =>
-    `${((Number(props?.percent) || 0) * 100).toFixed(0)}%`;
-
   return (
     <main className="min-h-screen bg-slate-100 flex">
       <Sidebar fullName={fullName} role={role} />
@@ -888,61 +873,23 @@ function mapDecision(r: any): Decision {
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
           <ChartBox title="Müşteriye Göre Sipariş Adedi">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={customerQtyChart}
-                  dataKey="value"
-                  nameKey="name"
-                  outerRadius={80}
-                  label={pieLabel}
-                >
-                  {customerQtyChart.map((_, index) => (
-                    <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v: any) => [`${v} adet`, "Adet"]} />
-                <Legend
-                  layout="vertical"
-                  align="right"
-                  verticalAlign="middle"
-                  formatter={(v: any) => (
-                    <span style={{ color: chartC.text, fontSize: 12 }}>
-                      {shortName(String(v))}
-                    </span>
-                  )}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+            <HalkaGrafik
+              veri={customerQtyChart}
+              birim="adet"
+              renkler={PIE_COLORS}
+              merkezBaslik="Toplam"
+              merkezDeger={customerQtyChart.reduce((t, r) => t + r.value, 0).toLocaleString("tr-TR")}
+            />
           </ChartBox>
 
           <ChartBox title="Ürün Tipine Göre Adet">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={productQtyChart}
-                  dataKey="value"
-                  nameKey="name"
-                  outerRadius={80}
-                  label={pieLabel}
-                >
-                  {productQtyChart.map((_, index) => (
-                    <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v: any) => [`${v} adet`, "Adet"]} />
-                <Legend
-                  layout="vertical"
-                  align="right"
-                  verticalAlign="middle"
-                  formatter={(v: any) => (
-                    <span style={{ color: chartC.text, fontSize: 12 }}>
-                      {shortName(String(v))}
-                    </span>
-                  )}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+            <HalkaGrafik
+              veri={productQtyChart}
+              birim="adet"
+              renkler={PIE_COLORS}
+              merkezBaslik="Toplam"
+              merkezDeger={productQtyChart.reduce((t, r) => t + r.value, 0).toLocaleString("tr-TR")}
+            />
           </ChartBox>
         </div>
 
@@ -954,28 +901,17 @@ function mapDecision(r: any): Decision {
             </p>
           </div>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="h-[270px]">
+            <div>
               {productKgPie.length === 0 ? (
                 <p className="text-slate-600 pt-10">Bu dönemde ağırlığı girilmiş sipariş yok (0 kg).</p>
               ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={productKgPie} dataKey="value" nameKey="name" outerRadius={110} label={pieLabel}>
-                      {productKgPie.map((_, index) => (
-                        <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
-                    <Legend
-                      layout="vertical"
-                      align="right"
-                      verticalAlign="middle"
-                      formatter={(v: any) => (
-                        <span style={{ color: chartC.text, fontSize: 12 }}>{shortName(String(v))}</span>
-                      )}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+                <HalkaGrafik
+                  veri={productKgPie}
+                  birim="kg"
+                  renkler={PIE_COLORS}
+                  merkezBaslik="Toplam"
+                  merkezDeger={Math.round(productKgPie.reduce((t, r) => t + r.value, 0)).toLocaleString("tr-TR")}
+                />
               )}
             </div>
             <div className="max-h-[270px] overflow-auto rounded-xl border border-slate-200" data-tf-skip="1">
@@ -1019,68 +955,19 @@ function mapDecision(r: any): Decision {
             Tonaj&quot; ile aynı veri) + malzeme belirtilmemiş {materialUnspecified.toLocaleString("tr-TR")} kg.
           </p>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div className="h-[260px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={materialChart} margin={{ top: 25, right: 20, left: 10, bottom: 60 }}>
-                  <XAxis
-                    dataKey="name"
-                    interval={0}
-                    angle={-25}
-                    textAnchor="end"
-                    tick={{ fill: chartC.text, fontSize: 12 }}
-                  />
-                  <YAxis tick={{ fill: chartC.text }} />
-                  <Tooltip
-                    cursor={{ fill: "rgba(148,163,184,0.12)" }}
-                    formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]}
-                  />
-                  <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                    {materialChart.map((m) => (
-                      <Cell key={m.name} fill={m.color} />
-                    ))}
-                    <LabelList
-                      dataKey="value"
-                      position="top"
-                      fill={chartC.text}
-                      fontSize={12}
-                      formatter={(v: any) => `${Number(v).toLocaleString("tr-TR")} kg`}
-                    />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+            <div>
+              <YatayCubuk veri={materialChart} birim="kg" />
             </div>
-            <div className="h-[260px]">
+            <div>
               {materialTotal === 0 ? (
                 <p className="text-slate-600 pt-10">Bu dönemde malzeme verisi yok (0 kg).</p>
               ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={materialChart.filter((m) => m.value > 0)}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius="45%"
-                      outerRadius="85%"
-                      paddingAngle={1}
-                      stroke="none"
-                      label={pieLabel}
-                      labelLine={false}
-                    >
-                      {materialChart
-                        .filter((m) => m.value > 0)
-                        .map((m) => (
-                          <Cell key={m.name} fill={m.color} />
-                        ))}
-                    </Pie>
-                    <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
-                    <Legend
-                      layout="vertical"
-                      align="right"
-                      verticalAlign="middle"
-                      formatter={(v: any) => <span style={{ color: chartC.text, fontSize: 12 }}>{String(v)}</span>}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+                <HalkaGrafik
+                  veri={materialChart.filter((m) => m.value > 0)}
+                  birim="kg"
+                  merkezBaslik="Genel toplam"
+                  merkezDeger={materialTotal.toLocaleString("tr-TR")}
+                />
               )}
             </div>
           </div>
@@ -1123,39 +1010,17 @@ function mapDecision(r: any): Decision {
                 </p>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
-                  <div className="relative h-[300px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={kgPie}
-                          dataKey="value"
-                          nameKey="name"
-                          innerRadius="58%"
-                          outerRadius="95%"
-                          paddingAngle={1}
-                          stroke="none"
-                          label={pieLabel}
-                          labelLine={false}
-                        >
-                          {kgPie.map((_, index) => (
-                            <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          formatter={(v: any) => [
-                            `${Number(v).toLocaleString("tr-TR")} kg`,
-                            "Ağırlık",
-                          ]}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-xs text-slate-600">Genel toplam</span>
-                      <span className="text-2xl font-bold text-slate-900">
-                        {kgTotal.toLocaleString("tr-TR")}
-                      </span>
-                      <span className="text-xs text-slate-600">kg</span>
-                    </div>
+                  <div>
+                    <HalkaGrafik
+                      veri={kgPie}
+                      birim="kg"
+                      renkler={PIE_COLORS}
+                      icOran={0.58}
+                      aciklama={false}
+                      boyut={280}
+                      merkezBaslik="Genel toplam"
+                      merkezDeger={kgTotal.toLocaleString("tr-TR")}
+                    />
                   </div>
 
                   <div data-tf-skip="1">
@@ -1418,7 +1283,7 @@ function ChartBox({
   return (
     <div className="bg-white rounded-xl border border-slate-200 p-3">
       <h3 className="text-sm font-bold text-slate-800 mb-2">{title}</h3>
-      <div className="w-full h-[270px]">{children}</div>
+      <div className="w-full min-h-[240px]">{children}</div>
     </div>
   );
 }
