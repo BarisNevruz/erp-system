@@ -102,6 +102,8 @@ function DashboardContent() {
   // Yıl / ay süzmesi: boş = hepsi
   const [yearFilter, setYearFilter] = useState("");
   const [monthFilter, setMonthFilter] = useState("");
+  const [showAllKpi, setShowAllKpi] = useState(false);
+  const chartC = useChartText();
 
   function ymOf(date?: string) {
     const d = parseDate(date);
@@ -648,19 +650,7 @@ function mapDecision(r: any): Decision {
     };
   }, [decisions, projectOrders, customerOrders, productionRows]);
 
-  const PIE_COLORS = [
-    "#2563eb",
-    "#16a34a",
-    "#dc2626",
-    "#d97706",
-    "#7c3aed",
-    "#0891b2",
-    "#db2777",
-    "#65a30d",
-    "#ea580c",
-    "#0d9488",
-    "#64748b",
-  ];
+  const PIE_COLORS = ["#60a5fa","#4ade80","#f87171","#fbbf24","#a78bfa","#22d3ee","#f472b6","#a3e635","#fb923c","#2dd4bf","#94a3b8"];
 
   // Siparişleri bir alana göre gruplar; en büyük N grup ayrı, kalanı "Diğer".
   function groupBy(
@@ -713,7 +703,7 @@ function mapDecision(r: any): Decision {
 
   // Malzeme çeşidine göre ağırlık (müşteri siparişlerindeki malzeme sütunlarından).
   // Malzemeye ayrılmamış KG "Malzeme belirtilmemiş" olarak ayrıca gösterilir.
-  const MATERIAL_COLORS = ["#475569", "#ea580c", "#7c3aed", "#0ea5e9", "#14b8a6", "#ec4899", "#9ca3af"];
+  const MATERIAL_COLORS = ["#94a3b8", "#fb923c", "#a78bfa", "#38bdf8", "#2dd4bf", "#f472b6", "#cbd5e1"];
   const materialDefs: { name: string; key: keyof CustomerOrder }[] = [
     { name: "Siyah Sac", key: "siyah_sac_kg" },
     { name: "Hardox", key: "hardox_kg" },
@@ -775,26 +765,26 @@ function mapDecision(r: any): Decision {
       <Sidebar fullName={fullName} role={role} />
 
       <section className="flex-1 p-6 overflow-x-hidden">
-        <div className="bg-slate-800 rounded-xl border border-slate-700 px-4 py-2 flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="bg-white rounded-xl border border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-            <h2 className="text-xl font-bold text-white">ERP Dashboard</h2>
-            <p className="text-slate-300 text-sm">
-              {session?.user?.email} · <span className="text-blue-300">{role}</span>
+            <h2 className="text-xl font-bold text-slate-900">ERP Dashboard</h2>
+            <p className="text-slate-600 text-sm">
+              {session?.user?.email} · <span className="text-blue-700">{role}</span>
             </p>
           </div>
-          <p className="text-sm text-slate-300">
-            Sistem: <span className="font-bold text-green-400">Aktif</span>
+          <p className="text-sm text-slate-600">
+            Sistem: <span className="font-bold text-green-600">Aktif</span>
           </p>
         </div>
 
-        <div className="bg-slate-800 rounded-xl border border-slate-700 px-4 py-2 mb-3 flex flex-wrap items-end gap-3">
+        <div className="bg-white rounded-xl border border-slate-200 px-4 py-2 mb-3 flex flex-wrap items-end gap-3">
           <div>
-            <label className="block text-xs text-slate-300 mb-1" htmlFor="dash-year">Yıl</label>
+            <label className="block text-xs text-slate-600 mb-1" htmlFor="dash-year">Yıl</label>
             <select
               id="dash-year"
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value)}
-              className="bg-white text-slate-900 rounded-md px-2 py-1 text-sm min-w-[110px]"
+              className="bg-white text-slate-900 border border-slate-300 rounded-md px-2 py-1 text-sm min-w-[110px]"
             >
               <option value="">Tüm yıllar</option>
               {yearOptions.map((y) => (
@@ -803,12 +793,12 @@ function mapDecision(r: any): Decision {
             </select>
           </div>
           <div>
-            <label className="block text-xs text-slate-300 mb-1" htmlFor="dash-month">Ay</label>
+            <label className="block text-xs text-slate-600 mb-1" htmlFor="dash-month">Ay</label>
             <select
               id="dash-month"
               value={monthFilter}
               onChange={(e) => setMonthFilter(e.target.value)}
-              className="bg-white text-slate-900 rounded-md px-2 py-1 text-sm min-w-[120px]"
+              className="bg-white text-slate-900 border border-slate-300 rounded-md px-2 py-1 text-sm min-w-[120px]"
             >
               <option value="">Tüm aylar</option>
               {MONTHS.map((m, i) => (
@@ -820,51 +810,73 @@ function mapDecision(r: any): Decision {
             <button
               type="button"
               onClick={() => { setYearFilter(""); setMonthFilter(""); }}
-              className="text-blue-300 underline text-sm pb-1"
+              className="text-blue-700 underline text-sm pb-1"
             >
               Süzmeyi temizle
             </button>
           )}
-          <p className="text-slate-300 text-xs pb-1 flex-1 min-w-[220px]">
-            Dönem: <b className="text-white">{periodLabel}</b>. Tüm paneller ve grafikler
+          <p className="text-slate-600 text-xs pb-1 flex-1 min-w-[220px]">
+            Dönem: <b className="text-slate-900">{periodLabel}</b>. Tüm paneller ve grafikler
             seçilen döneme göre hesaplanır. Tarih alanı: sipariş tarihi
             (kararlarda toplantı tarihi, üretimde bağlı siparişin tarihi).
           </p>
           <div className="flex gap-2" data-tf-noprint>
-            <button type="button" onClick={downloadDashboardExcel} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-md px-3 py-1 text-sm font-semibold">
+            <button type="button" onClick={downloadDashboardExcel} className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-200 rounded-md px-3 py-1 text-sm font-semibold">
               Excel indir
             </button>
-            <button type="button" onClick={downloadDashboardPdf} className="bg-rose-600 hover:bg-rose-700 text-white rounded-md px-3 py-1 text-sm font-semibold">
+            <button type="button" onClick={downloadDashboardPdf} className="bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-200 rounded-md px-3 py-1 text-sm font-semibold">
               PDF indir
             </button>
           </div>
         </div>
 
-        <Section title="Karar Kayıtları Özeti">
-          <KpiCard title="Toplam Karar" value={dashboard.decisionTotal} color="bg-blue-600" />
-          <KpiCard title="Açık Karar" value={dashboard.decisionOpen} color="bg-yellow-600" />
-          <KpiCard title="Tamamlanan" value={dashboard.decisionCompleted} color="bg-green-600" />
-          <KpiCard title="Geciken Karar" value={dashboard.lateDecisions.length} color="bg-red-600" />
-        </Section>
+        <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 mb-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-3">
+            <KpiGroup title="Karar Kayıtları">
+              <KpiRow label="Toplam Karar" value={dashboard.decisionTotal} />
+              <KpiRow label="Açık Karar" value={dashboard.decisionOpen} tone="amber" />
+              <KpiRow label="Geciken Karar" value={dashboard.lateDecisions.length} tone="red" />
+              {showAllKpi && (
+                <KpiRow label="Tamamlanan" value={dashboard.decisionCompleted} tone="green" />
+              )}
+            </KpiGroup>
 
-        <Section title="Müşteri Siparişleri Özeti">
-          <KpiCard title="Toplam Sipariş" value={dashboard.totalCustomerOrders} color="bg-indigo-600" />
-          <KpiCard title="Toplam Ürün Adedi" value={dashboard.totalCustomerQty} color="bg-cyan-600" />
-          <KpiCard title="Sevk Edilen" value={dashboard.shippedCustomerOrders} color="bg-green-600" />
-          <KpiCard title="İşlemde Olan" value={dashboard.activeCustomerOrders} color="bg-orange-600" />
-          <KpiCard title="Geciken" value={dashboard.lateCustomerOrders} color="bg-red-600" />
-          <KpiCard title="Toplam KG (Siparişler)" value={Math.round(dashboard.customerKg)} color="bg-emerald-600" />
-        </Section>
+            <KpiGroup title="Müşteri Siparişleri">
+              <KpiRow label="Toplam Sipariş" value={dashboard.totalCustomerOrders} />
+              <KpiRow label="İşlemde Olan" value={dashboard.activeCustomerOrders} tone="amber" />
+              <KpiRow label="Geciken" value={dashboard.lateCustomerOrders} tone="red" />
+              <KpiRow label="Toplam KG" value={Math.round(dashboard.customerKg)} />
+              {showAllKpi && (
+                <>
+                  <KpiRow label="Toplam Ürün Adedi" value={dashboard.totalCustomerQty} />
+                  <KpiRow label="Sevk Edilen" value={dashboard.shippedCustomerOrders} tone="green" />
+                </>
+              )}
+            </KpiGroup>
 
+            <KpiGroup title="Üretim">
+              <KpiRow label="Üretim Kaydı" value={dashboard.productionTotal} />
+              <KpiRow label="Üretimde" value={dashboard.productionActive} tone="amber" />
+              <KpiRow label="Geciken Üretim" value={dashboard.productionLate} tone="red" />
+              {showAllKpi && (
+                <>
+                  <KpiRow label="Tamamlanan / Sevk" value={dashboard.productionCompleted} tone="green" />
+                  <KpiRow label="Ortalama Üretim %" value={dashboard.avgProduction} />
+                </>
+              )}
+            </KpiGroup>
+          </div>
 
-
-        <Section title="Üretim Özeti">
-          <KpiCard title="Üretim Kaydı" value={dashboard.productionTotal} color="bg-blue-700" />
-          <KpiCard title="Üretimde" value={dashboard.productionActive} color="bg-orange-600" />
-          <KpiCard title="Tamamlanan / Sevk" value={dashboard.productionCompleted} color="bg-green-600" />
-          <KpiCard title="Geciken Üretim" value={dashboard.productionLate} color="bg-red-700" />
-          <KpiCard title="Ortalama Üretim %" value={dashboard.avgProduction} color="bg-cyan-700" />
-        </Section>
+          <button
+            type="button"
+            onClick={() => setShowAllKpi(!showAllKpi)}
+            aria-expanded={showAllKpi}
+            className="mt-2 text-xs font-semibold text-blue-700 hover:underline"
+            data-tf-noprint
+          >
+            {showAllKpi ? "▾ Kritik göstergelere dön" : "▸ Tüm göstergeleri göster (15)"}
+          </button>
+        </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
           <ChartBox title="Müşteriye Göre Sipariş Adedi">
@@ -887,7 +899,7 @@ function mapDecision(r: any): Decision {
                   align="right"
                   verticalAlign="middle"
                   formatter={(v: any) => (
-                    <span style={{ color: "#e2e8f0", fontSize: 12 }}>
+                    <span style={{ color: chartC.text, fontSize: 12 }}>
                       {shortName(String(v))}
                     </span>
                   )}
@@ -916,7 +928,7 @@ function mapDecision(r: any): Decision {
                   align="right"
                   verticalAlign="middle"
                   formatter={(v: any) => (
-                    <span style={{ color: "#e2e8f0", fontSize: 12 }}>
+                    <span style={{ color: chartC.text, fontSize: 12 }}>
                       {shortName(String(v))}
                     </span>
                   )}
@@ -926,17 +938,17 @@ function mapDecision(r: any): Decision {
           </ChartBox>
         </div>
 
-        <div className="bg-slate-800 rounded-xl border border-slate-700 p-3 mb-6">
+        <div className="bg-white rounded-xl border border-slate-200 p-3 mb-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-            <h3 className="text-sm font-bold text-slate-200">Ürün Tipine Göre Toplam Ağırlık (KG)</h3>
-            <p className="text-sm text-amber-300">
+            <h3 className="text-sm font-bold text-slate-800">Ürün Tipine Göre Toplam Ağırlık (KG)</h3>
+            <p className="text-sm text-amber-700">
               Genel toplam: {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg
             </p>
           </div>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div className="h-[270px]">
               {productKgPie.length === 0 ? (
-                <p className="text-slate-300 pt-10">Bu dönemde ağırlığı girilmiş sipariş yok (0 kg).</p>
+                <p className="text-slate-600 pt-10">Bu dönemde ağırlığı girilmiş sipariş yok (0 kg).</p>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -951,16 +963,16 @@ function mapDecision(r: any): Decision {
                       align="right"
                       verticalAlign="middle"
                       formatter={(v: any) => (
-                        <span style={{ color: "#e2e8f0", fontSize: 12 }}>{shortName(String(v))}</span>
+                        <span style={{ color: chartC.text, fontSize: 12 }}>{shortName(String(v))}</span>
                       )}
                     />
                   </PieChart>
                 </ResponsiveContainer>
               )}
             </div>
-            <div className="max-h-[270px] overflow-auto rounded-xl border border-slate-700" data-tf-skip="1">
-              <table className="w-full text-sm text-slate-200">
-                <thead className="bg-slate-900 sticky top-0">
+            <div className="max-h-[270px] overflow-auto rounded-xl border border-slate-200" data-tf-skip="1">
+              <table className="w-full text-sm text-slate-800">
+                <thead className="bg-slate-50 sticky top-0">
                   <tr>
                     <th className="text-left px-3 py-2">Ürün Tipi</th>
                     <th className="text-right px-3 py-2">KG</th>
@@ -970,13 +982,13 @@ function mapDecision(r: any): Decision {
                 </thead>
                 <tbody>
                   {productKgRows.map((r) => (
-                    <tr key={r.name} className="border-t border-slate-700">
+                    <tr key={r.name} className="border-t border-slate-200">
                       <td className="px-3 py-2">{r.name}</td>
-                      <td className={`px-3 py-2 text-right ${r.value > 0 ? "" : "text-red-300"}`}>
+                      <td className={`px-3 py-2 text-right ${r.value > 0 ? "" : "text-red-600"}`}>
                         {r.value.toLocaleString("tr-TR")}
                       </td>
                       <td className="px-3 py-2 text-right">{r.orders}</td>
-                      <td className={`px-3 py-2 text-right ${r.missing > 0 ? "text-amber-300" : ""}`}>{r.missing}</td>
+                      <td className={`px-3 py-2 text-right ${r.missing > 0 ? "text-amber-700" : ""}`}>{r.missing}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -985,14 +997,14 @@ function mapDecision(r: any): Decision {
           </div>
         </div>
 
-        <div className="bg-slate-800 rounded-xl border border-slate-700 p-3 mb-6">
+        <div className="bg-white rounded-xl border border-slate-200 p-3 mb-6">
           <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
-            <h3 className="text-sm font-bold text-slate-200">Malzeme Çeşidine Göre Ağırlık</h3>
-            <p className="text-2xl font-bold text-emerald-400">
+            <h3 className="text-sm font-bold text-slate-800">Malzeme Çeşidine Göre Ağırlık</h3>
+            <p className="text-2xl font-bold text-emerald-700">
               Genel Toplam: {materialTotal.toLocaleString("tr-TR")} kg
             </p>
           </div>
-          <p className="text-slate-300 text-xs mb-2">
+          <p className="text-slate-600 text-xs mb-2">
             Malzeme bilgisi girilen sipariş: {ordersWithMaterial} / {customerOrders.length}. Excel'de malzeme
             sütunları (Siyah Sac, Hardox, MC700/Strenx, Alüminyum, CrNi, Talaşlı İmalat) bulunursa aktarım bu
             alanları doldurur. Malzemeye ayrılmamış ağırlık "Malzeme belirtilmemiş" olarak görünür.
@@ -1007,9 +1019,9 @@ function mapDecision(r: any): Decision {
                     interval={0}
                     angle={-25}
                     textAnchor="end"
-                    tick={{ fill: "#ffffff", fontSize: 12 }}
+                    tick={{ fill: chartC.text, fontSize: 12 }}
                   />
-                  <YAxis tick={{ fill: "#ffffff" }} />
+                  <YAxis tick={{ fill: chartC.text }} />
                   <Tooltip formatter={(v: any) => [`${Number(v).toLocaleString("tr-TR")} kg`, "Ağırlık"]} />
                   <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                     {materialChart.map((_, i) => (
@@ -1018,7 +1030,7 @@ function mapDecision(r: any): Decision {
                     <LabelList
                       dataKey="value"
                       position="top"
-                      fill="#e2e8f0"
+                      fill={chartC.text}
                       fontSize={12}
                       formatter={(v: any) => `${Number(v).toLocaleString("tr-TR")} kg`}
                     />
@@ -1028,7 +1040,7 @@ function mapDecision(r: any): Decision {
             </div>
             <div className="h-[260px]">
               {materialTotal === 0 ? (
-                <p className="text-slate-300 pt-10">Bu dönemde ağırlık verisi yok (0 kg).</p>
+                <p className="text-slate-600 pt-10">Bu dönemde ağırlık verisi yok (0 kg).</p>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -1053,7 +1065,7 @@ function mapDecision(r: any): Decision {
                       layout="vertical"
                       align="right"
                       verticalAlign="middle"
-                      formatter={(v: any) => <span style={{ color: "#e2e8f0", fontSize: 12 }}>{String(v)}</span>}
+                      formatter={(v: any) => <span style={{ color: chartC.text, fontSize: 12 }}>{String(v)}</span>}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -1062,16 +1074,16 @@ function mapDecision(r: any): Decision {
           </div>
         </div>
 
-        <div className="bg-slate-800 rounded-xl border border-slate-700 p-3 mb-6">
+        <div className="bg-white rounded-xl border border-slate-200 p-3 mb-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-            <h3 className="text-sm font-bold text-slate-200">
+            <h3 className="text-sm font-bold text-slate-800">
               Müşteriye Göre Toplam Ağırlık (KG)
             </h3>
-            <p className="text-sm text-amber-300">
+            <p className="text-sm text-amber-700">
               Genel toplam: {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg · KG verisi eksik sipariş: {ordersWithoutKg} / {customerOrders.length}
             </p>
           </div>
-          <p className="text-slate-300 text-xs mb-2">
+          <p className="text-slate-600 text-xs mb-2">
             Ağırlığı girilmemiş müşteriler 0 kg olarak görünür. Parantez içi: KG
             verisi eksik sipariş sayısı / toplam sipariş.
           </p>
@@ -1082,13 +1094,13 @@ function mapDecision(r: any): Decision {
                 layout="vertical"
                 margin={{ top: 5, right: 90, left: 10, bottom: 5 }}
               >
-                <XAxis type="number" tick={{ fill: "#ffffff" }} />
+                <XAxis type="number" tick={{ fill: chartC.text }} />
                 <YAxis
                   type="category"
                   dataKey="name"
                   width={200}
                   interval={0}
-                  tick={{ fill: "#ffffff", fontSize: 12 }}
+                  tick={{ fill: chartC.text, fontSize: 12 }}
                   tickFormatter={(v: any) => shortName(String(v), 28)}
                 />
                 <Tooltip
@@ -1101,7 +1113,7 @@ function mapDecision(r: any): Decision {
                   {customerKgChart.map((row, index) => (
                     <Cell
                       key={index}
-                      fill={row.value > 0 ? "#3b82f6" : "#ef4444"}
+                      fill={row.value > 0 ? "#60a5fa" : "#f87171"}
                     />
                   ))}
                   <LabelList
@@ -1115,7 +1127,7 @@ function mapDecision(r: any): Decision {
                         <text
                           x={Number(x) + Number(width) + 6}
                           y={Number(y) + Number(height) / 2 + 4}
-                          fill={row.value > 0 ? "#e2e8f0" : "#fca5a5"}
+                          fill={row.value > 0 ? chartC.text : chartC.warn}
                           fontSize={12}
                         >
                           {`${row.value.toLocaleString("tr-TR")} kg (${row.missing}/${row.orders})`}
@@ -1134,7 +1146,7 @@ function mapDecision(r: any): Decision {
 
           <ListBox title="Son Müşteri Siparişleri">
             {customerOrders.length === 0 && (
-              <p className="text-slate-300">Müşteri siparişi bulunamadı.</p>
+              <p className="text-slate-600">Müşteri siparişi bulunamadı.</p>
             )}
 
             {[...customerOrders]
@@ -1159,7 +1171,7 @@ function mapDecision(r: any): Decision {
           <div className="xl:col-span-2">
             <ListBox title="Kritik / Geciken Kararlar">
               {dashboard.criticalOrLateDecisions.length === 0 && (
-                <p className="text-slate-300">Kritik veya geciken karar yok.</p>
+                <p className="text-slate-600">Kritik veya geciken karar yok.</p>
               )}
 
               {dashboard.criticalOrLateDecisions.slice(0, 8).map((d) => {
@@ -1185,40 +1197,40 @@ function mapDecision(r: any): Decision {
             </ListBox>
           </div>
 
-          <div className="bg-slate-800 rounded-xl border border-slate-700 p-3">
-            <h3 className="text-sm font-bold text-slate-200 mb-2">Hızlı İşlemler</h3>
+          <div className="bg-white rounded-xl border border-slate-200 p-3">
+            <h3 className="text-sm font-bold text-slate-800 mb-2">Hızlı İşlemler</h3>
 
             <div className="space-y-3">
               {canEdit && (
                 <ActionButton
                   text="Yeni Karar Gir"
                   onClick={() => router.push("/meeting")}
-                  color="bg-blue-600 hover:bg-blue-700"
+                  color="bg-blue-100 hover:bg-blue-200 text-blue-900"
                 />
               )}
 
               <ActionButton
                 text="Karar Kayıtları"
                 onClick={() => router.push("/decision-records")}
-                color="bg-slate-700 hover:bg-slate-600"
+                color="bg-slate-100 hover:bg-slate-200 text-slate-800"
               />
 
               <ActionButton
                 text="Müşteri Siparişleri"
                 onClick={() => router.push("/customer-orders")}
-                color="bg-indigo-600 hover:bg-indigo-700"
+                color="bg-indigo-100 hover:bg-indigo-200 text-indigo-900"
               />
 
               <ActionButton
                 text="Proje Sipariş Kayıtları"
                 onClick={() => router.push("/proje-siparis-kayitlari")}
-                color="bg-cyan-600 hover:bg-cyan-700"
+                color="bg-cyan-100 hover:bg-cyan-200 text-cyan-900"
               />
 
               <ActionButton
                 text="Üretim Takip"
                 onClick={() => router.push("/production-tracking")}
-                color="bg-emerald-600 hover:bg-emerald-700"
+                color="bg-emerald-100 hover:bg-emerald-200 text-emerald-900"
               />
             </div>
           </div>
@@ -1228,7 +1240,7 @@ function mapDecision(r: any): Decision {
   );
 }
 
-function Section({
+function KpiGroup({
   title,
   children,
 }: {
@@ -1236,35 +1248,58 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-slate-800 rounded-xl border border-slate-700 px-3 py-2 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-      <h3 className="w-40 shrink-0 text-xs font-bold uppercase tracking-wide text-slate-300">{title}</h3>
-      <div
-        className="flex-1 min-w-[280px] grid gap-2"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}
-      >
-        {children}
+    <div>
+      <div className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
+        {title}
       </div>
+      <div>{children}</div>
     </div>
   );
 }
 
-function KpiCard({
-  title,
+function KpiRow({
+  label,
   value,
-  color,
+  tone,
 }: {
-  title: string;
+  label: string;
   value: number;
-  color: string;
+  tone?: "red" | "amber" | "green";
 }) {
+  const toneClass =
+    tone === "red"
+      ? "text-red-600"
+      : tone === "amber"
+      ? "text-amber-600"
+      : tone === "green"
+      ? "text-green-600"
+      : "text-slate-900";
   return (
-    <div className={`${color} text-white rounded-md px-2.5 py-1 flex items-center justify-between gap-2`}>
-      <p className="text-xs opacity-90 leading-tight">{title}</p>
-      <h3 className="text-lg font-bold leading-tight">
+    <div className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
+      <span className="text-sm text-slate-700">{label}</span>
+      <b className={`text-base ${toneClass}`}>
         {Number(value || 0).toLocaleString("tr-TR")}
-      </h3>
+      </b>
     </div>
   );
+}
+
+function useChartText() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const read = () =>
+      setDark(document.documentElement.getAttribute("data-theme") === "dark");
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => mo.disconnect();
+  }, []);
+  return dark
+    ? { text: "#e2e8f0", warn: "#fca5a5" }
+    : { text: "#334155", warn: "#dc2626" };
 }
 
 function ChartBox({
@@ -1275,8 +1310,8 @@ function ChartBox({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-slate-800 rounded-xl border border-slate-700 p-3">
-      <h3 className="text-sm font-bold text-slate-200 mb-2">{title}</h3>
+    <div className="bg-white rounded-xl border border-slate-200 p-3">
+      <h3 className="text-sm font-bold text-slate-800 mb-2">{title}</h3>
       <div className="w-full h-[270px]">{children}</div>
     </div>
   );
@@ -1290,8 +1325,8 @@ function ListBox({
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-slate-800 rounded-xl border border-slate-700 p-3">
-      <h3 className="text-sm font-bold text-slate-200 mb-2">{title}</h3>
+    <div className="bg-white rounded-xl border border-slate-200 p-3">
+      <h3 className="text-sm font-bold text-slate-800 mb-2">{title}</h3>
       <div className="space-y-2">{children}</div>
     </div>
   );
@@ -1312,24 +1347,24 @@ function InfoRow({
     <div
       className={
         danger
-          ? "border border-red-800 rounded-lg px-3 py-2 bg-red-900/30"
-          : "border border-slate-700 rounded-lg px-3 py-2 bg-slate-900"
+          ? "border border-red-200 rounded-lg px-3 py-2 bg-red-50"
+          : "border border-slate-200 rounded-lg px-3 py-2 bg-slate-50"
       }
     >
       <div className="flex items-start justify-between gap-3">
-        <h4 className="font-semibold text-white">{title}</h4>
+        <h4 className="font-semibold text-slate-900">{title}</h4>
         <span
           className={
             danger
-              ? "text-red-400 font-bold text-sm"
-              : "text-blue-400 font-bold text-sm"
+              ? "text-red-600 font-bold text-sm"
+              : "text-blue-600 font-bold text-sm"
           }
         >
           {badge}
         </span>
       </div>
 
-      <p className="text-sm text-slate-300 mt-2">{text}</p>
+      <p className="text-sm text-slate-600 mt-2">{text}</p>
     </div>
   );
 }
@@ -1346,7 +1381,7 @@ function ActionButton({
   return (
     <button
       onClick={onClick}
-      className={`w-full ${color} py-1.5 text-sm rounded-lg font-semibold text-white`}
+      className={`w-full ${color} py-1.5 text-sm rounded-lg font-semibold border border-black/5`}
     >
       {text}
     </button>
