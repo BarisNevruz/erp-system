@@ -19,5 +19,7 @@ export const config = {
     "/excel-aktar/:path*",
     "/kaynakli-imalat/:path*",
     "/kaynakli-imalat.html",
+    "/profil-kesim/:path*",
+    "/profil-kesim.html",
   ],
 };
