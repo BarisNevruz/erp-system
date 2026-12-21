@@ -4,6 +4,8 @@
  * bu yöntem Türkçe karakterleri (ğ, ş, İ, ı) sorunsuz basar.
  */
 
+import { IMZA, IMZA_CSS, IMZA_HTML, xlsxImza, xlsxYazar } from "./imza";
+
 export type ExportRow = Record<string, string | number | null | undefined>;
 
 export function fileStamp() {
@@ -45,9 +47,11 @@ export async function exportXlsx(
 ) {
   const XLSX = await import("xlsx");
   const wb = XLSX.utils.book_new();
+  xlsxYazar(wb);
   const used = new Set<string>();
   sheets.forEach((s) => {
-    const ws = XLSX.utils.json_to_sheet(s.rows.length ? s.rows : [{ Bilgi: "Kayıt yok" }]);
+    const ws = XLSX.utils.json_to_sheet(s.rows.length ? s.rows : [{ Bilgi: "Kayıt yok" }], { origin: "A2" });
+    xlsxImza(XLSX, ws);
     const header = Object.keys(s.rows[0] || { Bilgi: "" });
     ws["!cols"] = header.map((h) => {
       const max = s.rows.reduce(
@@ -86,8 +90,10 @@ table { width:100%; border-collapse:collapse; font-size:10px; }
 th, td { border:1px solid #d1d5db; padding:4px 5px; text-align:left; vertical-align:top; }
 th { background:#f3f4f6; }
 thead { display: table-header-group; }
+${IMZA_CSS}
 tr { page-break-inside: avoid; }
 </style></head><body>
+${IMZA_HTML}
 <h1>${esc(title)}</h1>
 <p>Rapor tarihi: ${new Date().toLocaleDateString("tr-TR")} · ${rows.length} kayıt${note ? " · " + esc(note) : ""}</p>
 <table><thead><tr>${header.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
