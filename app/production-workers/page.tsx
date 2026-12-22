@@ -9,6 +9,7 @@ type Worker = {
   full_name: string;
   department: string;
   active: boolean;
+  yaka?: string | null;
   created_at?: string;
 };
 
@@ -16,6 +17,7 @@ export default function ProductionWorkersPage() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [fullName, setFullName] = useState("");
   const [department, setDepartment] = useState("");
+  const [yaka, setYaka] = useState<string>("");
   const [arama, setArama] = useState("");
   const [editing, setEditing] = useState<Worker | null>(null);
 
@@ -47,6 +49,7 @@ export default function ProductionWorkersPage() {
       {
         full_name: fullName.trim(),
         department: department.trim(),
+        yaka: yaka || null,
         active: true,
       },
     ]);
@@ -58,6 +61,7 @@ export default function ProductionWorkersPage() {
 
     setFullName("");
     setDepartment("");
+    setYaka("");
     workersGetir();
   }
 
@@ -74,6 +78,7 @@ export default function ProductionWorkersPage() {
       .update({
         full_name: editing.full_name.trim(),
         department: editing.department?.trim() || "",
+        yaka: editing.yaka || null,
         active: editing.active,
       })
       .eq("id", editing.id);
@@ -85,6 +90,20 @@ export default function ProductionWorkersPage() {
 
     setEditing(null);
     workersGetir();
+  }
+
+  // Listedeki tike basınca yaka türü değişir; işaretli olana tekrar basınca işaret kalkar.
+  async function yakaDegistir(worker: Worker, tur: string) {
+    const yeni = worker.yaka === tur ? null : tur;
+    setWorkers((l) => l.map((w) => (w.id === worker.id ? { ...w, yaka: yeni } : w)));
+    const { error } = await supabase
+      .from("production_workers")
+      .update({ yaka: yeni })
+      .eq("id", worker.id);
+    if (error) {
+      alert("Yaka bilgisi kaydedilemedi: " + error.message);
+      workersGetir();
+    }
   }
 
   async function aktifPasifYap(worker: Worker) {
@@ -136,7 +155,7 @@ export default function ProductionWorkersPage() {
             Üretimde çalışan personelleri kaydedin ve yönetin.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
             <input
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -150,6 +169,8 @@ export default function ProductionWorkersPage() {
               placeholder="Birim / Bölüm"
               className="bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
             />
+
+            <YakaSecimi value={yaka} onChange={setYaka} />
 
             <button
               onClick={personelEkle}
@@ -166,12 +187,14 @@ export default function ProductionWorkersPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-8">
             <Kpi title="Toplam Personel" value={workers.length} />
             <Kpi
               title="Aktif Personel"
               value={workers.filter((w) => w.active).length}
             />
+            <Kpi title="Beyaz Yaka" value={workers.filter((w) => w.yaka === "Beyaz Yaka").length} />
+            <Kpi title="Mavi Yaka" value={workers.filter((w) => w.yaka === "Mavi Yaka").length} />
             <Kpi
               title="Pasif Personel"
               value={workers.filter((w) => !w.active).length}
@@ -185,6 +208,8 @@ export default function ProductionWorkersPage() {
                 <tr>
                   <Th>Ad Soyad</Th>
                   <Th>Birim</Th>
+                  <Th>Beyaz Yaka</Th>
+                  <Th>Mavi Yaka</Th>
                   <Th>Durum</Th>
                   <Th>İşlem</Th>
                 </tr>
@@ -195,6 +220,24 @@ export default function ProductionWorkersPage() {
                   <tr key={w.id} className="bg-white text-slate-900">
                     <Td>{w.full_name}</Td>
                     <Td>{w.department || "-"}</Td>
+                    <Td>
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 cursor-pointer accent-blue-600"
+                        checked={w.yaka === "Beyaz Yaka"}
+                        onChange={() => yakaDegistir(w, "Beyaz Yaka")}
+                        aria-label={`${w.full_name} beyaz yaka`}
+                      />
+                    </Td>
+                    <Td>
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 cursor-pointer accent-blue-600"
+                        checked={w.yaka === "Mavi Yaka"}
+                        onChange={() => yakaDegistir(w, "Mavi Yaka")}
+                        aria-label={`${w.full_name} mavi yaka`}
+                      />
+                    </Td>
                     <Td>
                       <span
                         className={
@@ -241,7 +284,7 @@ export default function ProductionWorkersPage() {
                 {filtreliWorkers.length === 0 && (
                   <tr>
                     <td
-                      colSpan={4}
+                      colSpan={6}
                       className="p-6 text-center text-slate-500"
                     >
                       Personel kaydı bulunamadı.
@@ -275,6 +318,11 @@ export default function ProductionWorkersPage() {
                   }
                   placeholder="Birim / Bölüm"
                   className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
+                />
+
+                <YakaSecimi
+                  value={editing.yaka || ""}
+                  onChange={(v) => setEditing({ ...editing, yaka: v || null })}
                 />
 
                 <select
@@ -312,6 +360,24 @@ export default function ProductionWorkersPage() {
         )}
       </section>
     </main>
+  );
+}
+
+function YakaSecimi({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex items-center gap-4 rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900">
+      {["Beyaz Yaka", "Mavi Yaka"].map((t) => (
+        <label key={t} className="flex items-center gap-2 cursor-pointer text-sm font-medium">
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-blue-600"
+            checked={value === t}
+            onChange={() => onChange(value === t ? "" : t)}
+          />
+          {t}
+        </label>
+      ))}
+    </div>
   );
 }
 

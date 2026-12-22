@@ -26,7 +26,6 @@ export const config = {
     "/dashboard/:path*",
     "/meeting/:path*",
     "/decision-records/:path*",
-    "/decisions/:path*",
     "/daily/:path*",
     "/activity-records/:path*",
     "/settings/:path*",

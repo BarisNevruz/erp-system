@@ -138,3 +138,48 @@ export async function asamaDurumKaydet(
   if (uErr) return "Üretim kaydı güncellenemedi: " + uErr.message;
   return null;
 }
+
+
+/** Tüm 13 aşamayı Yapıldı yapar; üretim %100, Tamamlandı, son aşama Sevk olur. */
+export async function uretimiTamamla(productionId: string, uretimNo: string): Promise<string | null> {
+  const { veri: mevcutlar, hata } = await asamalariGetir(productionId);
+  if (hata) return "Aşamalar okunamadı: " + hata;
+  const bu = bugun();
+
+  const eksikler = ASAMALAR.filter((a) => !mevcutlar.some((k) => k.stage_name === a));
+  if (eksikler.length > 0) {
+    const { error } = await supabase.from("production_plan_tasks").insert(
+      eksikler.map((a) => ({
+        production_id: productionId,
+        uretim_no: uretimNo || "",
+        stage_name: a,
+        start_date: bu,
+        end_date: bu,
+        durum: "Yapıldı",
+        completed: true,
+      }))
+    );
+    if (error) return "Aşamalar eklenemedi: " + error.message;
+  }
+
+  const guncellenecek = mevcutlar.filter((k) => durumOf(k) !== "Yapıldı");
+  for (const k of guncellenecek) {
+    const { error } = await supabase
+      .from("production_plan_tasks")
+      .update({ durum: "Yapıldı", completed: true, end_date: k.end_date || bu })
+      .eq("id", k.id);
+    if (error) return "Aşama güncellenemedi: " + error.message;
+  }
+
+  const { error: uErr } = await supabase
+    .from("production_tracking")
+    .update({
+      uretim_yuzdesi: 100,
+      uretim_durumu: "Tamamlandı",
+      son_asama: "Sevk",
+      bitis_tarihi: bu,
+    })
+    .eq("id", productionId);
+  if (uErr) return "Üretim kaydı güncellenemedi: " + uErr.message;
+  return null;
+}

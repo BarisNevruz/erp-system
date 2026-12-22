@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionLate } from "@/lib/production-status";
 import AsamaDiyagrami from "@/components/AsamaDiyagrami";
-import { ASAMALAR, durumOf, tumAsamalariGetir, type AsamaKayit } from "@/lib/asama";
+import { ASAMALAR, durumOf, tumAsamalariGetir, uretimiTamamla, type AsamaKayit } from "@/lib/asama";
 
 type CustomerOrder = {
   id: string;
@@ -75,9 +75,9 @@ export default function ProductionProjectsPage() {
   const formRef = useRef<HTMLDivElement>(null);
   const [selectedProductionId, setSelectedProductionId] = useState("");
   const [search, setSearch] = useState("");
+  const [asamaSurum, setAsamaSurum] = useState(0);
 
   const [uretimDurumu, setUretimDurumu] = useState("Planlandı");
-  const [uretimYuzdesi, setUretimYuzdesi] = useState(0);
   const [sonAsama, setSonAsama] = useState("Planlama");
   const [sorumlu, setSorumlu] = useState("");
   const [notlar, setNotlar] = useState("");
@@ -136,7 +136,6 @@ export default function ProductionProjectsPage() {
       const yeni = combined.find((r: Row) => r.id === selectedProductionId);
       if (yeni) {
         setUretimDurumu(yeni.uretim_durumu || "Planlandı");
-        setUretimYuzdesi(Number(yeni.uretim_yuzdesi || 0));
         setSonAsama(yeni.son_asama || "Planlama");
       }
     }
@@ -150,7 +149,6 @@ export default function ProductionProjectsPage() {
     if (!selected) return;
 
     setUretimDurumu(selected.uretim_durumu || "Planlandı");
-    setUretimYuzdesi(Number(selected.uretim_yuzdesi || 0));
     setSonAsama(selected.son_asama || "Planlama");
     setSorumlu(selected.sorumlu || "");
     setNotlar(selected.notlar || "");
@@ -164,18 +162,13 @@ export default function ProductionProjectsPage() {
       return;
     }
 
-    const percent = Math.max(0, Math.min(100, Number(uretimYuzdesi) || 0));
-
-    const finalStatus =
-      percent >= 100 && uretimDurumu !== "Sevk Edildi"
-        ? "Tamamlandı"
-        : uretimDurumu;
+    // Yüzde elle girilmez: aşama diyagramından hesaplanır, burada değiştirilmez.
+    const finalStatus = uretimDurumu;
 
     const { error } = await supabase
       .from("production_tracking")
       .update({
         uretim_durumu: finalStatus,
-        uretim_yuzdesi: percent,
         son_asama: sonAsama,
         sorumlu,
         notlar,
@@ -190,6 +183,17 @@ export default function ProductionProjectsPage() {
     }
 
     alert("Üretim ilerlemesi güncellendi.");
+    loadData();
+  }
+
+  async function tamamla(r: Row) {
+    if (!confirm(`${r.uretim_no || "Bu üretim"} için tüm aşamalar "Yapıldı" yapılacak ve üretim Tamamlandı (Sevk) olacak. Devam edilsin mi?`)) return;
+    const hata = await uretimiTamamla(r.id, r.uretim_no || "");
+    if (hata) {
+      alert(hata);
+      return;
+    }
+    setAsamaSurum((v) => v + 1);
     loadData();
   }
 
@@ -430,15 +434,6 @@ export default function ProductionProjectsPage() {
                 ))}
               </select>
 
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={uretimYuzdesi}
-                onChange={(e) => setUretimYuzdesi(Number(e.target.value))}
-                placeholder="Üretim %"
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
-              />
 
               <select
                 value={sorumlu}
@@ -495,7 +490,7 @@ export default function ProductionProjectsPage() {
             {selectedRow && (
               <div className="mt-5 border-t border-slate-200 pt-4">
                 <AsamaDiyagrami
-                  key={selectedRow.id}
+                  key={selectedRow.id + ":" + asamaSurum}
                   productionId={selectedRow.id}
                   uretimNo={selectedRow.uretim_no || ""}
                   onChanged={loadData}
@@ -601,6 +596,13 @@ export default function ProductionProjectsPage() {
                       <td className="px-2 py-1 text-slate-800">{r.sorumlu || "-"}</td>
                       <td className="px-2 py-1 text-slate-700 max-w-[220px] truncate" title={r.notlar || ""}>{r.notlar || "-"}</td>
                       <td className="px-2 py-1 whitespace-nowrap">
+                        <button
+                          onClick={() => tamamla(r)}
+                          disabled={r.uretim_durumu === "Tamamlandı" && Number(r.uretim_yuzdesi) >= 100 && r.son_asama === "Sevk"}
+                          className="bg-green-100 hover:bg-green-200 disabled:opacity-40 text-green-900 rounded-md px-2 py-0.5 text-xs font-semibold"
+                        >
+                          Tamamlandı
+                        </button>{" "}
                         <button
                           onClick={() => {
                             selectProduction(r.id);

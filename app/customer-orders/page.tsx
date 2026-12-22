@@ -180,12 +180,23 @@ export default function CustomerOrdersPage() {
     setForm(emptyForm);
   }
 
-  async function transferToProduction(order: CustomerOrder) {
-    const startNo = Number(order.siparis_no);
-    const adet = Number(order.adet) || 1;
+  // Sipariş no'nun sonundaki sayıyı artırarak üretim numaraları üretir: STR260394 x3 -> STR260394, STR260395, STR260396
+  function uretimNumaralari(siparisNo: string, adet: number): string[] | null {
+    const m = String(siparisNo || "").trim().match(/^(.*?)(\d+)$/);
+    if (!m) return null;
+    const onek = m[1];
+    const sayi = m[2];
+    const baslangic = Number(sayi);
+    if (!Number.isFinite(baslangic)) return null;
+    return Array.from({ length: adet }, (_, i) => onek + String(baslangic + i).padStart(sayi.length, "0"));
+  }
 
-    if (!order.siparis_no || isNaN(startNo)) {
-      alert("Üretime aktarım için sipariş no sayısal olmalıdır. Örn: 1001");
+  async function transferToProduction(order: CustomerOrder) {
+    const adet = Number(order.adet) || 1;
+    const numaralar = uretimNumaralari(order.siparis_no, adet);
+
+    if (!order.siparis_no || !numaralar) {
+      alert("Üretime aktarım için sipariş no'nun sonunda bir sayı olmalıdır. Örn: 1001 veya STR260394");
       return;
     }
 
@@ -199,10 +210,20 @@ export default function CustomerOrdersPage() {
       return;
     }
 
-    const rows = Array.from({ length: adet }, (_, i) => ({
+    // Aynı numara başka bir üretimde varsa çakışma olmasın.
+    const { data: cakisan } = await supabase
+      .from("production_tracking")
+      .select("uretim_no")
+      .in("uretim_no", numaralar);
+    if (cakisan && cakisan.length > 0) {
+      alert("Bu üretim numaraları zaten kullanılıyor: " + cakisan.map((c: any) => c.uretim_no).join(", "));
+      return;
+    }
+
+    const rows = numaralar.map((no) => ({
       project_id: order.id,
       customer_order_id: order.id,
-      uretim_no: String(startNo + i),
+      uretim_no: no,
       uretim_durumu: "Planlandı",
       uretim_yuzdesi: 0,
       son_asama: "",

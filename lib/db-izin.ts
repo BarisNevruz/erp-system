@@ -27,7 +27,7 @@ const ILETISIM = new Set(["mail_contacts", "mail_groups", "mail_recipients", "wh
 
 // Uygulamanın kullandığı tüm tablolar. Listede olmayan tabloya hiç erişilmez.
 export const TABLOLAR = new Set([
-  "customer_list", "customer_orders", "daily_activities", "decisions", "kaynakli_hesaplar",
+  "customer_list", "customer_orders", "daily_activities", "kaynakli_hesaplar",
   "mail_contacts", "mail_groups", "mail_recipients", "meeting_decisions", "product_types",
   "production_area_entries", "production_assignments", "production_plan_tasks",
   "production_progress", "production_projects", "production_tracking", "production_workers",
