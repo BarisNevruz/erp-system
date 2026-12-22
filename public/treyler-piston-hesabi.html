@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Treyler piston hesabı</title>
+<meta name="claude:search" content="Treyler ve araç üstü ekipman için hidrolik ve pnömatik silindir hesap programı. Damper, oto taşıyıcı katı, şase ve tampon uzatma, rampa, lift ve süspansiyon sekmelerinde değer girilir, çizim ve sonuç anında değişir. Sözlük, saha rehberi, standartlar, doğrulama ve rapor içerir. Hidrolik silindir hesaplayıcı.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#16181b,#f0f1f2);--mut:light-dark(#555b63,#aeb4bb);--ln:light-dark(#cfd3d8,#3b4046);--pn:light-dark(#f1f2f3,#1f2226);--sari:#ffc800;--kir:light-dark(#c4121f,#ff6b6b);--mav:light-dark(#0a5ea8,#62b0f5);--yes:light-dark(#176b2c,#6fd188);--cel:light-dark(#79818a,#7d858e);--sky:light-dark(#e9edf0,#22272c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:800;text-wrap:balance}h2{font-size:clamp(30px,5vw,44px)}h3{font-size:23px;margin:38px 0 12px}p{margin:0 0 12px}a{color:inherit}
+input,select,button{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--mav);outline-offset:2px}
+.ye{--k:var(--yes)}.no{--k:var(--kir)}small,.nt{color:var(--mut);font-size:14px}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--ln);vertical-align:top}td.ye,td.no{color:var(--k);font-weight:700}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7em}.stack td::before{content:attr(data-l);float:left;width:6.6em;margin-left:-7em;color:var(--mut)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sari);color:#16181b}header>div,main{max-width:1240px;margin:auto;padding-inline:clamp(16px,3vw,28px)}header h1{font-size:22px;padding:16px 0 10px}
+.ser{height:12px;background:repeating-linear-gradient(-45deg,#c4121f 0 26px,#fff 26px 52px)}
+#gr{display:flex;flex-wrap:wrap;gap:6px 22px}#gr button{background:none;border:0;border-bottom:4px solid transparent;min-height:44px;padding:0;font-weight:700;cursor:pointer}#gr button[aria-pressed=true]{border-color:#16181b}
+#sk{display:flex;overflow-x:auto;gap:4px;background:#16181b;padding:8px clamp(16px,3vw,28px);scrollbar-width:thin;scrollbar-color:#777 transparent}#sk a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:4px;font-weight:500}#sk a[aria-current]{background:var(--sari);color:#16181b;font-weight:700}
+@media(min-width:1000px){#sk{flex-wrap:wrap;padding-inline:max(28px,calc((100vw - 1240px)/2 + 28px))}#sk a{padding:7px 12px}}
+</style>
+<header><div><h1>Treyler piston hesabı</h1><nav id="gr" aria-label="Bölümler"></nav></div><div class="ser" style="max-width:none"></div></header><nav id="sk" aria-label="Sekmeler"></nav>
+<style>
+main{padding-block:26px 70px}.bas{margin-bottom:22px}.bas p{font-size:18px;max-width:68ch;margin:10px 0 0}
+.iki{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}@media(min-width:900px){.iki{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.sag{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow-y:auto;padding:4px 12px 4px 4px;scrollbar-width:thin}}
+.ciz{background:var(--sky);border-radius:6px;overflow:hidden}.ciz svg{overflow:visible;display:block;width:100%;height:100%;max-height:480px}
+.ciz *{vector-effect:non-scaling-stroke}.oy{display:flex;gap:14px;align-items:center;margin:12px 0}.oy input{flex:1;height:44px;accent-color:var(--kir)}
+.bt{display:inline-block;background:var(--ink);color:var(--bg);border:0;border-radius:4px;min-height:44px;padding:10px 18px;font-weight:700;cursor:pointer;text-decoration:none}.kc{background:none;border:1px solid var(--ln);border-radius:4px;min-height:40px;padding:4px 12px;cursor:pointer}
+.can{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px;margin:0 0 14px}dt{font-size:14px;color:var(--mut)}dd{margin:0;font-weight:700;font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums}
+.kr0{padding:13px 16px;border-radius:6px;background:var(--k);color:var(--bg)}.kr0 b{display:block;font-size:19px}
+.ayr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}.ayr input{width:20px;height:20px;vertical-align:-4px;accent-color:var(--kir)}
+.gp{border-top:3px solid var(--ink);margin-top:14px}.gp summary{font-weight:800;font-size:19px;padding:12px 0;cursor:pointer}div.gp{padding-top:14px}.als{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 18px;padding-bottom:12px}.genis{grid-column:1/-1}
+.al label,.lb{display:block;font-weight:700;margin-bottom:4px}.al input,.al select,#ara{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1px solid var(--cel);border-radius:4px;background:var(--bg)}.gi{display:flex;align-items:center;gap:8px}.gi i{flex:none;font-style:normal;color:var(--mut);font-size:14px}[aria-invalid=true]{border:2px solid var(--kir)!important}.mu{margin-top:6px}
+.ac{font-size:14px;line-height:1.42;color:var(--mut);margin:6px 0 0}.kisa .ac{display:none}.kad td{padding:4px 6px 4px 0;border:0}.kad th{border:0;padding:0;font-size:14px}
+.oz{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px;margin:0}.oz dd{font-size:29px;font-weight:800}
+.kon{display:grid;gap:0 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.kon.tek{grid-template-columns:minmax(0,1fr);margin-top:12px}.kon>div{border-top:1px solid var(--ln);padding:12px 0;display:flex;gap:14px}.kon>div>b{flex:0 0 76px;color:var(--k);line-height:1.3}.kon strong{font-size:17px}.kon span{color:var(--mut)}.kon p{margin:3px 0 0;font-size:15px}.kon em{font-style:normal;font-weight:700;color:var(--kir)}
+.grf{display:flex;flex-wrap:wrap;gap:28px;cursor:pointer}.grf svg{display:block;max-width:100%;height:auto}
+.adm,.sah{padding-left:24px;max-width:80ch}.adm li,.sah li{margin-bottom:12px}.adm p{margin:2px 0 6px}code{display:block;font:500 15px/1.5 ui-monospace,Consolas,monospace;background:var(--pn);padding:6px 10px;overflow-wrap:anywhere}.sy{font-weight:700;margin-top:2px}.std{padding-left:20px;max-width:85ch}
+.met{max-width:900px}.bf{font-size:clamp(28px,5vw,42px);font-weight:800;background:var(--sari);color:#16181b;padding:18px 20px;border-radius:6px}.sz{border-top:1px solid var(--ln);padding:12px 0}.sz p{margin:3px 0 0}#szl{margin-top:16px}
+#rp{margin-top:20px;border:1px solid var(--ln);padding:clamp(16px,4vw,40px)}#rp h2{font-size:29px;margin-bottom:14px}#rp li{margin-bottom:8px;overflow-wrap:anywhere}.rs{color:var(--k);font-size:19px}.imz td{width:50%;padding-block:16px 50px}
+.zem{fill:light-dark(#c9c2b4,#3d3a34)}.zl{stroke:light-dark(#7c7466,#8a8375);stroke-width:2}.sase{fill:light-dark(#4a5159,#69727b)}.dis{fill:light-dark(#4a5159,#69727b)}.ic{fill:#e0b000}.kas{fill:light-dark(#2b3138,#959ea8)}.kasa2{fill:light-dark(#bcc4cc,#4a525a);opacity:.75}.kab2{fill:light-dark(#8c959e,#343a41)}.kab{fill:#ffc800;stroke:#16181b;stroke-width:1}.cam{fill:light-dark(#dcebf5,#1b262e)}.yuk{fill:#b9853f}.yari{opacity:.93}.las{fill:#16181b;stroke:light-dark(#16181b,#8a9199);stroke-width:1}.jant{fill:#c3c9cf}.arb{fill:#0a5ea8}.arb2{fill:#c4121f}.dir{fill:light-dark(#8c959e,#59626b);opacity:.55}.uya{fill:#ffc800;stroke:#16181b;stroke-width:1}
+.gov{fill:light-dark(#fff,#2a2f35);stroke:light-dark(#16181b,#e8eaec);stroke-width:1.5}.kr{fill:#dfe4e8;stroke:#16181b;stroke-width:1}.kr2{fill:#aeb6be;stroke:#16181b;stroke-width:1}.yag{fill:#d9202e}.hava{fill:#2f8bd8}.pim{fill:#ffc800;stroke:#16181b;stroke-width:1.5}.kil{fill:#c4121f;stroke:#fff;stroke-width:1.5}.agm{fill:var(--bg);stroke:var(--ink);stroke-width:2.5}.kol{stroke:light-dark(#2b3138,#aab3bc);stroke-width:9;stroke-linecap:round}.kol2{stroke:var(--cel);stroke-width:5}
+.kv,.ky,.kh,.fr{stroke-width:3;fill:none}.kv{stroke:var(--ink)}.ky{stroke:var(--kir)}.kh{stroke:var(--mav)}.fr{stroke:light-dark(#8a4b00,#ffb35c)}.kv.dolu{fill:var(--ink)}.ky.dolu{fill:var(--kir)}.kh.dolu{fill:var(--mav)}.fr.dolu{fill:light-dark(#8a4b00,#ffb35c)}.yay{fill:none;stroke:var(--ink);stroke-width:2}.olc{stroke:var(--mut);stroke-width:1.5}.hp,.ht{fill:none;stroke:#d9202e;stroke-width:5}.ht{stroke:#2f8bd8}.ok1{fill:#fff}.dol{fill:#c4121f}
+text{fill:var(--ink);font-family:Barlow,"Segoe UI",Arial,sans-serif}.ciz text{paint-order:stroke;stroke:var(--sky);stroke-width:4px;stroke-linejoin:round}.tb{font-weight:700}.ts{fill:var(--mut)}
+.iz{stroke:var(--ln)}.lim{stroke:var(--kir);stroke-width:2;stroke-dasharray:7 5}.limt{fill:var(--kir)}.eg{fill:none;stroke-width:2.5}.eg0{stroke:var(--ink)}.eg1{stroke:var(--mav)}.e0{fill:var(--ink)}.e1{fill:var(--mav)}.im{stroke:var(--mut)}.nk{fill:var(--sari);stroke:#16181b;stroke-width:2}
+@media print{:root{color-scheme:light}header,#sk,.yz0{display:none!important}main{padding:0}#rp{border:0;padding:0}body{font-size:12px}h3{break-after:avoid}tr,li,.ciz{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+<main id="ana"></main>
+<noscript><p style="padding:20px">Bu program için JavaScript açık olmalı.</p></noscript>
+<script>
+/* ===== HESAP MOTORU =====  iç birimler: mm, N, MPa (1 MPa = 10 bar), kg, derece */
+const SB={g:9.80665,E:210000,patm:1.01325,pANR:1.0,rhoYag:870};
+const PI=Math.PI, rad=d=>d*PI/180, der=r=>r*180/PI;
+const alan=D=>PI/4*D*D;
+const atalet=(Do,Di=0)=>PI/64*(Do**4-Di**4);
+const ISO_PISTON=[8,10,12,16,20,25,32,40,50,60,63,80,90,100,110,125,140,160,180,200,220,250,280,320,360,400];
+const ustCap=D=>ISO_PISTON.find(x=>x>=D-1e-6)||null;
+/* Kademeli kolon, iki ucu mafsallı: en küçük burkulma yükü (Euler-Bernoulli, transfer yöntemi) */
+function burkKademeli(segs,E=SB.E){
+  segs=segs.filter(s=>s.L>1e-6);const L=segs.reduce((a,s)=>a+s.L,0);
+  const Imin=Math.min(...segs.map(s=>s.I)),Imax=Math.max(...segs.map(s=>s.I));
+  const uc=P=>{let y=0,v=1;for(const s of segs){const k=Math.sqrt(P/(E*s.I)),c=Math.cos(k*s.L),n=Math.sin(k*s.L);[y,v]=[y*c+v/k*n,-y*k*n+v*c]}return y};
+  let a=PI*PI*E*Imin/L/L*.999,b=PI*PI*E*Imax/L/L*1.001;const n=400,r=(b/a)**(1/n);
+  let x=a,hi=b;for(let i=0;i<n;i++){const y=x*r;if(uc(y)<=0){hi=y;break}x=y}
+  for(let i=0;i<60;i++){const m=(x+hi)/2;uc(m)>0?x=m:hi=m}
+  return (x+hi)/2;
+}
+/* Tek milli silindir: Euler + kısa milde Johnson; milin tüm boy boyunca aynı kesit olduğu kabulü (güvenli taraf) */
+function burkMil(d,L,K,Re,E=SB.E){
+  const I=atalet(d),A=alan(d),i=d/4,lam=K*L/i,lg=Math.sqrt(2*PI*PI*E/Re);
+  return lam>=lg?{P:PI*PI*E*I/(K*L)**2,lam,lg,yon:'Euler'}:{P:A*Re*(1-Re*lam*lam/(4*PI*PI*E)),lam,lg,yon:'Johnson'};
+}
+/* Kapalı uçlu kalın cidar, iç yüzeyde von Mises (Lamé) */
+const vmCidar=(p,Do,Di)=>Math.sqrt(3)*p*Do*Do/(Do*Do-Di*Di);
+/* ISO 6358 debi: C [dm3/(s bar)], mutlak basınç [bar] -> dm3/s ANR */
+function debi6358(C,b,p1,p2){const r=p2/p1;if(r>=1)return 0;return C*p1*(r<=b?1:Math.sqrt(1-((r-b)/(1-b))**2))}
+const havaTuketim=(Vlitre,pbar)=>Vlitre*(pbar+SB.patm)/SB.patm;
+const pompa=(V,n,ev,p,ehm)=>{const Q=V*n*ev/1000,Ph=p*Q/600,P=Ph/(ev*ehm),T=V*p/(20*PI*ehm);return{Q,Ph,P,T}};
+const boruHiz=(Q,d)=>Q/6e4/(PI/4*(d/1000)**2);
+const boruCap=(Q,v)=>Math.sqrt(4*Q/6e4/(PI*v))*1000;
+function boruKayip(Q,d,L,nu){const v=boruHiz(Q,d),Re=v*d/1000/(nu*1e-6),f=Re<2300?64/Re:.3164/Re**.25;return{v,Re,dp:f*L/(d/1000)*SB.rhoYag*v*v/2/1e5}}
+
+/* ---- silindir yardımcıları ---- */
+function kademeler(q){ // {D,t,s}[] büyükten küçüğe
+  return q.tip==='tele'?[...q.kad].map(k=>({D:+k[0],t:+k[1],s:+k[2]})).sort((a,b)=>b.D-a.D):null}
+const strokTop=q=>q.tip==='tele'?kademeler(q).reduce((a,k)=>a+k.s,0):q.strok;
+function aktif(q,s){const K=kademeler(q);let c=0;for(let i=0;i<K.length;i++){c+=K[i].s;if(s<c-1e-6||i===K.length-1)return i}}
+function hacim1(q,s){ // bir silindir, uzama s: mm3
+  if(q.tip!=='tele')return alan(q.D)*s;let V=0;for(const k of kademeler(q)){const x=Math.min(k.s,Math.max(0,s));V+=alan(k.D)*x;s-=k.s}return V}
+function burk(q,s){
+  if(q.tip==='koruk')return{P:Infinity,yon:'-'};
+  const K=+q.K||1;
+  if(q.tip==='tele'){
+    if(q.Fkat>0&&!q._m){const m={...q,_m:1},S=strokTop(q);return{P:q.Fkat*1000*burk(m,s).P/burk(m,S).P,yon:'katalog değerine göre ölçekli'}}
+    const ks=kademeler(q);let r=Math.max(0,s);const g=ks[0].D+2*q.tg;
+    const seg=[{L:q.Lk*K,I:atalet(g,ks[0].D)}];
+    for(const k of ks){const x=Math.min(k.s,r);r-=x;if(x>0)seg.push({L:x*K,I:atalet(k.D,Math.max(0,k.D-2*k.t))})}
+    const son=ks[aktif(q,s)],Aa=alan(son.D)-alan(Math.max(0,son.D-2*son.t));
+    return{P:Math.min(burkKademeli(seg),Aa*q.Re),yon:'kademeli kolon'}}
+  return burkMil(q.d,q.Lk+Math.max(0,s),K,q.Re)}
+/* Bir çalışma noktası: F (+itme, -çekme), uzama s */
+function nokta(q,F,s){
+  let A,k=0,cek=F<0;
+  if(q.tip==='tele'){k=aktif(q,s);A=alan(kademeler(q)[k].D)}
+  else A=cek&&q.tip!=='koruk'?alan(q.D)-alan(q.d):alan(q.D);
+  const p=Math.abs(F)/A*10;
+  const b=F>0?burk(q,s):{P:Infinity,yon:'-'};
+  return{F,s,A,p,k,cek,Pcr:b.P,yon:b.yon,sb:F>0?b.P/F:Infinity,lam:b.lam,lg:b.lg};
+}
+const pKul=q=>q.akis==='pno'?q.p*q.yo:q.p/(1+q.yed/100); // tasarımda kullanılabilir basınç, bar
+
+/* ---- sistem çözücüler: her biri pts[] döndürür ---- */
+function cozMafsal(q,N=120){
+  const pts=[],B=[q.bx,q.by],T=[q.tx,q.ty];
+  for(let i=0;i<=N;i++){
+    const th=q.a0+(q.a1-q.a0)*i/N,c=Math.cos(rad(th)),s=Math.sin(rad(th));
+    const t=[T[0]*c-T[1]*s,T[0]*s+T[1]*c],v=[t[0]-B[0],t[1]-B[1]],L=Math.hypot(...v);
+    const kol=(B[0]*v[1]-B[1]*v[0])/L;
+    let f=1;if(q.bos==='var')f=th<=q.ab?1:th>=q.ae?0:1-(th-q.ab)/(q.ae-q.ab);
+    const e=rad(th+(q.eg||0)),X=(x,y)=>x*Math.cos(e)-y*Math.sin(e),Y=(x,y)=>x*Math.sin(e)+y*Math.cos(e);
+    const Wy=q.my*f*SB.g,Wk=q.mk*SB.g,M=Wy*X(q.gx,q.gy)+Wk*X(q.hx,q.hy);
+    const F=q.kd*M/kol/q.eta/q.n;
+    pts.push({x:th,t,L,kol,M,f,ycg:Y(q.gx,q.gy),ykg:Y(q.hx,q.hy),Wy,Wk,...nokta(q,F,L-q.Lk)});
+  }
+  return pts}
+function koseYuk(q){const a=.5+q.ex/q.Lx,b=.5+q.ey/q.Ly;return q.n==4?a*b:q.n==2?a:1}
+function cozDusey(q,N=60){
+  const W=(q.my+q.mk)*SB.g,pay=koseYuk(q),pts=[];
+  for(let i=0;i<=N;i++){const h=q.H*i/N;const F=q.kd*W*pay*q.i/q.eta;pts.push({x:h,L:q.Lk+h/q.i,W,pay,...nokta(q,F,h/q.i)})}return pts}
+function cozKizak(q,N=60,yon=1){ // yon 1 açma (itme), -1 kapama (çekme)
+  const pts=[],m=q.my+q.mk,W=m*SB.g,al=rad(q.eg||0);
+  for(let i=0;i<=N;i++){const s=q.S*i/N;let kat=1,c=0,a=0;
+    if(q.kon==='evet'){c=q.c0+s;a=q.a0k-s;kat=a<=0?Infinity:c>0?1+2*c/a:1}
+    const Nn=W*Math.cos(al)*kat,Fs=q.mus*Nn,Fr=(q.mt||0)*SB.g*Math.cos(al)*(q.crr||0),Fe=(W+(q.mt||0)*SB.g)*Math.sin(al)*yon;
+    const Fi=q.ta>0?(m+(q.mt||0))*(2*q.S/1000/(q.ta*q.ta)):0; 
+    const top=Fs+Fr+Fe+(q.Fek||0)+Fi,F=yon*q.kd*top/Math.cos(rad(q.bet||0))/q.eta/q.n;
+    pts.push({x:s,L:q.Lk+s,kat,c,a,Nn,Fs,Fr,Fe,Fi,top,W,...nokta(q,F,s)})}return pts}
+function cozKol(q,N=60){
+  const pts=[],W=q.my*SB.g;
+  for(let i=0;i<=N;i++){const z=q.H*i/N,F=q.kd*W*q.ka/(q.kb*Math.cos(rad(q.bet||0)))/q.eta/q.n;
+    const s=z*q.kb/q.ka;pts.push({x:z,L:q.Lk+s,W,...nokta(q,F,s)})}return pts}
+function kingpin(W,mu,B,E){return W*mu*Math.sqrt(B*B/8+E*E)}
+function cozDireksiyon(q,N=60){
+  const pts=[],W=q.my*SB.g,T=kingpin(W,q.mus,q.Bl,q.El);
+  for(let i=0;i<=N;i++){const a=-q.dm+2*q.dm*i/N,kol=q.kb*Math.cos(rad(a)),F=q.kd*T/kol/q.eta/q.n;
+    const s=q.kb*(Math.sin(rad(a))+Math.sin(rad(q.dm)));
+    const P=nokta(q,F,s),C=nokta(q,-F,s);pts.push({x:a,L:q.Lk+s,T,kol,W,...P,pc:C.p})}return pts}
+function cozDogrudan(q,N=40){const pts=[];for(let i=0;i<=N;i++){const s=q.S*i/N;pts.push({x:s,L:q.Lk+s,...nokta(q,q.kd*q.Fi*1000/q.eta/q.n,s)})}return pts}
+const COZ={dogrudan:cozDogrudan,mafsal:cozMafsal,dusey:cozDusey,kizak:cozKizak,kol:cozKol,direksiyon:cozDireksiyon};
+
+/* süre: uzama pts boyunca, hidrolik V/Q, pnömatik ISO 6358 */
+function sureler(q,pts){let t=0;const out=[0];
+  for(let i=1;i<pts.length;i++){const dV=Math.abs(hacim1(q,pts[i].s)-hacim1(q,pts[i-1].s))*q.n/1e6; // litre
+    if(q.akis==='pno'){const p1=q.p+SB.patm,p2=Math.min((pts[i].p||0)+SB.patm,p1*.999),qn=debi6358(q.C,.3,p1,p2);t+=dV*p2/SB.pANR/qn}
+    else t+=dV/q.Q*60;out.push(t)}return out}
+
+/* ---- tüm kontroller ---- */
+function hesapla(mot,q){
+  const pts=COZ[mot](q),ts=sureler(q,pts),K=[],ek={};
+  let hep=pts;if(mot==='kizak'){ek.don=cozKizak(q,60,-1);hep=pts.concat(ek.don)}
+  if(mot==='dogrudan'&&q.Fc>0){ek.don=pts.map(p=>({x:p.x,L:p.L,...nokta(q,-q.kd*q.Fc*1000/q.eta/q.n,p.s)}));hep=pts.concat(ek.don)}
+  const en=(a,f)=>a.reduce((m,p)=>f(p)>f(m)?p:m,a[0]);
+  const pm=en(hep,p=>p.p),fm=en(hep,p=>Math.abs(p.F)),bm=en(hep,p=>-p.sb);
+  const pkul=pKul(q),Ls=pts.map(p=>p.L),Lmin=Math.min(...Ls),Lmax=Math.max(...Ls),str=strokTop(q);
+  const add=(ad,deg,sin,ok,ne,uy)=>K.push({ad,deg,sin,ok,ne,uy});
+  const f=(x,n=1)=>isFinite(x)?x.toLocaleString('tr-TR',{maximumFractionDigits:n,minimumFractionDigits:0}):'∞';
+  const pcmax=mot==='direksiyon'?en(pts,p=>p.pc).pc:0,pmax=Math.max(pm.p,pcmax);
+  add(q.akis==='pno'?'Basınç yeterli mi (yük oranı)':'Basınç yeterli mi',f(pmax)+' bar','en çok '+f(pkul)+' bar',pmax<=pkul,
+    q.akis==='pno'?`Pistonun yükü yenmesi için gereken basınç, hattaki ${f(q.p)} bar basıncın %${f(q.yo*100,0)}'ını aşmamalı; aşarsa hareket yavaşlar, durur.`:`Gereken basınç, emniyet valfi ayarının (${f(q.p)} bar) %${f(q.yed,0)} altında kalmalı; yoksa valf açılır, yük kalkmaz.`,
+    'Piston çapını büyütün, silindir adedini artırın veya bağlantı noktasını mafsaldan uzaklaştırın.');
+  if(mot==='mafsal'){
+    const mk=Math.min(...pts.map(p=>Math.abs(p.kol))),don=pts.some((p,i)=>i&&p.kol*pts[i-1].kol<=0);
+    add('Ölü nokta yok',don?'silindir ekseni mafsaldan geçiyor':'en kısa kuvvet kolu '+f(mk,0)+' mm','50 mm üstü',!don&&mk>50,'Silindirin ekseni mafsal merkezine çok yaklaşırsa kuvvet kolu sıfıra iner, gereken kuvvet sonsuza gider.','Alt veya üst pim yerini değiştirin.')}
+  if(q.tip!=='koruk'){
+   add('Kapalı boy sığıyor mu',f(Lmin,0)+' mm','en az '+f(q.Lk,0)+' mm',Lmin>=q.Lk-.5,'İki pim arası en kısa mesafe silindirin kapalı boyundan küçükse silindir yerine takılamaz.','Pim yerlerini açın veya kapalı boyu daha kısa silindir seçin.');
+   add('Strok yetiyor mu',f(Lmax-q.Lk,0)+' mm gerekli','en çok '+f(str,0)+' mm',Lmax-q.Lk<=str+.5,'Gereken toplam uzama silindirin strokundan büyükse hareket tamamlanmaz.','Strok uzunluğunu artırın veya hedef açıyı/uzamayı küçültün.');
+   const kis=q.tip==='tele'?Math.max(...kademeler(q).map(k=>k.s)):str;
+   add('Kapalı boy gerçekçi mi',f(q.Lk,0)+' mm','en az '+f(kis+60,0)+' mm',q.Lk>=kis+60,'Kapalı silindir, en uzun parçasının strokundan daha kısa olamaz; başlık, piston ve gözler için de yer gerekir. Kesin değer üretici resminden alınır.','Kapalı boyu üretici kataloğundan girin.')}
+  if(q.tip==='tek'||q.tip==='tele'||q.tip==='koruk'){const c=hep.some(p=>p.F<-1);if(c&&!(mot==='kizak'&&q.tip==='koruk'))add('Tek etkili silindir yeterli mi','çekme kuvveti gerekiyor','yalnız itme',false,'Bu hareketin bir bölümünde yük silindiri çekiyor. Tek etkili silindir çekemez, parça kontrolsüz düşebilir.','Çift etkili silindir seçin.')}
+  if(q.tip!=='koruk')add('Burkulma emniyeti',isFinite(bm.sb)?f(bm.sb,2)+' kat':'itme yok','en az '+f(q.Sb,1)+' kat',bm.sb>=q.Sb,`Uzun ince mil bastırılınca yana bel verir. Kritik yük ${f(bm.Pcr/1000,0)} kN, uygulanan ${f(bm.F/1000)} kN (${bm.yon}).`,'Mil çapını büyütün, stroku kısaltın veya silindiri çekmeye çalışacak şekilde bağlayın.');
+  // cidar
+  const tp=q.p/10*1.5;
+  if(q.tip==='tele'){let kt=null;const ks=kademeler(q);const L=[['gövde',ks[0].D+2*q.tg,ks[0].D],...ks.map((k,i)=>[(i+1)+'. kademe',k.D,k.D-2*k.t])];
+    for(const [a,o,i] of L){const s=i<=0?0:vmCidar(tp,o,i);if(!kt||s>kt.s)kt={a,s}}
+    ek.cid=kt;add('Boru et kalınlığı',f(kt.s,0)+' MPa ('+kt.a+')','en çok '+f(q.Re,0)+' MPa',kt.s<=q.Re,'Çalışma basıncının 1,5 katı test basıncında borunun iç yüzünde oluşan bileşke gerilme, çeliğin akma sınırını geçmemeli.','Et kalınlığını artırın.')}
+  else if(q.tip!=='koruk'){const s=vmCidar(tp,q.D+2*q.tg,q.D),r=q.akis==='pno'?q.Rg:q.Re;ek.cid={a:'gövde',s};add('Boru et kalınlığı',f(s,0)+' MPa','en çok '+f(r,0)+' MPa',s<=r,'Çalışma basıncının 1,5 katı test basıncında borunun iç yüzünde oluşan bileşke gerilme, malzemenin akma sınırını geçmemeli.','Et kalınlığını artırın.')}
+  // pim (EN 1993-1-8 Tablo 3.10), yük katsayısı 1.5
+  if(q.dp>0&&q.tip!=='koruk'){const Fvalf=q.p/10*alan(q.tip==='tele'?kademeler(q)[0].D:q.D),Fd=1.5*Math.max(Math.abs(fm.F),Fvalf),Fv=2*.6*alan(q.dp)*q.fup/1.25,Fb=1.5*q.te*q.dp*q.fye;
+    ek.pim={Fd,Fv,Fb};
+    add('Pim kesmesi','%'+f(Fd/Fv*100,0)+' dolu','en çok %100',Fd<=Fv,`Pim iki yüzden kesilir. Yük sıkışırsa silindir valf ayarındaki tam gücüyle iter; bu kuvvetin 1,5 katı ${f(Fd/1000)} kN, pimin dayanımı ${f(Fv/1000)} kN.`,'Pim çapını büyütün veya daha dayanımlı çelik seçin.');
+    add('Göz (kulak) ezilmesi','%'+f(Fd/Fb*100,0)+' dolu','en çok %100',Fd<=Fb,`Pimin deliğe bastığı yüzey ezilmemeli. Dayanım ${f(Fb/1000)} kN.`,'Kulak sacını kalınlaştırın veya pimi büyütün.')}
+  // hız
+  const T=ts[ts.length-1],V1=hacim1(q,Math.max(0,Lmax-q.Lk))-hacim1(q,Math.max(0,Lmin-q.Lk)),Vt=V1*q.n/1e6;
+  let vmax=0;for(let i=1;i<pts.length;i++){const dt=ts[i]-ts[i-1];if(dt>0)vmax=Math.max(vmax,Math.abs(pts[i].L-pts[i-1].L)/1000/dt)}
+  if(q.tip!=='koruk'){const vs=q.akis==='pno'?.5:q.tip==='tele'?.36:.5;add('Piston hızı',isFinite(T)?f(vmax,3)+' m/s':'hareket yok','en çok '+f(vs,2)+' m/s',isFinite(T)&&vmax<=vs,q.tip==='tele'?'En ince kademe en hızlı çıkar. Hyva ve Penta föylerindeki azami debiler, strok sonu valfi (knock-off) olmadan yaklaşık 0,35 m/s, valfli yaklaşık 0,49 m/s eder. Daha hızlısı kademe sonunda darbe yapar.':'Çok hızlı piston, strok sonunda darbe yapar ve keçeyi yıpratır. Sınır yaygın pratik değerdir; kataloğunuzu esas alın.','Debiyi azaltın veya kısma valfi kullanın.')}
+  // sisteme özel
+  if(mot==='mafsal'&&q.iz>0){const s=pts[pts.length-1],mt=q.my+q.mk+q.ms,h=(q.my*(q.h0+s.ycg)+q.mk*(q.h0+s.ykg)+q.ms*q.hs)/mt,kr=der(Math.atan(q.iz/2/h));ek.dev={h,kr};
+    add('Yana devrilme payı',f(kr-q.ye,1)+'°','en az 7°',kr-q.ye>=7,`Kasa tam kalkık ve yük dökülmemişken ağırlık merkezi yerden ${f(h/1000,2)} m yüksekte. Rijit araç ${f(kr)}° yan eğimde devrilir; zemin eğimi ${f(q.ye)}° düşüldü. Yay ve lastik esnemesi gerçek payı daha da azaltır. IRTE A sınıfı araçtan 7° ister.`,'Zemini düzeltin, kaldırma açısını küçültün, yükü azaltın.')}
+  if(mot==='dusey'&&q.n>1){const d=q.H*q.se/100;ek.sen=d;add('Kaldırma eşitliği (senkron)',f(d,0)+' mm fark','en çok '+f(q.sl,0)+' mm',d<=q.sl,'Silindirlere giden yağ eşit bölünmezse platform çarpılır. Akış bölücünün hata yüzdesi kaldırma yüksekliğiyle çarpılır.','Daha hassas akış bölücü, seri bağlı silindir veya mekanik eşitleme (mil, zincir) kullanın.')}
+  if(mot==='kizak'&&q.kon==='evet'){const a=q.a0k-q.S;add('Son binme boyu',f(a,0)+' mm','en az '+f(q.am,0)+' mm',a>=q.am,'Tam açıkken iç profil dış profilin içinde yeterince kalmalı; kısa binme sıkışmaya ve kırılmaya yol açar.','Uzatmayı kısaltın veya iç profili uzatın.')}
+  if(q.R58==='evet'){const G=q.mAz*SB.g,P2=Math.min(180e3,.85*G),P1=Math.min(100e3,.5*G),Fv=q.nk*2*.6*alan(q.dk)*q.fuk/1.25;ek.r58={P1,P2,Fv};
+    add('Kilit pimi, UN R58 kuvveti','%'+f(P2/Fv*100,0)+' dolu','en çok %100',P2<=Fv,`Arkadan çarpma deneyinde uygulanan en büyük yatay kuvvet ${f(P2/1000)} kN (180 kN veya azami kütle ağırlığının %85'i, küçük olan). Bu kuvvet silindire değil mekanik kilide gelmelidir. Yalnız pim kesmesi kontrol edilir; tampon profili ve kaynaklar için deney gerekir.`,'Kilit pimi çapını veya sayısını artırın.')}
+  // çap önerisi
+  let Dg=0;for(const p of hep){const F=Math.abs(p.F),A=F/(pkul/10);Dg=Math.max(Dg,p.cek&&q.tip!=='koruk'?Math.sqrt(4*A/PI+(q.d||0)**2):Math.sqrt(4*A/PI))}
+  if(mot==='direksiyon')Dg=Math.max(Dg,Math.sqrt(4*Math.abs(fm.F)/(pkul/10)/PI+q.d**2));
+  // hava
+  let hv=null;if(q.akis==='pno'){const A2=q.tip==='cift'?1-(q.d/q.D)**2:0,V=Vt*(1+A2),q1=havaTuketim(V,q.p);hv={cev:q1,dp:q1*SB.patm/q.Vt,say:Math.max(0,Math.floor((q.p-Math.min(q.p,pmax/ .9))/(q1*SB.patm/q.Vt)))}}
+  const Pg=q.akis==='pno'?null:{P:pmax*q.Q/600/.85,Qh:q.hs2>0?Vt/q.hs2*60:null};
+  return{pts,ts,K,ek,pm,fm,bm,pmax,pkul,Lmin,Lmax,str,T,Vt,vmax,Dg,Ds:ustCap(Dg),hv,Pg,ok:K.every(k=>k.ok)};
+}
+/* ===== VERİ SÖZLÜĞÜ: anahtar:[ad, birim, ne işe yarar, nasıl ölçülür/bulunur] ===== */
+const P={
+akis:['Çalışma akışkanı','','Pistonu iten şey: hidrolikte yağ, pnömatikte basınçlı hava. Yağ sıkışmaz ve 100–250 bar çalışır, ağır yük için uygundur. Hava sıkışır ve treylerde 6–8 bar civarındadır, hafif işler için uygundur.','Devrede yağ pompası varsa hidrolik, hava tüpü varsa pnömatik.'],
+tip:['Silindir tipi','','Tek etkili yalnız iter, geri dönüşü yük yapar. Çift etkili hem iter hem çeker. Teleskopik, iç içe borulardan oluşur ve kısa kapalı boydan uzun strok verir. Körük, lastik hava yastığıdır.','Silindirde tek hortum varsa tek etkili, iki hortum varsa çift etkilidir.'],
+n:['Silindir adedi','adet','Aynı yükü paylaşan silindir sayısı. Program yükün eşit paylaşıldığını kabul eder.','Aynı işi yapan silindirleri sayın.'],
+D:['Piston çapı (gövde iç çapı)','mm','Basıncın bastığı dairenin çapı. Kuvvet çapın karesiyle artar: çap 2 katına çıkarsa kuvvet 4 katına çıkar.','Gövde borusunun İÇ çapıdır. Dış çaptan iki et kalınlığını çıkarın veya etikete bakın.'],
+d:['Mil (rod) çapı','mm','Dışarı çıkan krom milin çapı. Burkulmaya karşı direnci ve çekme kuvvetini belirler.','Krom mili kumpasla ölçün.'],
+strok:['Strok','mm','Milin girip çıktığı toplam mesafe.','Tam açık boydan tam kapalı boyu çıkarın.'],
+Lk:['Kapalı boy (pimden pime)','mm','Silindir tam kapalıyken iki bağlantı piminin merkezleri arası. Silindirin yerine sığıp sığmadığını belirler.','Silindir kapalıyken iki pim merkezi arasını metreyle ölçün.'],
+tg:['Gövde et kalınlığı','mm','Dış borunun duvar kalınlığı. Basınca dayanımı belirler.','Kumpasla boru ağzından veya (dış çap − iç çap) / 2.'],
+kad:['Teleskop kademeleri','mm','Her kademenin etkili (dış) çapı, et kalınlığı ve stroku. En kalın kademe önce çıkar; ince kademeye geçince aynı kuvvet için basınç yükselir.','Üretici kataloğundaki kademe tablosundan girin. Et kalınlığı katalogda yoksa üreticiye sorun.'],
+Fkat:['Katalog burkulma yükü (varsa)','kN','Üretici tam açık silindirin kritik burkulma kuvvetini veriyorsa buraya yazın; program kendi hesabı yerine bunu kullanır. 0 = bilinmiyor.','Katalogda "critical cylinder force fully extended" veya "buckling" satırı.'],
+p:['Sistem basıncı','bar','Hidrolikte emniyet valfi ayarı, pnömatikte regülatör basıncı. Silindirin itme gücünün üst sınırıdır.','Hatta manometre bağlayın; hidrolikte strok sonunda okunan en yüksek değerdir.'],
+yed:['Basınç yedeği','%','Gereken basınç ile valf ayarı arasında bırakılan pay. Hortum ve valf kayıplarını, küçük ağırlık hatalarını karşılar.','Yaygın uygulama %10–20.'],
+yo:['Pnömatik yük oranı','0–1','Havalı pistonda gereken basıncın hat basıncına oranı için üst sınır. Hava sıkıştığı için tam güçte çalışan piston titrer ve yavaşlar.','Yaygın uygulama: hareketli yükte 0,5–0,7.'],
+eta:['Mekanik verim (η)','0–1','Keçe, pim ve yatak sürtünmesinde kaybolan güçten geriye kalan oran. 0,90 değeri kuvvetin %10 kaybını anlatır.','Bakımlı hidrolikte 0,90–0,95; pnömatikte ve kirli mafsalda 0,80–0,90.'],
+kd:['Dinamik katsayı','kat','Kalkış ve duruştaki sarsıntı için statik kuvvetin çarpıldığı sayı.','Yavaş hareket 1,1; sarsıntılı veya saha koşulu 1,2–1,3; yolda taşınan yük 1,5–2.'],
+K:['Burkulma boy katsayısı','kat','Milin uçlarının nasıl tutulduğunu anlatır. İki ucu pimli silindirde 1. Gövdesi sabit, ucu boşta mil için 2.','Treylerde silindirler neredeyse hep iki ucu pimlidir: 1.'],
+Sb:['İstenen burkulma emniyeti','kat','Kritik yükün, uygulanan yükten kaç kat büyük olması gerektiği.','Tek kademede 3,5 yaygın katalog değeridir (Bosch Rexroth). Teleskopikte üretici sınırı esastır; burada 2 alınmıştır.'],
+Re:['Boru/mil çeliği akma sınırı','MPa','Çeliğin kalıcı şekil değiştirmeye başladığı gerilme.','Malzeme sertifikasından. E355/St52 için yaklaşık 355 (cidara göre değişir).'],
+Rg:['Pnömatik gövde akma sınırı','MPa','Alüminyum gövde borusunun akma sınırı.','EN AW-6063 T5/T6 profilde yaklaşık 110–170; sertifikaya bakın.'],
+dp:['Bağlantı pimi çapı','mm','Silindiri şaseye bağlayan pimin çapı.','Pimi kumpasla ölçün.'],
+te:['Kulak toplam kalınlığı','mm','Pimin bastığı sacların bir taraftaki toplam kalınlığı (çatalda iki sacın toplamı veya ortadaki göz; küçük olan).','Kumpasla ölçün.'],
+fup:['Pim çekme dayanımı','MPa','Pim çeliğinin kopma dayanımı.','C45 yaklaşık 620, 8.8 kalite 800, 42CrMo4 ıslah 900–1000. Sertifikaya bakın.'],
+fye:['Kulak çeliği akma sınırı','MPa','Kulak sacının akma sınırı.','S235: 235, S355: 355.'],
+Q:['Pompa debisi','L/dk','Pompanın bir dakikada bastığı yağ. Hareket süresini belirler.','Hidrolik ünite sekmesinde hesaplayın veya pompa etiketinden bakın.'],
+C:['Sonik iletkenlik (C)','dm³/(s·bar)','Havanın valf ve hortumdan ne kadar kolay geçtiğini anlatan ISO 6358 değeri. Büyükse piston hızlanır.','Valf kataloğunda "C". Yoksa yaklaşık 0,128 × (geçiş çapı mm)².'],
+Vt:['Yardımcı hava tüpü hacmi','L','Bu pistonu besleyen tüpün hacmi. Fren tüpünden ayrı olmalıdır.','Tüp etiketinde yazar.'],
+my:['Yük kütlesi','kg','Taşınan malzemenin veya aracın kütlesi.','Kantar fişi, sevk irsaliyesi veya hacim × yoğunluk.'],
+mk:['Hareketli parça kütlesi','kg','Yükle birlikte hareket eden kasa, platform, kapak veya rampanın kendi kütlesi.','Çizim programından veya vinç kantarıyla tartarak.'],
+gx:['Yük ağırlık merkezi, yatay','mm','Mafsaldan yükün ağırlık merkezine yatay mesafe. Büyüdükçe gereken kuvvet artar.','Düzgün yayılmış yükte: yük boyunun ortası − mafsala kadar olan kısım.'],
+gy:['Yük ağırlık merkezi, düşey','mm','Mafsaldan yükün ağırlık merkezine düşey mesafe (yukarı artı).','Düzgün yükte yük yüksekliğinin yarısı + tabanın mafsala göre yüksekliği.'],
+hx:['Parça ağırlık merkezi, yatay','mm','Hareketli parçanın kendi ağırlık merkezinin mafsala yatay mesafesi.','Çizim programından veya parçayı dengede tutan noktadan.'],
+hy:['Parça ağırlık merkezi, düşey','mm','Hareketli parçanın kendi ağırlık merkezinin mafsala düşey mesafesi.','Çizim programından.'],
+a0:['Başlangıç açısı','°','Hareketin başladığı açı. Yatay 0°, yukarı artı, aşağı eksi.','Dijital açıölçeri parçanın üstüne koyun.'],
+a1:['Bitiş açısı','°','Hareketin bittiği açı.','Damperde kuru kumda çoğunlukla 45–50° yeterlidir; malzemenin kayma açısına bağlıdır.'],
+bx:['Alt pim (B), yatay','mm','Silindirin sabit tarafa bağlandığı pimin, mafsala yatay mesafesi. Mafsalın yük tarafı artı.','Mafsal pimi merkezinden metre ve şakül ile ölçün.'],
+by:['Alt pim (B), düşey','mm','Alt pimin mafsala göre yüksekliği. Mafsaldan aşağıdaysa eksi.','Mafsal pimi merkezinden ölçün.'],
+tx:['Üst pim (T), yatay','mm','Silindirin hareketli parçaya bağlandığı pimin yeri. Parça 0° (yatay) konumdayken ölçülür.','Parçanın kendi üzerinde, mafsaldan itibaren ölçün.'],
+ty:['Üst pim (T), düşey','mm','Üst pimin, parça 0° konumdayken mafsala göre yüksekliği.','Parçanın kendi üzerinde ölçün.'],
+eg:['Zemin boyuna eğimi','°','Aracın öne veya arkaya eğik durması. Damperde artı değer aracın önü yukarıda demektir; eksi değer kaldırmayı zorlaştırır. Kızakta artı değer hareket yönüne yokuştur.','Açıölçeri şaseye koyun.'],
+bos:['Kaldırırken yük dökülüyor mu','','"Hayır" en kötü durumdur: yük yapışmış, tam ağırlık sona kadar durur. Tasarım bununla yapılmalıdır.','Güvenli hesap için "Hayır" bırakın.'],
+ab:['Dökülmenin başladığı açı','°','Malzemenin kaymaya başladığı açı.','Saha gözlemi; kuru kum yaklaşık 30–35°.'],
+ae:['Dökülmenin bittiği açı','°','Kasanın boşaldığı açı.','Saha gözlemi.'],
+iz:['Yük taşıyan iz genişliği','mm','Soldaki ve sağdaki lastik temas merkezleri arası. Yana devrilme hesabında kullanılır. 0 = kontrol yapma.','Lastik ortasından lastik ortasına ölçün.'],
+h0:['Mafsal yüksekliği','mm','Mafsal piminin yerden yüksekliği.','Yerden metreyle.'],
+ms:['Şase ve sabit kısım kütlesi','kg','Kalkmayan kısmın kütlesi. Alçakta durduğu için devrilmeye karşı yardımcı olur.','Boş ağırlıktan kasa ağırlığını çıkarın.'],
+hs:['Şase ağırlık merkezi yüksekliği','mm','Sabit kısmın ağırlık merkezinin yerden yüksekliği.','Yaklaşık aks merkezi ile şase üstü arası.'],
+ye:['Zemin yan eğimi','°','Aracın sağa veya sola yatık durması. Damper devrilmelerinin ana sebeplerinden biridir.','Açıölçeri şaseye enine koyun.'],
+H:['Kaldırma / hareket yüksekliği','mm','Yükün toplam ne kadar kalkacağı.','Alt ve üst konum arasını ölçün.'],
+i:['Halat/zincir oranı','kat','1 = silindir yükü doğrudan kaldırır. 2 = halat veya zincir makarası var: piston yarı yol gider ama kuvvet 2 katına çıkar.','Makara varsa 2, yoksa 1.'],
+Lx:['Silindirler arası boy','mm','Ön ve arka kaldırma noktaları arası.','Direk merkezleri arası.'],
+Ly:['Silindirler arası en','mm','Sağ ve sol kaldırma noktaları arası.','Direk merkezleri arası.'],
+ex:['Yük kaçıklığı, boyuna','mm','Yükün ortadan ne kadar öne veya arkaya kaydığı. En yüklü köşe bu yüzden fazla yük alır.','Araçların ağırlık merkezine göre tahmin edin; motor tarafı ağırdır.'],
+ey:['Yük kaçıklığı, enine','mm','Yükün ortadan ne kadar yana kaydığı.','Genelde küçük, 50–100 mm alın.'],
+se:['Akış bölücü hatası','%','Yağın silindirlere eşit bölünmesindeki hata.','Dişli tip bölücüde kataloğa bakın; yaygın 1–3.'],
+sl:['İzin verilen seviye farkı','mm','Platformun iki ucu arasında kabul edilen yükseklik farkı.','Kılavuzların sıkışmadığı en büyük fark.'],
+S:['Uzama mesafesi','mm','Parçanın dışarı çıkacağı toplam mesafe.','Kapalı ve açık konum arasını ölçün.'],
+mus:['Sürtünme katsayısı (μ)','','Kayan iki yüzeyin birbirine tutunması. 0,16 gresli, 0,5–0,8 kuru çelik. Kuvvet bununla doğru orantılıdır.','Tablodan seçin veya yükü kantarla çekip: çekme kuvveti / ağırlık.'],
+kon:['Parça havada mı duruyor (konsol)','','"Evet": parça yalnız iç içe geçtiği yerden tutunuyor, dışarı çıktıkça sıkışma ve sürtünme artar. "Hayır": parça zemine veya teker üstüne oturuyor.','Tampon uzatma: evet. Arkası dingilli şase uzatma: hayır.'],
+a0k:['Kapalıyken binme boyu','mm','İç profilin dış profil içinde kaldığı boy.','Profil kapalıyken iki kızak arası.'],
+c0:['Kapalıyken ağırlık merkezi çıkıntısı','mm','Hareketli parçanın ağırlık merkezinin ön kızaktan dışarı mesafesi. İçerideyse eksi.','Çizim programından.'],
+am:['En az son binme','mm','Tam açıkken profilin içeride kalması gereken en küçük boy.','Yaygın uygulama: profil yüksekliğinin en az 1,5–2 katı.'],
+mt:['Teker üstündeki kütle','kg','Hareketli kısmın tekerler tarafından taşınan bölümü. Kaymaz, yuvarlanır.','Arka aks grubu altından kantarla.'],
+crr:['Yuvarlanma direnci','','Tekerin yuvarlanırken gösterdiği direnç.','Asfaltta kamyon lastiği yaklaşık 0,006–0,010; bozuk zeminde 0,03 ve üstü.'],
+Fek:['Ek direnç','N','Pas, kir, sıkışma veya yan duvar sürtünmesi gibi ek kuvvet.','Boş hareketi dinamometre veya manometreyle ölçün.'],
+ta:['Hızlanma için süre','s','Bütün hareketin sabit ivmeyle kaç saniyede biteceği. Atalet kuvveti hesaplanır. 0 = ihmal et.','Kronometre.'],
+bet:['Silindir eğikliği','°','Silindirin hareket (veya kola dik) yönünden sapması. Kuvvetin bir kısmı boşa gider.','Açıölçerle.'],
+R58:['UN R58 kilit kontrolü yapılsın mı','','Arka tampon çarpışmada kamyonun altına girmeyi önler. Kuvveti silindir değil mekanik kilit taşımalıdır.','Tampon arka koruma görevi yapıyorsa evet.'],
+mAz:['Aracın teknik azami kütlesi','kg','Aracın izin verilen en büyük toplam kütlesi. R58 deney kuvveti buna göre belirlenir.','Tip etiketi veya ruhsat.'],
+nk:['Yükü taşıyan kilit pimi sayısı','adet','Bir deney noktasındaki kuvveti birlikte taşıyan pim sayısı.','Çizimden. Emin değilseniz 1 alın.'],
+dk:['Kilit pimi çapı','mm','Uzatmayı yerinde tutan pimin çapı.','Kumpasla.'],
+fuk:['Kilit pimi çekme dayanımı','MPa','Kilit pimi çeliğinin kopma dayanımı.','Malzeme sertifikasından.'],
+ka:['Yük kolu (a)','mm','Kolun döndüğü noktadan yükün bastığı noktaya mesafe.','Pim merkezinden teker veya king-pin merkezine.'],
+kb:['Silindir kolu (b)','mm','Kolun döndüğü noktadan silindirin kuvvet çizgisine dik mesafe. Büyürse kuvvet azalır, strok artar.','Pim merkezinden silindir eksenine dik ölçün.'],
+Bl:['Lastik izi genişliği (B)','mm','Lastiğin yere basan genişliği. Direksiyon momentinde kullanılır.','Lastiğin yere değen kısmını ölçün.'],
+El:['King-pin kaçıklığı (E)','mm','King-pin ekseninin yere değdiği nokta ile lastik ortası arası.','Aks üreticisi resminden.'],
+dm:['En büyük dönüş açısı','°','Tekerin bir yana dönebildiği en büyük açı.','Aks kataloğundan.'],
+Fi:['Gereken itme kuvveti','kN','Yükü itmek için gereken toplam kuvvet. 1 kN yaklaşık 102 kg’lık ağırlıktır.','Kütle × 9,81 / 1000 veya diğer sekmelerden.'],
+Fc:['Gereken çekme kuvveti','kN','Silindirin çekerken yenmesi gereken toplam kuvvet. Yoksa 0.','Geri dönüşteki sürtünme veya yük.'],
+hs2:['İstenen hareket süresi','s','Hareketin kaç saniyede bitmesini istediğiniz. Program gereken pompa debisini bulur. 0 = hesaplama.','İş ihtiyacına göre.'],
+};
+const SEC={akis:{hid:'Hidrolik (yağ)',pno:'Pnömatik (hava)'},tip:{tek:'Tek etkili',cift:'Çift etkili',tele:'Teleskopik',koruk:'Hava körüğü'},bos:{yok:'Hayır, yapıştı (güvenli)',var:'Evet, dökülüyor'},kon:{evet:'Evet',hayir:'Hayır'},R58:{evet:'Evet',hayir:'Hayır'}};
+const GEN={akis:'hid',tip:'cift',n:2,D:80,d:45,strok:500,Lk:700,tg:8,Fkat:0,p:180,yed:10,yo:.7,eta:.9,kd:1.1,K:1,Sb:3.5,Re:355,Rg:120,dp:40,te:30,fup:800,fye:355,Q:20,C:2,Vt:40,hs2:0,kad:[]};
+const kad=(...a)=>a;
+/* ===== SİSTEMLER ===== */
+const HID=['ISO 4413','ISO/TS 13725','ISO 3320','EN 1993-1-8','ISO 12100','2006/42/AT'],PNO=['ISO 4414','ISO 6358','ISO 15552','EN 1993-1-8','UN R13','ISO 12100'];
+const KM='Mafsal geometrisi',KY='Yük ve ağırlıklar',KD='Devrilme kontrolü';
+const mafF={[KY]:['my','gx','gy','mk','hx','hy','kd'],[KM]:['a0','a1','bx','by','tx','ty','eg']};
+const SYS={
+damperon:{ad:'Damper, önden teleskop',mot:'mafsal',ciz:'damper',kisa:'Kasanın önündeki teleskopik silindir, kasayı arka mafsal etrafında kaldırır.',
+ g:{...mafF,'Yükün dökülmesi':['bos','ab','ae'],[KD]:['iz','h0','ms','hs','ye']},
+ v:{tip:'tele',n:1,kad:kad([174,8,1601],[154,8,1602],[135,8,1609],[116,8,1609],[98,8,1609]),Lk:1800,tg:9,Fkat:195,p:230,Q:162,Sb:2,dp:60,te:60,my:27000,gx:4050,gy:1100,mk:4000,hx:4100,hy:700,a0:0,a1:46,bx:8600,by:-250,tx:8600,ty:1570,eg:0,bos:'yok',ab:30,ae:44,iz:2040,h0:1300,ms:5000,hs:800,ye:1},
+ std:[...HID,'IRTE','HSE'],
+ saha:['Aracı düz ve sert zemine alın. Şaseye enine ve boyuna açıölçer koyup eğimi yazın.','Mafsal pimi merkezini bulun ve işaretleyin; bütün ölçüler buradan alınır.','Mafsaldan silindir alt pimine yatay ve düşey ölçün (B). Kasa inikken üst pimi ölçün (T).','Silindirin etiketinden kademe çaplarını, strokları ve azami basıncı alın.','Kasa boşken kaldırın, manometreyi okuyun. Programda yükü 0 yapıp karşılaştırın; fark %15 üstündeyse ölçüleri tekrar alın.','Kaldırılmış kasanın altına, mekanik emniyet dayaması takılmadan asla girmeyin.','Emniyet valfini silindirin azami basıncını geçmeyecek şekilde ayarlayın.','Strok sonunda kademe darbesini önlemek için açı sınır valfini (knock-off) ayarlayın.']},
+damperalt:{ad:'Damper, şase altından',mot:'mafsal',ciz:'kamyon',kisa:'Şase arasına yatık duran kısa teleskop, kasayı alttan iter. Kol kısa olduğu için kuvvet büyüktür.',
+ g:{...mafF,'Yükün dökülmesi':['bos','ab','ae'],[KD]:['iz','h0','ms','hs','ye']},
+ v:{tip:'tele',n:1,kad:kad([165,9,370],[145,9,370],[126,9,370],[107,9,370],[88,9,370]),Lk:560,tg:9,p:180,Q:45,Sb:2,dp:55,te:60,my:12000,gx:1950,gy:600,mk:1800,hx:2000,hy:350,a0:0,a1:48,bx:2100,by:-520,tx:2350,ty:0,eg:0,bos:'yok',ab:30,ae:44,iz:1850,h0:1100,ms:6500,hs:800,ye:1},
+ std:[...HID,'IRTE','HSE'],
+ saha:['Kasayı kaldırıp mekanik emniyet dayamasını takın, sonra ölçmeye başlayın.','Mafsal pimi ile silindirin alt salıncak pimi arasını yatay ve düşey ölçün.','Kasa altındaki üst pimin yerini, kasa taban çizgisine göre ölçün.','Kapalı boyu ölçün: şase altına sığma en sık yapılan hatadır.','İlk kalkışta basınç en yüksektir; manometreyi ilk 5 derecede okuyun.','Silindirin salınımı sırasında kardan miline ve hortumlara değmediğini kontrol edin.']},
+damperyan:{ad:'Damper, yana devirme',mot:'mafsal',ciz:'yan',kisa:'Kasa boy ekseni etrafında yana yatar. Boyunca dizili birkaç silindir birlikte çalışır.',
+ g:{...mafF,'Yükün dökülmesi':['bos','ab','ae'],[KD]:['iz','h0','ms','hs','ye']},
+ v:{tip:'tele',n:2,kad:kad([150,9,260],[130,9,260],[110,9,260],[90,9,260]),Lk:500,tg:9,p:180,Q:60,Sb:2,dp:50,te:50,my:22000,gx:1150,gy:750,mk:4500,hx:1150,hy:500,a0:0,a1:47,bx:1050,by:-560,tx:1250,ty:-60,eg:0,bos:'yok',ab:28,ae:44,iz:0,h0:1200,ms:6000,hs:800,ye:1},
+ std:[...HID,'HSE'],
+ saha:['Hangi taraftaki mafsal pimlerinin kilitli olduğunu iki kez kontrol edin; karşı taraf açık olmalı.','Ölçüleri kilitli taraftaki mafsaldan alın, araca arkadan bakıyormuş gibi düşünün.','Silindirleri tek hattan besliyorsanız akış bölücü olup olmadığına bakın.','Yük yana dökülürken araç yük tarafına yatar: devrilme için üretici yönergesine uyun, bu programın devrilme kontrolü yana devirmeyi kapsamaz.','Döküm tarafında ve kasanın altında kimse bulunmamalı.']},
+otomafsal:{ad:'Oto taşıyıcı, mafsallı kat',mot:'mafsal',ciz:'oto',kisa:'Üst kat bir ucundan mafsallıdır; iki yandaki silindirler diğer ucu kaldırıp yükleme eğimi verir.',
+ g:mafF,v:{D:90,d:56,strok:900,Lk:1390,tg:8,p:180,Q:15,dp:40,te:30,kd:1.2,my:4600,gx:3000,gy:650,mk:1300,hx:3000,hy:0,a0:0,a1:16,bx:2600,by:-1250,tx:3400,ty:-100,eg:0},
+ std:[...HID,'96/53/AT'],
+ saha:['Üst kattaki araçların kütlelerini ruhsattan toplayın; elektrikli araçlar belirgin biçimde ağırdır.','Mafsal piminden, araçların ağırlık merkezine olan ortalama mesafeyi bulun.','Silindir pimlerini kat yataydayken ölçün.','Kat hedef yüksekliğe gelince mekanik kilit pimini takın. Yolda yükü silindir değil kilit taşır.','Silindir girişinde hortum patlama valfi veya pilotlu çekvalf olduğunu kontrol edin.','Katı 10 dakika yükte bekletin; seviye düşüyorsa keçe veya valf kaçırıyordur.']},
+otodirek:{ad:'Oto taşıyıcı, direkli kat',mot:'dusey',ciz:'direk',kisa:'Kat, köşelerdeki direklerin içindeki silindirlerle dik olarak kalkar.',
+ g:{[KY]:['my','mk','kd'],'Kaldırma düzeni':['H','i','Lx','Ly','ex','ey'],'Eşit kalkma':['se','sl']},
+ v:{n:4,D:90,d:63,strok:1500,Lk:1750,tg:7.5,p:180,Q:20,dp:35,te:25,kd:1.2,my:4600,mk:1300,H:1400,i:1,Lx:4200,Ly:2300,ex:400,ey:60,se:2,sl:40},
+ std:[...HID,'96/53/AT'],
+ saha:['Direk merkezleri arasını boyuna ve enine ölçün.','Katı boş kaldırıp dört köşenin yüksekliğini ölçün; fark izin verilenden büyükse senkronu düzeltin.','Halat veya zincirli sistemde halat çapını, kopma yükünü ve makarayı ayrıca kontrol edin; bu program halat hesabı yapmaz.','Her durakta mekanik kilit veya pim olmalı.','Aracı kata aldıktan sonra tekerlek kayışlarını bağlayın, sonra kaldırın.']},
+rampa:{ad:'Lowbed rampası',mot:'mafsal',ciz:'rampa',kisa:'Arka rampa yerden kalkar, dik konumu biraz geçer. Dikeyden sonra yük ters döner, bu yüzden çift etkili silindir gerekir.',
+ g:{[KY]:['mk','hx','hy','kd'],[KM]:['a0','a1','bx','by','tx','ty','eg']},
+ v:{n:1,D:63,d:40,strok:450,Lk:580,tg:6,p:160,Q:8,dp:30,te:25,my:0,gx:0,gy:0,mk:350,hx:1250,hy:0,a0:-18,a1:95,bx:-750,by:-230,tx:-85.5,ty:-235,eg:0},
+ std:HID,
+ saha:['Hesap BİR rampa içindir (sağ veya sol). Tek parça geniş rampada silindir adedini 2 yapın.','Rampa mafsal pimini sıfır noktası alın; silindir kulağı mafsalın altındadır.','Üst pim (T) ölçüsünü, rampa tam yataya getirilmişken alın.','Rampayı dikeyde mekanik kancayla bağlayın.','İş makinesi rampadan çıkarken silindire yük binmemeli; rampa yere veya desteğe oturmalı.','Rampa inerken arkasında kimse durmamalı.']},
+kapak:{ad:'Arka kapak (üstten mafsallı)',mot:'mafsal',ciz:'kapak',kisa:'Arka kapak yukarı açılır. Hafif olduğu için hava veya küçük hidrolik silindir kullanılır.',
+ g:{[KY]:['mk','hx','hy','kd'],[KM]:['a0','a1','bx','by','tx','ty','eg']},
+ v:{akis:'pno',n:2,D:125,d:32,strok:380,Lk:850,tg:4,p:7.5,yo:.7,eta:.85,dp:20,te:20,C:1.5,Vt:100,Q:8,my:0,gx:0,gy:0,mk:180,hx:750,hy:0,a0:-90,a1:-10,bx:-650,by:-750,tx:250,ty:60,eg:0},
+ std:[...PNO,'ISO 4413'],
+ saha:['Kapağı vinç kantarıyla tartın.','Kapak kapalıyken başlangıç açısı −90°, tam yatay açıkken 0° olur.','Üst pim (T) ölçüsü, kapak yataya kaldırılmış gibi düşünülerek alınır.','Hava kesilirse kapak düşmemeli: silindir girişine kilitleme valfi veya mekanik dayama koyun.','Damper kalkarken kapak kilidi açılmamışsa kaldırmayı durduran bağlantı kurun.','Hava hattını fren tüpünden değil, koruma valfi arkasındaki yardımcı tüpten alın.']},
+lift:{ad:'Kuyruk lifti',mot:'mafsal',ciz:'lift',kisa:'Paralelkenar kollar platformu yatay tutarak kaldırır. Bu yüzden yük platformun neresinde olursa olsun kaldırma silindiri aynı kuvveti görür.',
+ g:{[KY]:['my','gx','mk','hx','kd'],[KM]:['a0','a1','bx','by','tx','ty']},
+ v:{n:2,D:80,d:50,strok:270,Lk:640,tg:6,p:180,Q:7,dp:30,te:25,kd:1.2,my:1500,gx:900,gy:0,mk:400,hx:900,hy:0,a0:-50,a1:35,bx:-800,by:-150,tx:0,ty:-180,eg:0},
+ std:[...HID,'EN 1756-1'],
+ saha:['Kol boyunu pimden pime ölçün. Yük ve platform için yatay mesafe olarak bu kol boyunu girin.','Hesap yalnız KALDIRMA silindirini kapsar. Platform eğme silindiri yük × yük mesafesi momentini taşır, ayrı hesaplanır.','Yükü platformun üstünde işaretli yük merkezinden öteye koymayın.','Yıllık yük deneyini üretici talimatına göre yapın.']},
+sase:{ad:'Şase uzatma',mot:'kizak',ciz:'sase',kisa:'İç şase, dış şasenin içinden kayarak uzar. Silindir sürtünmeyi ve yuvarlanma direncini yener.',
+ g:{[KY]:['my','mk','mt','kd'],'Kayma':['S','mus','crr','eg','Fek','ta','bet'],'Binme':['kon','a0k','c0','am']},
+ v:{n:1,D:80,d:56,strok:2100,Lk:2400,tg:8,p:180,Q:25,dp:40,te:30,kd:1.2,my:0,mk:2200,mt:3500,S:2000,mus:.3,crr:.01,eg:1,Fek:2000,ta:0,bet:0,kon:'hayir',a0k:3500,c0:-1700,am:900},
+ std:[...HID,'96/53/AT','AİTM'],
+ saha:['Uzatmayı yüksüz yapın. Yük üstündeyken uzatmak yalnız üretici izin veriyorsa mümkündür.','Kızak yüzeylerini temizleyip gresleyin; μ kuru ve paslı yüzeyde iki üç kat artar.','Arka aks frenlerini kullanarak çekiciyle uzatıyorsanız silindir gerekmez, ama kilit pimleri yine gerekir.','Her uzatma konumunda bütün kilit pimlerinin tam girdiğini gözle kontrol edin.','Fren, elektrik ve hava hortumlarının spiral payını tam açık konumda kontrol edin.','Uzatılmış boyun yol izin sınırlarını aşıp aşmadığına bakın.']},
+tampon:{ad:'Tampon uzatma',mot:'kizak',ciz:'tampon',kisa:'Arka koruma tamponu, platform veya şase uzayınca geriye çıkar. Hareketi küçük piston yapar, çarpma kuvvetini kilit pimi taşır.',
+ g:{[KY]:['mk','kd'],'Kayma':['S','mus','eg','Fek','ta','bet'],'Binme':['kon','a0k','c0','am'],'Arka koruma (UN R58)':['R58','mAz','nk','dk','fuk']},
+ v:{akis:'pno',n:2,D:63,d:20,strok:550,Lk:800,tg:3,p:7.5,yo:.6,eta:.85,dp:16,te:16,C:.8,Vt:40,Q:5,my:0,mk:120,S:500,mus:.25,crr:0,mt:0,eg:2,Fek:150,ta:0,bet:0,kon:'evet',a0k:800,c0:100,am:250,R58:'evet',mAz:39000,nk:1,dk:30,fuk:800},
+ std:[...PNO,'UN R58','ISO 4413'],
+ saha:['Tamponun hareketli kısmını tartın, kızak binmesini ölçün.','Kızak profiline çamur ve tuz girer; ek direnci (Fek) düşük tutmayın.','Kilit pimi her konumda mekanik olarak girmeli ve kendiliğinden çıkmamalı.','Elle hareket ettirilen tamponda gereken el kuvveti 400 N’u geçmemeli (UN R58).','Tamponun yerden yüksekliğini boş araçta ölçün; ağır treylerde R58/03 sınırı süspansiyon tipine göre 450 veya 500 mm’dir.','Yeni veya değiştirilmiş tampon için tip onayı veya deney gerekir; hesap onay yerine geçmez.']},
+itici:{ad:'İtici perde / kayar taban',mot:'kizak',ciz:'itici',kisa:'Kasa kalkmadan, bir perde veya kayar taban yükü arkaya iter. Kapalı alanda ve eğimde damperden güvenlidir.',
+ g:{[KY]:['my','mk','kd'],'Kayma':['S','mus','eg','Fek','ta','bet']},
+ v:{n:2,D:110,d:70,strok:1300,Lk:1600,tg:10,p:200,Q:60,dp:50,te:40,kd:1.15,my:24000,mk:1200,S:1250,mus:.4,crr:0,mt:0,eg:0,Fek:8000,ta:0,bet:0,kon:'hayir',a0k:0,c0:0,am:0},
+ std:HID,
+ saha:['Sürtünme malzemeye göre çok değişir. Boşaltmanın başında manometreyi okuyup μ değerini geri hesaplayın.','Yan duvar baskısını "Ek direnç" alanına yazın; yapışkan yükte bu değer büyür.','Kayar tabanda bir itiş stroku hesaplanır; toplam süre için itiş sayısıyla çarpın.','Çıkış kapağı tamamen açılmadan perdeyi çalıştırmayın.']},
+boyun:{ad:'Hidrolik boyun (gooseneck)',mot:'kol',ciz:'boyun',kisa:'Lowbed boynundaki silindirler king-pin yükünü alıp platformun önünü kaldırır.',
+ g:{[KY]:['my','kd'],'Kol oranı':['ka','kb','bet','H']},
+ v:{n:2,tip:'cift',D:180,d:110,strok:350,Lk:750,tg:20,p:250,Q:20,dp:90,te:70,kd:1.2,my:18000,ka:3200,kb:900,bet:5,H:600},
+ std:[...HID,'96/53/AT'],
+ saha:['Yük kütlesi yerine king-pin üzerindeki yükü girin; kantarda yalnız çekiciyi tartarak bulunur (dolu − boş).','a: boyun mafsalından king-pine. b: boyun mafsalından silindir eksenine DİK mesafe.','Yolda taşımada boyun yüksekliği ayarlandıktan sonra küresel vanayı kapatın.','Boyunun altına yalnız mekanik destek konduktan sonra girin.']},
+pendel:{ad:'Hidrolik süspansiyon (pendel aks)',mot:'kol',ciz:'pendel',kisa:'Modüler treylerde her salınım kolunu bir silindir taşır. Silindirler hatla birbirine bağlıdır, yükü eşitler.',
+ g:{[KY]:['my','kd'],'Kol oranı':['ka','kb','bet','H']},
+ v:{n:1,tip:'tek',D:125,d:100,strok:360,Lk:650,tg:14,p:250,Q:20,dp:60,te:60,kd:1.3,my:8000,ka:500,kb:400,bet:10,H:400},
+ std:HID,
+ saha:['Yük olarak BİR salınım kolunun taşıdığı kütleyi girin.','Aynı devredeki tüm silindirlerin basıncı eşittir; bir manometre bütün grubun yükünü gösterir.','Devreler (3 veya 4 nokta) arasında devrilme dengesini ayrıca hesaplayın.','Hortum patlama valflerini her silindirde kontrol edin.']},
+haval:{ad:'Havalı süspansiyon',mot:'kol',ciz:'haval',kisa:'Dingil yükünü iki hava körüğü taşır. Körük basıncı, yük ölçmek için de kullanılır.',
+ g:{[KY]:['my','kd'],'Kol oranı':['ka','kb','H']},
+ v:{akis:'pno',tip:'koruk',n:2,D:260,d:0,strok:200,Lk:250,p:8.5,yo:.8,eta:1,kd:1,C:4,Vt:80,dp:0,my:8200,ka:500,kb:880,bet:0,H:100},
+ std:[...PNO],
+ saha:['Yük: bir dingilin kantar yükünden dingil, teker ve fren kütlesini (yaklaşık 700–900 kg) çıkarın.','Etkin çap körük yüksekliğine göre değişir; sürüş yüksekliğindeki değeri körük kataloğundan alın.','a: kol pivotundan dingile. b: kol pivotundan körük merkezine.','Basıncı ölçüp dingil yükünü geri hesaplayabilirsiniz; sonucu bir kez kantarla karşılaştırıp düzeltin.']},
+dingil:{ad:'Dingil kaldırma',mot:'kol',ciz:'dingil',kisa:'Boş giderken bir dingil, küçük bir hava körüğüyle yerden kesilir.',
+ g:{[KY]:['my','kd'],'Kol oranı':['ka','kb','H']},
+ v:{akis:'pno',tip:'koruk',n:1,D:230,d:0,strok:150,Lk:120,p:7.5,yo:.8,eta:.9,kd:1.1,C:1.5,Vt:60,dp:0,my:800,ka:500,kb:300,bet:0,H:100},
+ std:[...PNO,'96/53/AT'],
+ saha:['Yük: dingil + iki teker takımı + frenler. Taşıma körüklerinin havası boşaltılmış olmalı.','Taşıma körüğünde kalan basınç kaldırmaya karşı koyar; kalan basıncı kontrol edin.','Kaldırılan teker ile yer arasında en az 50–100 mm boşluk bırakın.','Dingil kalkınca diğer dingillerin yasal sınırı aşmadığını doğrulayın.']},
+direksiyon:{ad:'Aks dümenleme',mot:'direksiyon',ciz:'direksiyon',kisa:'Treyler arka dingilini döndüren silindir. En zor an, araç dururken tekerin yerde sürtünerek döndüğü andır.',
+ g:{[KY]:['my','kd'],'Teker ve kol':['mus','Bl','El','kb','dm']},
+ v:{n:1,D:100,d:50,strok:320,Lk:560,tg:8,p:180,Q:12,dp:35,te:30,kd:1.1,my:9000,mus:.7,Bl:300,El:120,kb:200,dm:40},
+ std:[...HID,'UN R79'],
+ saha:['Yük: dönen dingilin kantar yükü.','μ için 0,7 kuru betonda üst sınırdır (Eaton). Eaton grafiğine göre E/B büyüdükçe düşer; 0,7 bırakmak güvenlidir.','Direksiyon kolu boyunu king-pin merkezinden rot başına ölçün.','Hidrolik arızada aksın düz konumda kilitlendiğini deneyin.']},
+ayak:{ad:'Hidrolik destek ayağı',mot:'dusey',ciz:'ayak',kisa:'Çekiciden ayrılan veya yükleme yapan treyleri ayakta tutar.',
+ g:{[KY]:['my','mk','kd'],'Kaldırma düzeni':['H','i','Lx','Ly','ex','ey']},
+ v:{n:2,tip:'cift',D:110,d:80,strok:500,Lk:750,tg:10,p:200,Q:15,dp:50,te:40,kd:1.15,my:20000,mk:0,H:450,i:1,Lx:2000,Ly:1000,ex:100,ey:0,se:0,sl:50},
+ std:HID,
+ saha:['Yük: ayakların taşıdığı kütle, yani king-pin yükü.','Ayağın altındaki zemine geniş takoz koyun; pabuç basıncı = kuvvet / pabuç alanı.','İki ayak arasındaki kaçıklığı, iki silindir arası mesafe (Lx) ve kayma (ex) ile girin.','Uzun beklemede mekanik kilit veya küresel vana kullanın.']},
+genel:{ad:'Herhangi bir piston',grup:'genel',mot:'dogrudan',ciz:'genel',kisa:'Kuvveti zaten biliyorsanız: hangi çap, hangi basınç, burkulur mu, kaç saniyede açılır?',
+ g:{'İş':['Fi','Fc','S','kd']},v:{n:1,D:80,d:45,strok:500,Lk:700,p:180,Q:20,Fi:60,Fc:10,S:500},std:[...HID,'ISO 4414','ISO 15552'],
+ saha:['Yükü tartın, kaç silindirin paylaştığını sayın.','Boru iç çapını ve mil çapını kumpasla ölçün, fotoğrafını çekip rapora ekleyin.','Yük altındayken manometreyi okuyup bu sayfadaki gereken basınçla karşılaştırın.','Okunan basınç hesaptan %15’ten fazla yüksekse sıkışma, eğik montaj veya yanlış ağırlık arayın.']},
+};
+/* ===== STANDARTLAR ===== */
+const STD={
+'ISO 4413':['EN ISO 4413:2010','Hidrolik sistemler için genel kurallar ve güvenlik gerekleri. Basınç sınırlama, hortum, yükün düşmesini önleme, bakım.','https://www.iso.org/standard/44781.html'],
+'ISO 4414':['EN ISO 4414:2010','Pnömatik sistemler için genel kurallar ve güvenlik gerekleri.','https://www.evs.ee/en/evs-en-iso-4414-2010'],
+'ISO/TS 13725':['ISO/TS 13725:2021','Hidrolik silindirin burkulma yükünü hesaplama yöntemi; emniyet katsayısını hesabı yapan seçer ve rapora yazar. Program aynı elastik burkulma teorisini kullanır, fakat silindir ağırlığını ve eksen kaçıklığını hesaba katmaz.','https://www.iso.org/standard/81163.html'],
+'ISO 3320':['ISO 3320','Silindir iç çapı ve mil çapı için standart ölçü serisi. Program çap önerisini bu seriden yapar.',''],
+'ISO 6358':['ISO 6358-1:2013','Pnömatik elemanların debi özellikleri (C ve b değerleri).','https://es.mathworks.com/help/simscape/ref/constantareapneumaticorificeiso6358.html'],
+'ISO 15552':['ISO 15552','32–320 mm çaplı pnömatik silindirlerin bağlantı ölçüleri.',''],
+'EN 1993-1-8':['EN 1993-1-8 (Eurocode 3)','Çelik birleşimler: pim kesmesi 0,6·A·fup/γM2, göz ezilmesi 1,5·t·d·fy/γM0, köşe kaynak dayanımı.',''],
+'ISO 12100':['EN ISO 12100','Makine güvenliği: risk değerlendirmesi. Hesaptan önce tehlikeleri listeleme yöntemi.',''],
+'2006/42/AT':['Makine Emniyeti Yönetmeliği (2006/42/AT)','Araç üstü kaldırma ekipmanı için CE işareti ve teknik dosya. AB’de 20 Ocak 2027’den itibaren yerini 2023/1230 sayılı Tüzük alır; güncel durumu kontrol edin.',''],
+'UN R58':['UN R58, 03 serisi','Arka koruma tamponu. Ağır araçta deney kuvvetleri 180 kN (veya azami kütle ağırlığının %85’i) ve 100 kN (veya %50’si). Hareketli tamponda kilit ve en çok 400 N el kuvveti.','https://legislation.gov.au/F2018L01519/asmade/2018-10-31/text/original/pdf'],
+'UN R13':['UN R13','Fren sistemi. Yardımcı hava tüketicileri fren havasını tehlikeye atmayacak şekilde ayrılmalıdır.',''],
+'UN R79':['UN R79','Direksiyon donanımı; hidrolik dümenlenen dingiller için de geçerlidir.',''],
+'EN 1756-1':['EN 1756-1','Kuyruk liftlerinin tasarımı ve güvenliği.',''],
+'96/53/AT':['96/53/AT','AB’de azami boyut ve ağırlıklar. Türkiye’de Karayolları Trafik Yönetmeliği sınırları geçerlidir.',''],
+'AİTM':['AİTM Yönetmeliği','Türkiye’de araçların imal, tadil ve montajı. Şase veya tampon değişikliği tadilat projesi ve onay gerektirebilir.',''],
+'IRTE':['IRTE Damper Kararlılık Rehberi','Tam yüklü, kasası kalkık aracın yana yatırma deneyi: A sınıfı 7°, B sınıfı 5°.','https://archive.commercialmotor.com/article/2nd-august-2012/29/tipping-the'],
+'HSE':['HSE, damperle boşaltma rehberi','Düz zemin, yapışan yük ve çalışma alanı güvenliği.','https://www.hse.gov.uk/workPLACETRANSPORT/information/tipping.htm'],
+};
+const SABIT=[
+['g','Yerçekimi ivmesi','9,80665 m/s²','Uluslararası kabul edilmiş standart değer (CGPM 1901). Kütleyi (kg) kuvvete (N) çevirir.'],
+['E','Çeliğin elastiklik modülü','210 000 MPa','Eurocode 3 değeri. Çeliğin esnemeye direncidir, çelik kalitesinden neredeyse bağımsızdır. Burkulma hesabında kullanılır.'],
+['p₀','Atmosfer basıncı','1,01325 bar','Standart atmosfer. Hava tüketimini serbest havaya çevirir. Manometre bunun üstünü gösterir.'],
+['pANR','Referans hava basıncı','1,00 bar (100 kPa)','ISO 8778 referans havası: 20 °C, 100 kPa, %65 nem. ISO 6358 debisi bu havaya göredir.'],
+['10','1 MPa = 10 bar','sabit','1 bar = 0,1 N/mm². Kuvvet formülünde 10’a bölmenin sebebi.'],
+['600','Güç formülündeki 600','sabit','bar × L/dk → kW çevirimi: 60 sn × 1000 L/m³ ÷ 100 000 Pa/bar ÷ 1000 W/kW’tan gelir.'],
+['20π','Tork formülündeki 20π','62,83','cm³ × bar → Nm çevirimi (10) ve bir tur = 2π radyan çarpımı.'],
+['0,6','Pim kesme katsayısı','0,6','Çeliğin kesme dayanımı, çekme dayanımının yaklaşık 0,6 katıdır (von Mises: 1/√3 = 0,577). EN 1993-1-8.'],
+['γM2','Malzeme güvenlik katsayısı','1,25','EN 1993-1-8, birleşim elemanları için.'],
+['1,5','Pim hesabında yük katsayısı','1,5','Hareketli yük için EN 1990’daki kısmi katsayı.'],
+['1,5','Basınç test katsayısı','1,5','Boru cidarı, çalışma basıncının 1,5 katı test basıncına göre kontrol edilir. Yaygın basınç deneyi uygulaması.'],
+['0,3','Kritik basınç oranı b','0,3','Pnömatik valf ve hortum hattı için kabul edilen tipik değer. Kataloğunuzda farklıysa süre biraz değişir.'],
+['0,85','Pompa toplam verimi','0,85','Dıştan dişli pompa için tipik değer (Machinery Lubrication / Bosch Rexroth).'],
+['870','Hidrolik yağ yoğunluğu','870 kg/m³','ISO VG 46 mineral yağ için tipik. Boru kaybında kullanılır.'],
+];
+const MU=[['Çelik – çelik, gresli',.16],['Çelik – çelik, kuru temiz (kayarken)',.42],['Çelik – çelik, kuru temiz (kalkış)',.65],['Polietilen – çelik',.2]];
+/* ===== DOĞRULAMA ===== */
+function dogrula(E,sys){
+ const o=[],a=(gr,ad,kay,url,bek,bul,bir,tol,not)=>o.push({gr,ad,kay,url,bek,bul,bir,tol,fark:Math.abs(bul-bek)/Math.abs(bek)*100,ok:Math.abs(bul-bek)/Math.abs(bek)*100<=tol,not});
+ const Y='Yayımlanmış değerlerle',B='Bağımsız ikinci yöntemle';
+ const hy={tip:'tele',kad:[[169,8,1410],[149,8,1430],[129,8,1430],[110,8,1430],[91,8,1330]]},pe={tip:'tele',kad:[[174,8,1601],[154,8,1602],[135,8,1609],[116,8,1609],[98,8,1609]]};
+ const fu='https://www.hydraulic-stock.com/uploads/Products/',hu=fu+'product_16947/FE_A169-5-07030-019-K1729_-_70546584.pdf',pu=fu+'product_23793/FIG-5C1885174501AN.pdf',fe='https://ftp.festo.com/public/pneumatic/SOFTWARE_SERVICE/DataSheet/EN_US/196017.pdf',ml='https://www.machinerylubrication.com/Articles/Print/28430?id=28430',np='https://archive.nptel.ac.in/content/storage2/courses/112106175/Module%201/Lecture%209.pdf';
+ const Vh=E.hacim1(hy,7030)/1e6,Vp=E.hacim1(pe,8030)/1e6;
+ a(Y,'Hyva FE A169-5-07030 çalışma hacmi','Hyva veri föyü',hu,97,Vh,'L',1.5);
+ a(Y,'Aynı silindir, 190 L/dk ile açılma süresi','Hyva veri föyü',hu,31,Vh/190*60,'s',2);
+ a(Y,'Aynı silindir, 137 L/dk ile açılma süresi','Hyva veri föyü',hu,42,Vh/137*60,'s',2);
+ a(Y,'Penta 174-5-8030 çalışma hacmi','H.S. Penta veri föyü',pu,120,Vp,'L',1.5);
+ a(Y,'Aynı silindir, 220 L/dk ile açılma süresi','H.S. Penta veri föyü',pu,33,Vp/220*60,'s',2);
+ a(Y,'Aynı silindir, 162 L/dk ile açılma süresi','H.S. Penta veri föyü',pu,44,Vp/162*60,'s',2);
+ a(Y,'Penta son kademe (98 mm), 255 bar kuvveti','H.S. Penta veri föyü',pu,195,E.alan(98)*25.5/1000,'kN',2);
+ const f0={tip:'cift',D:63,d:20,K:1,Re:355,Lk:300};
+ a(Y,'Ø63/20 silindir, 6 bar itme','Festo DSNU-63 veri föyü',fe,1870.3,E.alan(63)*.6,'N',.1);
+ a(Y,'Ø63/20 silindir, 6 bar çekme','Festo DSNU-63 veri föyü',fe,1681.9,(E.alan(63)-E.alan(20))*.6,'N',.1);
+ a(Y,'Programın nokta hesabı: 1870,3 N için basınç','Festo DSNU-63 veri föyü',fe,6,E.nokta(f0,1870.3,0).p,'bar',.1);
+ a(Y,'Ø63 × 200 mm silindir bir strok hava','SMC Pneu Book örneği','https://www.scribd.com/document/448671629/SMC-Pneu-Book-pdf',4.9,E.havaTuketim(E.alan(63)*200/1e6,7.85*E.SB.patm-E.SB.patm),'L',1.5,'Kaynaktaki 7,85 sıkıştırma oranıyla.');
+ const pm=E.pompa(100,1000,.9,207,329/360);
+ a(Y,'Pompa 100 cm³, 207 bar: hidrolik güç','Machinery Lubrication örneği',ml,31.05,pm.Ph,'kW',.5);
+ a(Y,'Aynı pompa: gerçek tahrik torku','Machinery Lubrication örneği',ml,360,pm.T,'Nm',.5);
+ a(Y,'Emiş borusu: 40 L/dk, 1,2 m/s','NPTEL ders örneği 1.14',np,26.6,E.boruCap(40,1.2),'mm',.5);
+ a(Y,'Basınç borusu: 40 L/dk, 3,5 m/s','NPTEL ders örneği 1.14',np,15.6,E.boruCap(40,3.5),'mm',.5);
+ a(Y,'Hidromotor 38 Nm, 160 bar, %95: hacim','Ljubljana Üniversitesi tablosu','https://web.fs.uni-lj.si/lasim/uploads/Predmeti/PiPS/Osnovne%20ena%C4%8Dbe%20za%20prera%C4%8Dune%20hidravli%C4%8Dnih%20sestavin,_tabele.pdf',15.7,38*20*Math.PI/(160*.95),'cm³',.5);
+ // damper açısı: Hyva kuralı At = strok*60/Qo
+ {const Qo=8000,h=1800,base={...sys,tip:'koruk',D:100,bx:Qo,by:-900,tx:Qo,ty:900,a0:0,a1:60,Lk:h,my:0,mk:1,gx:0,gy:0,hx:100,hy:0,eg:0,bos:'yok'};const p=E.cozMafsal(base,6000);const t=p.find(x=>x.L-h>=6000);a(Y,'6000 mm strok, 8000 mm mafsal mesafesi: damper açısı','Hyva föyü kuralı: strok × 60 / Qo',hu,45,t.x,'°',5,'Üretici kuralı yaklaşık (yay ≈ kiriş); program tam geometriyi çözer.')}
+ // bağımsız
+ {const pts=E.cozMafsal({...sys,tip:'koruk',D:100,kd:1,eta:1,n:1},2000);let em=0;for(let i=1;i<pts.length-1;i+=7){const dL=pts[i+1].L-pts[i-1].L,dE=(pts[i+1].Wy*pts[i+1].ycg+pts[i+1].Wk*pts[i+1].ykg)-(pts[i-1].Wy*pts[i-1].ycg+pts[i-1].Wk*pts[i-1].ykg);em=Math.max(em,Math.abs(dE/dL/pts[i].F-1))}
+  a(B,'Damper kuvveti: moment dengesi / enerji yöntemi oranı','İş = kuvvet × yol; tüm açılarda en büyük sapma','',1,1+em,'',.1)}
+ {const F=(27000*E.SB.g*4050+4000*E.SB.g*4100)/8600;const p=E.cozMafsal({...sys,my:27000,gx:4050,mk:4000,hx:4100,bx:8600,tx:8600,kd:1,eta:1,n:1,a0:0,a1:45,eg:0,bos:'yok'},10)[0];a(B,'Damper kalkış kuvveti, dik silindir, elle hesap','(W₁·x₁ + W₂·x₂) / mesafe','',F/1000,p.F/1000,'kN',.01)}
+ {const P=E.burkKademeli([{L:1000,I:1e6},{L:1500,I:1e6}]);a(B,'Düz kolon burkulması','Euler: π²·E·I / L²','',Math.PI**2*210000*1e6/2500**2/1000,P/1000,'kN',.01)}
+ {const I1=5e6,I2=1e6,P=E.burkKademeli([{L:1000,I:I1},{L:1500,I:I2}]);let a0=.99*Math.PI**2*210000*I2/2500**2,b=Math.PI**2*210000*I2/1500**2*.999;const g=P=>{const k1=Math.sqrt(P/210000/I1),k2=Math.sqrt(P/210000/I2);return k1*Math.cos(k1*1000)*Math.sin(k2*1500)+k2*Math.cos(k2*1500)*Math.sin(k1*1000)};for(let i=0;i<80;i++){const m=(a0+b)/2;g(m)*g(a0)>0?a0=m:b=m}
+  a(B,'İki kademeli kolon burkulması','Tam çözüm: k₁·cot(k₁L₁) + k₂·cot(k₂L₂) = 0','',a0/1000,P/1000,'kN',.01)}
+ {const t=1,D=100,p=20;a(B,'İnce cidarlı boruda gerilme','(√3/2) · p·r/t (ince cidar)','',Math.sqrt(3)/2*p*(D/2+t/2)/t,E.vmCidar(p,D+2*t,D),'MPa',2,'İnce cidar formülü yaklaşıktır; %2 fark beklenir.')}
+ {const r=E.cozKizak({my:0,mk:1000,mus:.2,S:500,kon:'evet',c0:0,a0k:1000,kd:1,eta:1,n:1,tip:'cift',D:63,d:20,Lk:700,K:1,Re:355,eg:0,mt:0},10)[10];const W=1000*E.SB.g;a(B,'Konsol kızak sürtünmesi, 500 mm açık','R₁ + R₂ = W·(1 + 2·500/500), μ = 0,2','',.2*3*W,r.F,'N',.01)}
+ {let sd=7,rn=(a,b)=>{sd=(sd*16807)%2147483647;return a+(b-a)*sd/2147483647},em=0,ad=0;while(ad<200){const q={...sys,tip:'koruk',D:100,kd:1,eta:1,n:1,eg:rn(-5,5),bos:'yok',a0:rn(-20,0),a1:rn(20,50),my:rn(500,3e4),mk:rn(200,5e3),gx:rn(500,5e3),gy:rn(0,1500),hx:rn(500,5e3),hy:rn(0,900),bx:rn(1500,8e3),by:rn(-1200,-300),ty:rn(0,1500)};q.tx=q.bx*rn(.95,1.1);const p=E.cozMafsal(q,1500);if(p.some(x=>Math.abs(x.kol)<200))continue;ad++;for(let i=1;i<1500;i+=149){const U=k=>p[k].Wy*p[k].ycg+p[k].Wk*p[k].ykg,m=(U(i+1)-U(i-1))/(p[i+1].L-p[i-1].L);em=Math.max(em,Math.abs(m-p[i].F)/Math.max(Math.abs(p[i].F),1000))}}
+  a(B,'200 rastgele mafsallı kaldırma senaryosu, en büyük sapma','Enerji yöntemi (iş = kuvvet × yol), rastgele ölçü, yük ve eğim','',1,1+em,'',.5)}
+ {const q={...sys},p=E.cozMafsal(q),t=E.sureler(q,p),s0=p[0].L-q.Lk,s1=p[120].L-q.Lk;a(B,'Damper açılma süresi, adım adım toplam','Toplam hacim / debi','',(E.hacim1(q,s1)-E.hacim1(q,s0))/1e6*q.n/q.Q*60,t[120],'s',.01)}
+ return o}
+/* ===== ÇİZİMLER: dünya mm, y yukarı ===== */
+const rot=(p,a,o=[0,0])=>{const c=Math.cos(rad(a)),s=Math.sin(rad(a));return[o[0]+p[0]*c-p[1]*s,o[1]+p[0]*s+p[1]*c]};
+function tuval(w,h){
+  let o=[],box=null,u=1;
+  const T={gor(x0,x1,y0,y1){box=[x0,x1,y0,y1];u=Math.max((x1-x0)/w,(y1-y0)/h);T.u=u},
+   raw:s=>o.push(s),
+   poly:(p,c,op='')=>o.push(`<polygon class="${c}" points="${p.map(q=>q[0].toFixed(1)+','+(-q[1]).toFixed(1)).join(' ')}" ${op}/>`),
+   line:(a,b,c)=>o.push(`<line class="${c}" x1="${a[0].toFixed(1)}" y1="${(-a[1]).toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${(-b[1]).toFixed(1)}"/>`),
+   circ:(p,r,c)=>o.push(`<circle class="${c}" cx="${p[0].toFixed(1)}" cy="${(-p[1]).toFixed(1)}" r="${r.toFixed(1)}"/>`),
+   rect:(x,y,w,h,c)=>T.poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],c),
+   txt:(p,s,c='tx',an='middle')=>o.push(`<text class="${c}" x="${p[0].toFixed(1)}" y="${(-p[1]).toFixed(1)}" text-anchor="${an}" font-size="${(14*u).toFixed(1)}">${s}</text>`),
+   pim(p,ad,dx=0,dy=0){T.circ(p,5*u,'pim');if(ad)T.txt([p[0]+dx*u,p[1]+dy*u],ad,'tb')},
+   zemin(y,x0=box[0]-3e4,x1=box[1]+3e4){T.rect(x0,y-3e4,x1-x0,3e4,'zem');T.line([x0,y],[x1,y],'zl')},
+   teker(x,y,r){T.circ([x,y],r,'las');T.circ([x,y],r*.55,'jant');T.circ([x,y],r*.16,'pim')},
+   kasa:(p,a,c,op)=>T.poly(p.map(q=>rot(q,a)),c,op),
+   araba(x,y,L,a=0,c='arb'){const f=(px,py)=>rot([x+px*L,y+py*L],a);T.poly([f(0,.07),f(0,.2),f(.12,.24),f(.27,.36),f(.62,.36),f(.8,.23),f(1,.18),f(1,.07)],c);T.poly([f(.2,.245),f(.29,.33),f(.6,.33),f(.72,.245)],'cam');for(const k of[.2,.8]){T.circ(f(k,.08),L*.08,'las');T.circ(f(k,.08),L*.04,'jant')}},
+   sil(B,q,L,v,p){ // B'den v yönünde
+     const m=Math.hypot(...v),e=[v[0]/m,v[1]/m],n=[-e[1],e[0]],mn=9*u,ak=q.akis==='pno'?'hava':'yag';
+     const bar=(a,b,w,c)=>T.poly([[B[0]+e[0]*a+n[0]*w/2,B[1]+e[1]*a+n[1]*w/2],[B[0]+e[0]*b+n[0]*w/2,B[1]+e[1]*b+n[1]*w/2],[B[0]+e[0]*b-n[0]*w/2,B[1]+e[1]*b-n[1]*w/2],[B[0]+e[0]*a-n[0]*w/2,B[1]+e[1]*a-n[1]*w/2]],c);
+     if(q.tip==='koruk'){const w=Math.max(q.D,30*u);const N=3;for(let i=0;i<N;i++){const a=L*i/N,b=L*(i+1)/N;bar(a,b,w,ak);bar(a+(b-a)*.35,a+(b-a)*.65,w*1.12,ak)}return}
+     if(q.tip==='tele'){const ks=kademeler(q),k0=Math.max(1,mn*1.5/(ks[0].D+20));let s=Math.max(0,L-q.Lk);const top=[];for(const k of ks){const x=Math.min(k.s,s);s-=x;top.push(x)}
+       let at=L;for(let i=ks.length-1;i>=0;i--){if(top[i]>0){bar(at-top[i],at,ks[i].D*k0*(1),i%2?'kr2':'kr');at-=top[i]}}
+       bar(0,Math.min(q.Lk,L),(ks[0].D+2*q.tg)*k0,'gov');bar(q.Lk*.08,Math.min(q.Lk,L)*.94,ks[0].D*k0*.72,ak);return}
+     const w=Math.max(q.D+2*q.tg,mn*1.4),g=Math.min(q.Lk*.86,L),s=Math.max(0,Math.min(g*.86,(L-q.Lk)+g*.06));
+     bar(g*.5,L,Math.max(q.d,mn*.55),'kr');bar(0,g,w,'gov');bar(g*.05,g*.05+Math.max(s,g*.05),w*.7,ak);bar(g*.05+s,g*.05+s+w*.22,w*.72,'kr2')},
+   ok(p,v,c,ad){const L=Math.hypot(...v);if(L<1)return;const e=[v[0]/L,v[1]/L],n=[-e[1],e[0]],h=11*u,b=[p[0]+v[0],p[1]+v[1]];T.line(p,[b[0]-e[0]*h*.8,b[1]-e[1]*h*.8],c);T.poly([b,[b[0]-e[0]*h+n[0]*h*.45,b[1]-e[1]*h+n[1]*h*.45],[b[0]-e[0]*h-n[0]*h*.45,b[1]-e[1]*h-n[1]*h*.45]],c+' dolu');if(ad){if(c==='kv'&&e[1]<-.5)T.txt([p[0],p[1]+6*u],ad,'tb');else if(c==='fr')T.txt([p[0]-e[0]*6*u,p[1]-5*u],ad,'tb frt',e[0]<0?'start':'end');else if(Math.abs(e[0])>.8)T.txt([b[0]+e[0]*5*u,b[1]-5*u],ad,'tb',e[0]>0?'start':'end');else T.txt([b[0]+e[0]*12*u,b[1]+e[1]*16*u-(e[1]<0?4*u:0)],ad,'tb')}},
+   yay(r,a0,a1,ad){const p=[];for(let i=0;i<=24;i++)p.push(rot([r,0],a0+(a1-a0)*i/24));o.push(`<polyline class="yay" points="${p.map(q=>q[0].toFixed(1)+','+(-q[1]).toFixed(1)).join(' ')}"/>`);const m=rot([r+8*u,0],a0+(a1-a0)*(a1>0?.12:.12));T.txt([m[0],m[1]+(a1>0?4*u:-14*u)],ad,'tb','start')},
+   olcu(a,b,ad,dy=0){T.line(a,b,'olc');for(const p of[a,b])T.line([p[0]-4*u,p[1]-4*u],[p[0]+4*u,p[1]+4*u],'olc');T.txt([(a[0]+b[0])/2,(a[1]+b[1])/2+(6+dy)*u],ad,'ts')},
+   son(){return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box[0]} ${-box[3]} ${box[1]-box[0]} ${box[3]-box[2]}" role="img" aria-label="Sistemin o anki konumunun çizimi">${o.join('')}</svg>`}};
+  return T}
+const kN=F=>(F/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' kN';
+const CIZ={
+damper(T,q,p,R){const b=2*Math.max(q.gx,q.hx*.9),yb=-q.h0,xo=-500,xs=Math.max(b+xo+300,Math.max(q.bx,q.tx)-150),H=Math.max(2*q.gy,q.ty*.75,900),r=q.h0*.4;
+  const tp=rot([xs,H],q.a1);T.gor(Math.min(-2600,-H-900),xs+3700,yb-500,Math.max(tp[1],2600)+700);T.zemin(yb);
+  if(p.f<1){const k=1-p.f;T.poly([[-300,yb],[-2300*Math.sqrt(k)-300,yb],[-900*Math.sqrt(k)-300,yb+1100*Math.sqrt(k)]],'yuk')}
+  T.rect(-350,-430,xs+900,300,'sase');for(const x of[1000,2350,3700])T.teker(x,yb+r,r);
+  const cx=xs+450;T.rect(cx-1900,yb+r+150,4700,230,'sase');T.teker(cx-1100,yb+r,r);T.teker(cx+2300,yb+r,r);
+  T.poly([[cx+1050,yb+r+350],[cx+1050,yb+3300],[cx+2700,yb+3300],[cx+2850,yb+2200],[cx+2850,yb+r+100],[cx+1050,yb+r+100]],'kab');T.poly([[cx+1800,yb+2200],[cx+1800,yb+3050],[cx+2600,yb+3050],[cx+2740,yb+2200]],'cam');
+  govde(T,q,p,xo,xs,H);silMaf(T,q,p,R)},
+kamyon(T,q,p,R){const xo=-350,xs=2*q.hx+xo+150,H=Math.max(2*q.gy,900),yb=-q.h0,r=q.h0*.44;const tp=rot([xs,H],q.a1);
+  T.gor(Math.min(-1900,-H-500),xs+2500,yb-350,Math.max(tp[1],2200)+500);T.zemin(yb);
+  if(p.f<1){const k=Math.sqrt(1-p.f);T.poly([[-250,yb],[-1600*k-250,yb],[-650*k-250,yb+800*k]],'yuk')}
+  T.rect(-250,-330,xs+2300,230,'sase');T.teker(650,yb+r,r);T.teker(1750,yb+r,r);T.teker(xs+1300,yb+r,r);
+  T.poly([[xs+250,-100],[xs+250,1700],[xs+1750,1700],[xs+2050,700],[xs+2050,-350],[xs+250,-350]],'kab');T.poly([[xs+900,800],[xs+900,1500],[xs+1640,1500],[xs+1850,800]],'cam');
+  govde(T,q,p,xo,xs,H);silMaf(T,q,p,R)},
+yan(T,q,p,R){const w=2*q.gx,H=2*q.gy,yb=-q.h0,r=q.h0*.42;T.gor(-H-1300,w+900,yb-300,Math.max(rot([w,H],q.a1)[1],w)+400);T.zemin(yb);
+  if(p.f<1){const k=Math.sqrt(1-p.f);T.poly([[-150,yb],[-1700*k-150,yb],[-700*k-150,yb+800*k]],'yuk')}
+  for(const x of[w*.02,w*.8])T.poly([[x,yb],[x+w*.2,yb],[x+w*.2,yb+2*r],[x,yb+2*r]],'las');T.rect(w*.2,yb+r-60,w*.6,120,'sase');T.rect(w*.3,-430,110,330,'sase');T.rect(w*.62,-430,110,330,'sase');T.rect(0,-180,w,90,'sase');
+  T.rect(w*.3,-620,w*.38,70,'sase');T.kasa([[-60,0],[w+60,0],[w+60,H],[w,H],[w,90],[0,90],[0,H],[-60,H]],p.x,'kas');if(p.f>.02)T.kasa([[0,90],[w,90],[w,90+(H-120)*p.f],[w/2,90+(H+120)*p.f],[0,90+(H-120)*p.f]],p.x,'yuk');silMaf(T,q,p,R)},
+oto(T,q,p,R){const L=2*q.hx;T.gor(-1500,L+1400,-2700,Math.max(rot([L,1900],q.a1)[1],1700)+350);const yb=-2350;T.zemin(yb);T.rect(-1100,-1500,L+2100,200,'sase');for(const x of[600,1900])T.teker(x,yb+430,430);
+  T.rect(-90,-1500,180,1500,'sase');T.rect(q.bx-70,-1500,140,1500+q.by,'sase');T.araba(q.bx+700>L*.55?L*.58:L*.6,-1330,3000,0,'arb2');
+  T.kasa([[-100,-70],[L,-70],[L,60],[-100,60]],p.x,'kas');T.kasa([[q.tx-90,-70],[q.tx+90,-70],[q.tx+50,q.ty-40],[q.tx-50,q.ty-40]],p.x,'kas');const n=2,l=Math.min(4200,L/n*.95);for(let i=0;i<n;i++)T.araba(L*(.02+i*.49),60,l,p.x,i?'arb2':'arb');silMaf(T,q,p,R)},
+rampa(T,q,p,R){const L=2*q.hx,y=L*Math.sin(rad(Math.min(-5,q.a0)));T.gor(-2900,L+700,y-250,Math.max(L*Math.sin(rad(Math.min(90,Math.max(q.a1,20)))),900)+300);T.zemin(y);T.poly([[-2900,0],[0,0],[0,-120],[-900,-230],[-2900,-230]],'sase');T.poly([[q.bx-90,-150],[q.bx+90,-150],[q.bx+50,q.by-50],[q.bx-50,q.by-50]],'sase');T.teker(-1750,y+Math.min(380,-y*.5),Math.min(380,-y*.5));
+  T.kasa([[0,-10],[0,-120],[q.tx-40,q.ty-40],[q.tx+90,q.ty-40],[260,-110],[L-150,-90],[L,-10]],p.x,'kas');silMaf(T,q,p,R)},
+kapak(T,q,p,R){const L=2*q.hx;T.gor(-2700,L+500,-L-1300,900);T.zemin(-L-1050);T.poly([[-2700,130],[-30,130],[-30,60],[-2700,60]],'sase');T.poly([[-2700,60],[-60,60],[-60,-L],[-2700,-L]],'kasa2');T.rect(-2700,-L-160,2640,160,'sase');T.teker(-1500,-L-1050+420,420);T.kasa([[0,-35],[L,-35],[L,35],[0,35]],p.x,'kas');T.poly([[0,40],rot([q.tx,q.ty-20],p.x),rot([q.tx+80,30],p.x)],'kas');silMaf(T,q,p,R)},
+lift(T,q,p,R){const a=q.hx,yt=Math.sin(rad(q.a1))*a,yg=Math.sin(rad(q.a0))*a;T.gor(-2500,a+2100,yg-300,yt+1700);T.zemin(yg-60);T.rect(-2500,yt-120,2500+a*.55,120,'sase');T.rect(-2500,yt,2500+a*.55,1650,'kasa2');T.teker(-1700,yg-60+400,400);T.rect(-1000,-260,1080,70,'sase');T.poly([[-60,-200],[60,-200],[90,190],[-40,190]],'sase');
+  const e=rot([a,0],p.x);T.line([0,150],[e[0],e[1]+150],'kol2');T.line([0,0],e,'kol');T.poly([[-50,30],[50,30],rot([q.tx+40,q.ty-20],p.x),rot([q.tx-40,q.ty-20],p.x)],'kas');T.rect(e[0]-20,e[1]-40,90,230,'kas');T.poly([[e[0]+50,e[1]+60],[e[0]+1750,e[1]+10],[e[0]+1750,e[1]-15],[e[0]+50,e[1]-60]],'kas');T.rect(e[0]+420,e[1]+55,900,800,'yuk');T.rect(e[0]+380,e[1]+40,980,60,'sase');silMaf(T,q,p,R)},
+direk(T,q,p,R){const A=[0,q.Lx],y0=q.Lk+0,yd=y0+p.x,m=500;T.gor(-1300,q.Lx+1300,-1050,y0+q.H+1750);T.zemin(-850);T.rect(-1200,-200,q.Lx+2400,200,'sase');for(const x of[q.Lx*.3,q.Lx*.3+1100])T.teker(x,-850+400,400);T.araba(q.Lx*.05,0,q.Lx*.42,0,'arb2');T.araba(q.Lx*.53,0,q.Lx*.42,0,'arb2');
+  for(const x of A)T.rect(x-110,0,220,y0+q.H+60,'dir');for(const x of A)T.sil([x,0],q,p.L,[0,1]);T.rect(-m,yd,q.Lx+2*m,110,'kas');T.araba(q.ex*.5-200,yd+110,q.Lx*.5,0);T.araba(q.Lx*.5+q.ex*.5+100,yd+110,q.Lx*.5,0,'arb2');
+  T.ok([q.Lx/2+q.ex,yd+900],[0,-700],'kv',kN(p.W));T.olcu([q.Lx+650,y0],[q.Lx+650,yd+1],Math.round(p.x)+' mm');T.pim([0,0],'');T.pim([0,yd],'')},
+ayak(T,q,p){const y=q.Lk+p.x;T.gor(-3300,2300,-300,q.Lk+q.H+2300);T.zemin(0);T.rect(-3300,y,5100,170,'sase');T.rect(-3300,y+170,5100,1700,'kasa2');T.teker(-2600,430,430);T.rect(950,y-90,220,90,'sase');T.circ([1060,y-110],35,'pim');T.txt([1060,y-190-30*T.u],'king-pin','ts');T.sil([0,y],q,p.L,[0,-1]);T.rect(-190,0,380,45,'kas');T.ok([0,y+1500],[0,-900],'kv',kN(p.W));T.olcu([420,0],[420,y],Math.round(y)+' mm')},
+sase(T,q,p){const s=p.x,a=q.a0k,xi=-a+s;T.gor(-a-2600,2300+q.S,-1550,900);T.zemin(-1250);T.rect(-a-2500,-200,a+2500,420,'dis');T.rect(xi,-130,a+1900,280,'ic');for(const x of[300,1500])T.teker(x+s,-1250+480,480);T.rect(200+s,-420,1500,290,'sase');T.rect(-a-1900,-1250,130,1050,'sase');T.rect(-a-2000,-1250,330,60,'sase');
+  const tx=-Math.max(0,q.Lk*.18),B=[tx-q.Lk,10];T.sil(B,q,p.L,[1,0]);T.pim(B,'');T.pim([B[0]+p.L,10],'');T.olcu([0,420],[s+1,420],Math.round(s)+' mm açıldı');T.ok([-200,-420],[-1100,0],'fr','sürtünme');T.txt([-a-2400,300],'dış şase (çekici tarafı)','ts','start');T.txt([1900+s,230],'iç şase','ts','end')},
+tampon(T,q,p){const s=p.x,a=q.a0k;T.gor(-q.Lk-900,q.S+900,-1050,700);T.zemin(-850);T.rect(-q.Lk-900,180,q.Lk+900,150,'sase');T.rect(-q.Lk-900,330,q.Lk+900,370,'kasa2');T.teker(-q.Lk-350,-850+450,430);T.rect(-a-120,60,a+120,120,'dis');T.rect(-a+s,85,a+330,70,'ic');T.rect(250+s,-330,90,480,'kas');T.poly([[235+s,-460],[375+s,-460],[375+s,-310],[235+s,-310]],'uya');
+  const B=[250-q.Lk,-40];T.rect(B[0]-60,-60,60,260,'sase');T.sil(B,q,p.L,[1,0]);T.pim(B);T.pim([B[0]+p.L,-40]);T.circ([-60,120],Math.max(q.dk/2,6*T.u),'kil');T.txt([-60,120+90],'kilit pimi','tb');T.olcu([375,-600],[376+s,-600],Math.round(s)+' mm');T.ok([q.S+820,-385],[-(q.S+400-s),0],'fr','')
+  T.txt([q.S+860,-385-24*T.u],'çarpma yönü','tb frt','end')},
+itici(T,q,p){const s=p.x,L=Math.max(5000,q.S*3.6);T.gor(-q.Lk-300,L+900,-1500,2700);T.zemin(-1200);T.rect(-q.Lk-200,-260,q.Lk+L+200,200,'sase');T.rect(-q.Lk-200,-60,q.Lk+L+200,60,'dis');for(const x of[L-2600,L-1300])T.teker(x,-1200+470,470);T.rect(-q.Lk-200,0,70,2300,'sase');T.rect(-q.Lk-200,2300,q.Lk+L+200,70,'sase');
+  T.poly([[s+70,0],[Math.min(L+s*.5,L+700),0],[L,1700],[s+70,1900]],'yuk');T.rect(s,0,70,2150,'kas');for(const y of[600,1300]){T.sil([s-p.L,y],q,p.L,[1,0]);T.pim([s-p.L,y]);T.pim([s,y])}T.ok([L*.42,-480],[-1300,0],'fr','sürtünme');T.olcu([0,2450],[s+1,2450],Math.round(s)+' mm')},
+boyun(T,q,p){const z=p.x,O=[0,900+z],K=[q.ka,1500];T.gor(-3600,q.ka+1900,-250,2900);T.zemin(0);const nk=x=>O[1]+(K[1]-O[1])*x/K[0]+0;
+  T.poly([[-3600,O[1]-330],[60,O[1]-330],[60,O[1]+60],[-250,O[1]+60],[-600,O[1]-130],[-3600,O[1]-130]],'kas');T.araba(-3300,O[1]-130,2500,0,'yuk');T.teker(-2900,330,330);
+  const X=q.kb,by=nk(X)-p.L;T.poly([[0,O[1]-330],[60,O[1]-100],[X+160,by+70],[X+160,by-60],[X-100,by-80],[0,O[1]-330]],'kas');
+  T.poly([[-60,O[1]+70],[X,nk(X)+190],[q.ka+150,K[1]+110],[q.ka+150,K[1]],[X,nk(X)-10],[0,O[1]-60]],'dis');T.rect(q.ka-1100,1050,2700,190,'sase');T.teker(q.ka-500,480,480);T.teker(q.ka+700,480,480);T.rect(q.ka-300,1240,600,250,'sase');T.sil([X,by],q,p.L,[0,1]);T.pim([X,by]);T.pim([X,nk(X)]);T.pim(O,'mafsal',-10,26);T.pim(K,'king-pin',44,8);T.ok([q.ka,2650],[0,-750],'kv',kN(p.W));T.olcu([0,2350],[X,2350],'b');T.olcu([0,2700],[q.ka*.93,2700],'a')},
+pendel(T,q,p){kolCiz(T,q,p,1)},haval(T,q,p){kolCiz(T,q,p,0)},
+dingil(T,q,p){const r=430,W=[q.ka,r+p.x],O=[0,r+120],bx=q.kb,e=[W[0]-O[0],W[1]-O[1]],py=O[1]+e[1]*bx/W[0];T.gor(-900,q.ka+1100,-200,1720);T.zemin(0);T.rect(-900,1100,q.ka+2000,180,'sase');T.poly([[-90,1100],[90,1100],[50,O[1]-40],[-50,O[1]-40]],'sase');T.circ(W,r,'las');T.circ(W,r*.55,'jant');T.line(O,W,'kol');const y=py-p.L-30;T.poly([[-70,O[1]-20],[-20,O[1]-30],[-20,y],[bx+140,y],[bx+140,y-45],[-70,y-45]],'sase');T.sil([bx,y],q,p.L,[0,1]);T.pim(O,'pivot',-34,0);T.pim(W);T.ok([W[0],1450],[0,-500+p.x*.3],'kv',kN(p.W));T.olcu([W[0]+r+90,0],[W[0]+r+90,p.x+1],Math.round(p.x)+' mm');T.olcu([0,40],[bx,40],'b');T.olcu([0,-110],[q.ka,-110],'a')},
+direksiyon(T,q,p){const w=900,a=p.x,X=[-w,w];T.gor(-1500,1500,-900,800);T.rect(-w,-60,2*w,120,'sase');T.rect(-350,-900,110,1700,'dis');T.rect(240,-900,110,1700,'dis');for(const x of X){const o=[x,0],sg=Math.sign(x);const f=(u,v)=>rot([u,v],a,o);T.poly([f(sg*q.El-q.Bl/2,-480),f(sg*q.El+q.Bl/2,-480),f(sg*q.El+q.Bl/2,480),f(sg*q.El-q.Bl/2,480)],'las');T.line(o,f(0,-q.kb),'kol')}
+  const t=x=>rot([0,-q.kb],a,[x,0]);T.line([t(-w)[0],t(-w)[1]-70],[t(w)[0],t(w)[1]-70],'kol2');const P=t(w),B=[P[0]-p.L,P[1]];T.sil(B,q,p.L,[1,0]);T.pim(B);T.pim(P);for(const x of X)T.pim([x,0],'king-pin',0,-86*0+18);T.txt([0,680],'üstten görünüş, dönüş '+a.toFixed(0)+'°','tb')},
+genel(T,q,p){const W=q.Lk+q.S;T.gor(-140,W+260,-W*.2,W*.24);T.sil([0,0],{...q,D:Math.max(q.D,W*.09),d:Math.max(q.d*Math.max(1,W*.09/q.D),W*.03)},p.L,[1,0]);T.pim([0,0],'B',0,44);T.pim([p.L,0],'T',0,44);T.ok([p.L+30,0],[W*.13,0],'kv',kN(p.F));T.olcu([0,-W*.13],[p.L,-W*.13],'pimden pime '+Math.round(p.L)+' mm')}
+};
+function govde(T,q,p,xo,xs,H){T.kasa([[xo,0],[xs,0],[xs+80,H],[xs,H],[xs-70,90],[xo,90]],p.x,'kas');T.kasa([[xo,90],[xs-70,90],[xs-10,H],[xo,H]],p.x,'kasa2');for(let i=1;i<9;i++){const x=xo+(xs-xo)*i/9;T.kasa([[x-25,90],[x+25,90],[x+25,H],[x-25,H]],p.x,'kab2')}
+  if(p.f>.02&&q.my>0){const L=(xs-70-xo)*(.35+.65*p.f),h=(H-60);T.kasa([[xo+20,90],[xo+L,90],[xo+L,90+h*p.f*.9],[xo+L*.55,140+h*(.35+.65*p.f)],[xo+20,90+h*p.f*.8]],p.x,'yuk yari')}
+  if(q.tx>=xs-200)T.kasa([[xs-60,q.ty-160],[q.tx+90,q.ty-60],[q.tx+90,q.ty+60],[xs-20,q.ty+160]],p.x,'kas')}
+function silMaf(T,q,p,R){const B=[q.bx,q.by],t=p.t,ds=q.bx<0;T.sil(B,q,p.L,[t[0]-B[0],t[1]-B[1]]);T.pim([0,0],'mafsal',ds?-34:-6,ds?14:-24);T.pim(B,'B',ds?-16:22,ds?-22:-6);T.pim(t,'T',ds?6:22,ds?-26:8);
+  const b=T.u*70;if(Math.abs(p.x)>1)T.yay(Math.min(b*1.6,Math.hypot(...t)*.6),0,p.x,nf(p.x)+'°');
+  const m=p.Wy+p.Wk;if(m>0){const gx=(p.Wy*q.gx+p.Wk*q.hx)/m,gy=(p.Wy*q.gy+p.Wk*q.hy)/m,G=rot([gx,gy],p.x);T.circ(G,6*T.u,'agm');T.ok(G,[0,-b],'kv');T.txt([G[0],G[1]-b-16*T.u],kN(m),'tb')}
+  if(Math.abs(p.F)>1){const e=[(t[0]-B[0])/p.L,(t[1]-B[1])/p.L],s=Math.sign(p.F);T.ok(s>0?t:[t[0]+e[0]*b,t[1]+e[1]*b],[e[0]*b*s,e[1]*b*s],q.akis==='pno'?'kh':'ky',kN(Math.abs(p.F)))}}
+function kolCiz(T,q,p,tek){const r=430,z=p.x,W=[q.ka,r],O=[0,r+180+z*.8-q.H*.2],e=[W[0]-O[0],W[1]-O[1]],bx=q.kb,ax=bx/W[0],py=O[1]+e[1]*ax+(tek?60:50),yu=py+p.L;const mx=Math.max(q.ka,q.kb);T.gor(-1000,mx+1100,-250,Math.max(r+q.Lk+q.H*1.6+900,1700));T.zemin(0);
+  T.rect(-1000,yu+20,mx+2100,200,'sase');T.poly([[-110,yu+20],[110,yu+20],[60,O[1]-50],[-60,O[1]-50]],'sase');T.circ(W,r,'las');T.circ(W,r*.55,'jant');T.line(O,[bx>W[0]?bx:W[0],O[1]+e[1]*Math.max(ax,1)],'kol');T.sil([bx,py],q,p.L,[0,1]);T.pim(O,'pivot',-36,0);T.pim(W);T.ok([W[0],yu+600],[0,-360],'kv',kN(p.W));T.olcu([0,60],[bx,60],'b');T.olcu([0,-120],[q.ka,-120],'a')}
+/* ===== GENEL HESAPLAR ===== alan: [anahtar, ad, birim, varsayılan, açıklama] ; hes -> satırlar [ad, değer, açıklama, durum] */
+const nf=(x,n=1)=>isFinite(x)?(+x).toLocaleString('tr-TR',{maximumFractionDigits:n}):'∞';
+const HESAP={
+geri:{ad:'Manometreden yük bul',kisa:'Sahadaki en hızlı kontrol: manometreyi okuyun, silindirin gerçekte ne kadar kuvvet uyguladığını öğrenin.',
+ al:[['p','Okunan basınç','bar',120,'Yük havadayken ve hareket yavaşken okuyun.'],['D','Piston iç çapı veya çalışan kademe çapı','mm',100,'Teleskopikte o an çıkan kademenin çapı.'],['n','Silindir adedi','adet',2,'Aynı basınca bağlı silindirler.'],['eta','Mekanik verim','0–1',.9,'Kaldırırken okuduysanız 0,9. İndirirken okunan basınç sürtünme yüzünden daha düşüktür.']],
+ hes(v){const F=v.p/10*alan(v.D)*v.n*v.eta;return[['Toplam itme kuvveti',nf(F/1000)+' kN','F = p / 10 × π/4 × D² × adet × η'],['Dik kaldırıyorsa karşılığı',nf(F/SB.g,0)+' kg','Silindir yükü doğrudan ve dik kaldırıyorsa geçerlidir. Mafsallı sistemde kol oranını hesaba katın.']]},
+ gor(v){const a=Math.min(1,v.p/300),c=[160,150],pt=(t,r)=>[c[0]-r*Math.cos(Math.PI*t),c[1]-r*Math.sin(Math.PI*t)];let s='';for(let i=0;i<=6;i++){const A=pt(i/6,112),B=pt(i/6,98),C=pt(i/6,80);s+=`<line class="olc" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}"/><text class="ts" text-anchor="middle" font-size="13" x="${C[0]}" y="${C[1]+4}">${i*50}</text>`}const P=pt(a,100);return`<svg viewBox="0 0 320 185"><circle cx="160" cy="150" r="125" class="kasa2"/><rect x="0" y="172" width="320" height="13" class="zem"/>${s}<line class="ky" x1="160" y1="150" x2="${P[0]}" y2="${P[1]}"/><circle cx="160" cy="150" r="9" class="pim"/></svg>`}},
+unite:{ad:'Pompa ve PTO',kisa:'Kamyon şanzımanından (PTO) dönen pompa, silindirlere yağ basar. Buradan debi, güç ve tork çıkar.',
+ al:[['V','Pompa hacmi','cm³/tur',82,'Pompa bir turda bu kadar yağ basar. Etikette yazar.'],['nm','Motor devri','dev/dk',1000,'Damper kaldırırken önerilen devir.'],['i','PTO oranı','kat',1,'PTO devri / motor devri. Şanzıman veya PTO etiketinde yazar.'],['p','Çalışma basıncı','bar',180,'Sistem sekmesinde çıkan en yüksek basınç.'],['ev','Hacimsel verim','0–1',.93,'İç kaçaklardan sonra kalan yağ oranı.'],['eh','Hidromekanik verim','0–1',.9,'Pompa sürtünmesinden sonra kalan oran.'],['Mx','PTO izin verilen tork','Nm',400,'PTO kataloğundan.'],['VL','Silindirleri dolduran yağ','L',109,'Sistem sekmesindeki toplam yağ hacmi.'],['yt','Tank payı','%',20,'Hava boşluğu, dibe çöken kir ve kaçak için bırakılan ek hacim.']],
+ hes(v){const n=v.nm*v.i,r=pompa(v.V,n,v.ev,v.p,v.eh);return[['Pompa debisi',nf(r.Q)+' L/dk','Q = V × n × ηv / 1000. Bu değeri sistem sekmesindeki "Pompa debisi" alanına yazın.'],['Gereken güç',nf(r.P)+' kW','P = p × Q / (600 × ηv × ηhm)'],['PTO torku',nf(r.T,0)+' Nm','T = V × p / (20π × ηhm)',r.T<=v.Mx],['Isıya dönen güç',nf(r.P-r.Ph)+' kW','Uzun çalışmada soğutma gerekip gerekmediğini gösterir.'],['Doldurma süresi',nf(v.VL/r.Q*60,0)+' s','t = hacim / debi'],['En küçük tank',nf(v.VL*(1+v.yt/100),0)+' L','Tek etkili silindirde bütün yağ tanka döner; tank bu yağı ve payı almalıdır.']]},
+ gor(v){const r=pompa(v.V,v.nm*v.i,v.ev,v.p,v.eh);return`<svg viewBox="0 0 520 210"><rect x="10" y="60" width="110" height="70" class="kab"/><text x="65" y="100" class="tb" text-anchor="middle" font-size="15">Motor</text><line x1="120" y1="95" x2="180" y2="95" class="kol"/><text x="150" y="80" class="ts" text-anchor="middle" font-size="13">PTO</text><circle cx="215" cy="95" r="35" class="kasa2"/><polygon points="215,60 203,82 227,82" class="ky dolu"/><text x="215" y="108" class="tb" text-anchor="middle" font-size="15">Pompa</text><polyline points="215,60 215,25 400,25 400,60" class="hp"/><rect x="370" y="60" width="60" height="100" class="gov"/><rect x="378" y="95" width="44" height="58" class="yag"/><rect x="392" y="30" width="16" height="62" class="kr"/><polyline points="215,130 215,165" class="ht"/><rect x="150" y="165" width="130" height="35" class="sase"/><rect x="154" y="175" width="122" height="22" class="hava"/><text x="295" y="190" class="tb" font-size="14">Tank</text><text x="300" y="48" class="tb" text-anchor="middle" font-size="15">${nf(r.Q)} L/dk</text><text x="440" y="115" class="tb" font-size="15">${nf(v.p,0)} bar</text></svg>`}},
+hortum:{ad:'Hortum ve boru',kisa:'İnce hortum yağı ısıtır, basıncı düşürür ve inişi yavaşlatır.',
+ al:[['Q','Debi','L/dk',162,'Hortumdan geçen yağ.'],['d','Hortum iç çapı','mm',32,'Hortum üzerindeki ölçü: DN veya inç.'],['L','Hortum boyu','m',8,'Pompadan silindire toplam boy.'],['nu','Yağ kalınlığı (viskozite)','mm²/s',46,'ISO VG 46 yağ 40 °C’de 46’dır. Soğukta kat kat artar; kış için 500 deneyin.'],['vs','İzin verilen hız','m/s',5,'Yaygın sınırlar: emiş 1–1,5; dönüş 2–3; basınç hattı 4–6 m/s.']],
+ hes(v){const r=boruKayip(v.Q,v.d,v.L,v.nu);return[['Yağın hızı',nf(r.v,2)+' m/s','v = Q / (π/4 × d²)',r.v<=v.vs],['En küçük iç çap',nf(boruCap(v.Q,v.vs))+' mm','İzin verilen hızı aşmayan çap. Bir üst standart ölçüyü seçin.'],['Basınç kaybı',nf(r.dp,1)+' bar','Darcy-Weisbach formülü. Dirsek ve rakorlar için %30–50 ekleyin.'],['Akış türü',r.Re<2300?'düzgün (laminer)':'çalkantılı (türbülanslı)','Reynolds sayısı '+nf(r.Re,0)+'. 2300 altı düzgün akış.']]},
+ gor(v){const r=boruHiz(v.Q,v.d),h=Math.min(90,Math.max(14,v.d*1.6)),n=Math.max(2,Math.min(9,Math.round(r*1.4)));let a='';for(let i=0;i<n;i++){const x=40+i*430/n;a+=`<polygon class="ok1" points="${x},${80-8} ${x+18},80 ${x},${80+8}"/>`}return`<svg viewBox="0 0 520 160"><rect x="20" y="${80-h/2-9}" width="480" height="${h+18}" class="gov"/><rect x="20" y="${80-h/2}" width="480" height="${h}" class="yag"/>${a}<text x="260" y="${80+h/2+32}" class="tb" text-anchor="middle" font-size="15">${nf(r,2)} m/s, iç çap ${nf(v.d,0)} mm</text></svg>`}},
+hava:{ad:'Hava tüketimi ve tüp',kisa:'Pnömatik pistonlar treylerin sınırlı havasını kullanır. Kompresör çalışmadan kaç hareket yapılabileceğini bulun.',
+ al:[['D','Piston çapı','mm',63,'Gövde iç çapı.'],['d','Mil çapı','mm',20,'Krom mil.'],['s','Strok','mm',500,'Bir gidişte alınan yol.'],['n','Silindir adedi','adet',2,'Birlikte çalışan silindirler.'],['p','Çalışma basıncı','bar',7.5,'Regülatör ayarı (manometre).'],['cev','Dakikada gidiş-geliş','adet',1,'Ne sıklıkla çalıştığı.'],['Vt','Tüp hacmi','L',40,'Yardımcı tüp. Fren tüpü sayılmaz.'],['pm','En düşük yeterli basınç','bar',5,'Pistonun yükü zor da olsa yendiği basınç.'],['Vb','Hortum iç hacmi','L',.4,'Valf ile silindir arasındaki hortumlar da her seferinde dolup boşalır. π/4·d²·boy.']],
+ hes(v){const Vs=(2*alan(v.D)-alan(v.d))*v.s*v.n/1e6+v.Vb,q=havaTuketim(Vs,v.p),dp=q*SB.patm/v.Vt,k=Math.floor((v.p-v.pm)/dp);return[['Bir gidiş-geliş tüketimi',nf(q)+' L serbest hava','(A₁ + A₂) × strok × (p + 1,013) / 1,013'],['Dakikalık tüketim',nf(q*v.cev)+' L/dk','Kompresör kapasitesiyle karşılaştırın.'],['Her harekette tüp basıncı düşer',nf(dp,2)+' bar','Sıcaklık sabit kabul edilir (Boyle yasası).'],['Kompresörsüz hareket sayısı',nf(Math.max(0,k),0)+' kez','Basınç '+nf(v.pm)+' bara inene kadar.',k>=2]]},
+ gor(v){const Vs=(2*alan(v.D)-alan(v.d))*v.s*v.n/1e6+v.Vb,dp=havaTuketim(Vs,v.p)*SB.patm/v.Vt;let s='';for(let i=0;i<8;i++){const p=Math.max(0,v.p-dp*i),h=p/v.p*120;s+=`<rect x="${22+i*61}" y="${140-h}" width="46" height="${h}" class="${p>=v.pm?'hava':'kr2'}"/><text x="${45+i*61}" y="158" class="ts" text-anchor="middle" font-size="13">${i}. </text><text x="${45+i*61}" y="${134-h}" class="ts" text-anchor="middle" font-size="13">${nf(p,1)}</text>`}const y=140-v.pm/v.p*120;return`<svg viewBox="0 0 520 185">${s}<line x1="10" x2="510" y1="${y}" y2="${y}" class="lim"/><text x="260" y="179" class="ts" text-anchor="middle" font-size="13">hareket sayısı; çubuk = tüpte kalan basınç (bar)</text></svg>`}},
+pim:{ad:'Pim ve kaynak',kisa:'Silindir ne kadar güçlü olursa olsun, kuvveti taşıyan pim ve kulak kaynağıdır.',
+ al:[['F','Silindirin en büyük kuvveti','kN',120,'Valf ayarında çıkabilen en büyük kuvveti alın: p/10 × alan. Yalnız gereken kuvveti almak tehlikelidir.'],['d','Pim çapı','mm',50,'Kumpasla.'],['fu','Pim çekme dayanımı','MPa',800,'C45: ~620, 8.8: 800, 42CrMo4: 900–1000.'],['fy','Pim akma sınırı','MPa',640,'8.8: 640.'],['a','Dış kulak kalınlığı (bir sac)','mm',20,'Çatalın bir yanağı.'],['b','Orta göz kalınlığı','mm',45,'Silindir gözünün genişliği.'],['c','Aradaki boşluk','mm',2,'Orta göz ile yanak arası, bir taraf.'],['fk','Kulak akma sınırı','MPa',355,'S355: 355.'],['aw','Kaynak boğaz kalınlığı (a)','mm',6,'Köşe kaynağın boğazı; ayak boyu × 0,7.'],['Lw','Toplam kaynak boyu','mm',500,'Kulağı şaseye bağlayan bütün kaynakların toplamı.'],['fw','Ana malzeme çekme dayanımı','MPa',490,'S355: 490. S235: 360.'],['bw','Kaynak katsayısı βw','',.9,'S355 için 0,9; S235 için 0,8 (EN 1993-1-8).']],
+ hes(v){const Fd=1.5*v.F*1000,Fv=2*.6*alan(v.d)*v.fu/1.25,M=Fd/8*(v.b+4*v.c+2*v.a),W=PI*v.d**3/32,Mr=1.5*W*v.fy,t=Math.min(2*v.a,v.b),Fb=1.5*t*v.d*v.fk,Fw=v.fw/(Math.sqrt(3)*v.bw*1.25)*v.aw*v.Lw,y=x=>'%'+nf(x*100,0);const c=(M/Mr)**2+(Fd/Fv)**2;return[['Hesap kuvveti',nf(Fd/1000)+' kN','Kuvvet × 1,5 yük katsayısı'],['Pim kesmesi',y(Fd/Fv),'2 yüzey × 0,6 × A × fu / 1,25',Fd<=Fv],['Pim eğilmesi',y(M/Mr),'M = F/8 × (b + 4c + 2a); dayanım 1,5 × W × fy',M<=Mr],['Kesme ve eğilme birlikte',y(c),'(M/MR)² + (F/FR)² ≤ 1',c<=1],['Kulak ezilmesi',y(Fd/Fb),'1,5 × t × d × fy',Fd<=Fb],['Kaynak',y(Fd/Fw),'fu / (√3 × βw × 1,25) × a × L. Yalnız merkezden gelen kuvvet için; eğilme varsa mühendise danışın.',Fd<=Fw]]},
+ gor(v){const s=190/(v.b+2*v.a+2*v.c+30),x0=260-(v.b/2+v.c+v.a)*s,h=v.d*s,A=v.a*s,C=v.c*s,B=v.b*s;return`<svg viewBox="0 0 520 210"><rect x="${x0}" y="35" width="${A}" height="110" class="sase"/><rect x="${x0+A+2*C+B}" y="35" width="${A}" height="110" class="sase"/><rect x="${x0-14}" y="145" width="${2*A+2*C+B+28}" height="16" class="kas"/><rect x="${x0+A+C}" y="12" width="${B}" height="120" class="gov"/><rect x="${x0-12}" y="${88-h/2}" width="${2*A+2*C+B+24}" height="${h}" class="kr"/><polygon class="dol" points="${x0},145 ${x0-13},145 ${x0},132"/><polygon class="dol" points="${x0+2*A+2*C+B},145 ${x0+2*A+2*C+B+13},145 ${x0+2*A+2*C+B},132"/><text x="260" y="190" class="tb" text-anchor="middle" font-size="15">pim Ø${nf(v.d,0)}, kuvvet ${nf(v.F,0)} kN</text></svg>`}},
+};
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=x=>typeof x==='number'?x:parseFloat(String(x).trim().replace(/\s/g,'').replace(',','.'));
+const ustte=(()=>{try{return self===top}catch{return false}})();
+let st={sek:'damperon',sys:{},calc:{},pr:{},u:{},yar:true};
+const varsa=id=>({...GEN,...SYS[id].v});
+const al=id=>{const q={...varsa(id),...(st.sys[id]||{})};for(const k in q)if(!SEC[k]&&k!=='kad')q[k]=say(q[k]);q.kad=q.kad.map(r=>r.map(say));return q};
+const kaydet=()=>{try{localStorage.setItem('treylerPiston1',JSON.stringify(st))}catch{}};
+const BIL={baslangic:'Başlangıç',rehber:'Saha rehberi',sozluk:'Sözlük',sabitler:'Sabit sayılar',standart:'Standartlar',dogrulama:'Doğrulama',rapor:'Rapor'};
+const GR=[['Treyler sistemleri',Object.keys(SYS).filter(k=>SYS[k].grup!=='genel')],['Genel hesaplar',['genel',...Object.keys(HESAP)]],['Öğren ve kontrol et',Object.keys(BIL)]];
+const adi=k=>SYS[k]?.ad||HESAP[k]?.ad||BIL[k];
+function nav(){const g=GR.find(g=>g[1].includes(st.sek));
+ $('#gr').innerHTML=GR.map((x,i)=>`<button data-g="${i}" aria-pressed="${x===g}">${x[0]}</button>`).join('');
+ $('#sk').innerHTML=g[1].map(k=>`<a href="#${k}" ${k===st.sek?'aria-current="page"':''}>${adi(k)}</a>`).join('');
+ const c=$('#sk [aria-current]');if(c){const n=$('#sk');n.scrollLeft=c.offsetLeft-n.offsetLeft-60}}
+/* --- alanlar --- */
+const gorun=(k,q)=>{const t=q.tip,h=q.akis;
+ if(['D','d','strok'].includes(k))return t!=='tele'&&!(t==='koruk'&&k==='d');if(['kad','Fkat'].includes(k))return t==='tele';
+ if(['tg','K','Sb','dp','te','fup','fye'].includes(k))return t!=='koruk';if(['yed','Q','hs2'].includes(k))return h==='hid';if(['yo','C','Vt'].includes(k))return h==='pno';
+ if(k==='Re')return t!=='koruk';if(k==='Rg')return h==='pno'&&t!=='koruk';if(['ab','ae'].includes(k))return q.bos==='var';if(['mAz','nk','dk','fuk'].includes(k))return q.R58==='evet';if(['a0k','c0','am'].includes(k))return q.kon==='evet';return true};
+function alanHtml(k,q){const [ad,br,ne,na]=P[k];const ac=`<p class="ac"><b>Ne işe yarar:</b> ${ne} <b>Nasıl bulunur:</b> ${na}</p>`;
+ const lab=k==='D'&&q.tip==='koruk'?'Körük etkin çapı':ad;
+ if(k==='kad')return`<div class="al genis"><span class="lb">${ad}</span><table class="kad"><thead><tr><th>Çap mm</th><th>Et mm</th><th>Strok mm</th><th></th></tr></thead><tbody>${q.kad.map((r,i)=>`<tr>${r.map((x,j)=>`<td><input inputmode="decimal" aria-label="${i+1}. kademe ${['çap','et','strok'][j]}" id="kd${i}_${j}" data-kd="${i},${j}" value="${x}"></td>`).join('')}<td><button class="kc" data-sil="${i}" aria-label="${i+1}. kademeyi sil">Sil</button></td></tr>`).join('')}</tbody></table><button class="kc" id="kekle">Kademe ekle</button>${ac}</div>`;
+ if(SEC[k]){const o=Object.entries(SEC[k]);return`<div class="al"><label for="f_${k}">${lab}</label><select id="f_${k}" data-k="${k}">${o.map(([v,t])=>`<option value="${v}" ${q[k]===v?'selected':''}>${t}</option>`).join('')}</select>${ac}</div>`}
+ return`<div class="al"><label for="f_${k}">${lab}</label><span class="gi"><input id="f_${k}" data-k="${k}" inputmode="decimal" autocomplete="off" value="${String(q[k]).replace('.',',')}"><i>${br}</i></span>${k==='mus'&&st.sek!=='direksiyon'?`<select id="f_mu" aria-label="Yüzey seç" class="mu"><option value="">yüzeyden seç…</option>${MU.map(m=>`<option value="${m[1]}">${m[0]}: ${nf(m[1],2)}</option>`).join('')}</select>`:''}${ac}</div>`}
+function formHtml(s,q){const B={...s.g,'Silindir':['akis','tip','n','D','d','kad','strok','Lk','tg','Fkat'],'Güç kaynağı':['p','yed','Q','hs2','yo','C','Vt'],'Güvenlik ve malzeme':['eta','K','Sb','Re','Rg','dp','te','fup','fye']};
+ if(s.mot==='mafsal'||s.mot==='dusey')B['Silindir']=[...B['Silindir']];
+ return Object.entries(B).map(([b,ks],i)=>{const v=ks.filter(k=>gorun(k,q));return v.length?`<details class="gp" ${b==='Güvenlik ve malzeme'?'':'open'}><summary>${b}</summary><div class="als">${v.map(k=>alanHtml(k,q)).join('')}</div></details>`:''}).join('')}
+/* --- adım adım --- */
+function adimlar(id,q,R){const m=SYS[id].mot,p=R.pm,o=[],n=nf,add=(b,a,f,s)=>o.push({b,a,f,s});
+ if(m==='mafsal'){const M=p.Wy+p.Wk;
+  add('Ağırlıkları kuvvete çevir','Terazideki kilogramı 9,80665 ile çarpınca newton olur.','W = m × g',`W yük = ${n(q.my*p.f,0)} × 9,80665 = ${n(p.Wy/1000)} kN; W parça = ${n(q.mk,0)} × 9,80665 = ${n(p.Wk/1000)} kN`);
+  add('Ağırlığın mafsal etrafında döndürme etkisini bul',`En zor an ${n(p.x)}° açıda. Ağırlık merkezi mafsaldan yatayda ne kadar uzaksa moment o kadar büyüktür.`,'M = ΣW × (x·cosθ − y·sinθ), θ = kasa açısı + zemin eğimi',`M = ${n(p.M/1e6)} kNm`);
+  add('Silindirin kuvvet kolunu bul','Mafsaldan silindir eksenine çizilen dik mesafe. Bu mesafe kısaldıkça silindir zorlanır.','kol = |Bx·vy − By·vx| / L',`L = ${n(p.L,0)} mm, kol = ${n(Math.abs(p.kol),0)} mm`);
+  add('Bir silindirin kuvvetini hesapla','Moment, kola bölünür; sarsıntı katsayısı ile çarpılır; verim ve silindir adedine bölünür.','F = kd × M / (kol × η × n)',`F = ${n(q.kd,2)} × ${n(p.M/1e6)} × 1000 / (${n(p.kol,0)} × ${n(q.eta,2)} × ${n(q.n,0)}) = ${n(p.F/1000)} kN`)}
+ if(m==='dusey'){add('Toplam ağırlık','','W = (yük + platform) × g',`W = ${n(p.W/1000)} kN`);add('En yüklü köşenin payı','Yük tam ortada değilse bir köşe fazla taşır.',q.n==4?'pay = (½ + ex/Lx) × (½ + ey/Ly)':'pay = ½ + ex/Lx',`pay = %${n(p.pay*100)}`);add('Silindir kuvveti','Makara varsa kuvvet oran kadar büyür.','F = kd × W × pay × i / η',`F = ${n(q.kd,2)} × ${n(p.W/1000)} × ${n(p.pay,3)} × ${n(q.i)} / ${n(q.eta,2)} = ${n(p.F/1000)} kN`)}
+ if(m==='kizak'){add('Kızağa basan kuvvet',q.kon==='evet'?'Parça havada dururken iki kızak kaldıraç gibi sıkışır; basan kuvvet ağırlıktan büyük olur.':'Parçanın kızakta taşınan ağırlığı.',q.kon==='evet'?'N = W × (1 + 2c/a)':'N = W × cos(eğim)',`N = ${n(p.Nn/1000,2)} kN${q.kon==='evet'?` (c = ${n(p.c,0)} mm, a = ${n(p.a,0)} mm)`:''}`);
+  add('Dirençleri topla','Sürtünme + yuvarlanma + yokuş + ek direnç + hızlanma.','R = μ·N + crr·Nteker + W·sin(eğim) + Fek + m·a',`R = ${n(p.Fs,0)} + ${n(p.Fr,0)} + ${n(p.Fe,0)} + ${n(q.Fek,0)} + ${n(p.Fi,0)} = ${n(p.top,0)} N`);add('Silindir kuvveti',p.F<0?'En zor an kapanma (çekme) yönünde.':'En zor an açılma (itme) yönünde.','F = kd × R / (cosβ × η × n)',`F = ${n(Math.abs(p.F)/1000,2)} kN`)}
+ if(m==='kol'){add('Kola gelen yük','','W = m × g',`W = ${n(p.W/1000)} kN`);add('Kaldıraç oranı','Silindir pivota yakınsa kuvvet büyür, yolu kısalır.','F = kd × W × a / (b × cosβ × η × n)',`F = ${n(q.kd,2)} × ${n(p.W/1000)} × ${n(q.ka,0)} / (${n(q.kb,0)} × cos ${n(q.bet,0)}° × ${n(q.eta,2)} × ${n(q.n,0)}) = ${n(p.F/1000)} kN`)}
+ if(m==='direksiyon'){add('Lastiği yerde döndürme momenti','Araç dururken lastik izi yere sürtünerek döner.','T = μ × W × √(B²/8 + E²)',`T = ${n(q.mus,2)} × ${n(p.W/1000)} × √(${n(q.Bl,0)}²/8 + ${n(q.El,0)}²) = ${n(p.T/1e6,2)} kNm`);add('Silindir kuvveti','Tam kırıkken direksiyon kolu kısalır, kuvvet en büyük olur.','F = kd × T / (r·cosα × η × n)',`F = ${n(R.fm.F/1000)} kN (kol ${n(R.pts[0].kol,0)} mm)`)}
+ if(m==='dogrudan')add('Hesap kuvveti','','F = kd × F / (η × n)',`F = ${n(p.F/1000)} kN`);
+ const a=q.tip==='tele'?`${p.k+1}. kademe, Ø${n(kademeler(q)[p.k].D)} mm`:p.cek&&q.tip!=='koruk'?'çekme: piston alanı − mil alanı':q.tip==='koruk'?'körük etkin alanı':'piston alanı';
+ add('Kuvveti basınca çevir',`Kuvvet, basıncın bastığı alana bölünür (${a}). 10 sayısı N/mm² birimini bara çevirir.`,'p = 10 × F / A',`p = 10 × ${n(Math.abs(p.F),0)} / ${n(p.A,0)} = ${n(p.p)} bar`+(m==='direksiyon'?`; çekerken ${n(R.pmax)} bar`:''));
+ if(isFinite(R.bm.sb)){const b=R.bm;add('Mil bel verir mi',q.tip==='tele'?'Her kademe farklı kalınlıkta bir boru olarak alınır, iki ucu pimli kademeli kolonun kritik yükü sayısal olarak çözülür.':'Silindirin bütün boyu mil kalınlığındaymış gibi alınır; bu güvenli taraftadır.',q.tip==='tele'?"y″ + P/(E·I)·y = 0, her kademe kendi I değeriyle":b.yon==='Euler'?'Pkr = π²·E·I / (K·L)²':'Pkr = A·Re·(1 − Re·λ² / (4π²E))',`Pkr = ${n(b.Pcr/1000)} kN, emniyet = ${n(b.Pcr/1000)} / ${n(b.F/1000)} = ${n(b.sb,2)}${b.lam?`, narinlik λ = ${n(b.lam,0)} (sınır ${n(b.lg,0)})`:''}`)}
+ add('Süreyi bul',q.akis==='pno'?'Havanın valften geçişi ISO 6358 formülüyle adım adım toplanır. Egzoz kısması hesaba katılmaz, gerçek süre daha uzun olabilir.':'Silindirlerin içine girecek yağ hacmi, pompa debisine bölünür.',q.akis==='pno'?'qn = C × p₁ × ω;  t = Σ ΔV × p₂ / qn':'t = V / Q × 60',q.akis==='pno'?`V = ${n(R.Vt,2)} L, t ≈ ${n(R.T)} s`:`t = ${n(R.Vt,1)} / ${n(q.Q)} × 60 = ${n(R.T)} s`);
+ return o}
+/* --- grafik --- */
+const XAD={mafsal:'açı (°)',dusey:'yükseklik (mm)',kizak:'uzama (mm)',kol:'hareket (mm)',direksiyon:'dönüş açısı (°)',dogrudan:'uzama (mm)'};
+function grafik(R,m,al,ad,br,lim,i,w){const h=210,l=54,r=14,t=26,b=36,pt=R.pts,xs=pt.map(p=>p.x),x0=xs[0],x1=xs[xs.length-1]||1,ys=[pt.map(al)];if(R.ek.don&&!R.cekGizle)ys.push(R.ek.don.map(al));if(m==='direksiyon'&&br==='bar')ys.push(pt.map(p=>p.pc));
+ let mx=Math.max(...ys.flat().filter(isFinite),lim||0,.001),mn=Math.min(0,...ys.flat().filter(isFinite));const ham=(mx-mn)/4,k=10**Math.floor(Math.log10(ham)),ad2=[1,2,2.5,5,10].map(v=>v*k).find(v=>v>=ham);mx=Math.ceil(mx/ad2)*ad2;mn=Math.floor(mn/ad2)*ad2;
+ const X=v=>l+(v-x0)/(x1-x0||1)*(w-l-r),Y=v=>t+(mx-v)/(mx-mn)*(h-t-b);let s='';
+ for(let v=mn;v<=mx+1e-9;v+=ad2)s+=`<line class="iz" x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ts" x="${l-7}" y="${Y(v)+4}" text-anchor="end" font-size="13">${nf(v,2)}</text>`;
+ for(let j=0;j<=4;j++){const v=x0+(x1-x0)*j/4;s+=`<text class="ts" x="${X(v)}" y="${h-b+17}" text-anchor="${j==0?'start':j==4?'end':'middle'}" font-size="13">${nf(v,0)}</text>`}
+ s+=`<text class="ts" x="${(l+w-r)/2}" y="${h-3}" text-anchor="middle" font-size="13">${XAD[m]}</text>`;
+ if(lim)s+=`<line class="lim" x1="${l}" x2="${w-r}" y1="${Y(lim)}" y2="${Y(lim)}"/><text class="ts limt" x="${w-r}" y="${Y(lim)-6}" text-anchor="end" font-size="13">sınır ${nf(lim)}</text>`;
+ ys.forEach((y,n)=>s+=`<polyline class="eg eg${n}" points="${y.map((v,j)=>isFinite(v)?X(xs[j]).toFixed(1)+','+Y(v).toFixed(1):'').filter(Boolean).join(' ')}"/>`);
+ const v=al(pt[i]);s+=`<line class="im" x1="${X(xs[i])}" x2="${X(xs[i])}" y1="${t}" y2="${h-b}"/>${isFinite(v)?`<circle class="nk" cx="${X(xs[i])}" cy="${Y(v)}" r="5"/>`:''}`;
+ return`<svg class="gr" width="${w}" height="${h}" data-l="${l}" data-r="${r}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${ad}"><text class="tb" x="0" y="15" font-size="15">${ad} (${br})${ys.length>1?`: <tspan class="e0">itme</tspan>, <tspan class="e1">çekme</tspan>`:''}</text>${s}</svg>`}
+/* --- sistem sayfası --- */
+let R=null,Q=null,oyn=0;
+function sistem(id){const s=SYS[id];Q=al(id);
+ $('#ana').innerHTML=`<section class="bas"><h2>${s.ad}</h2><p>${s.kisa}</p></section>
+ <div class="iki"><div class="sol"><div id="ciz" class="ciz"></div><div class="oy"><button id="oyn" class="bt">Hareketi oynat</button><input type="range" id="kay" min="0" max="1000" value="${st.u[id]??300}" aria-label="Hareketin konumu"></div><dl id="can" class="can"></dl><div id="kar"></div><section id="alt"></section></div>
+ <div class="sag"><div class="ayr"><label><input type="checkbox" id="yar" ${st.yar?'checked':''}> Her alanın açıklamasını göster</label><button id="sfr" class="kc">Örnek değerlere dön</button></div><form id="frm" class="${st.yar?'':'kisa'}">${formHtml(s,Q)}</form></div></div>`;
+ $('#kay').oninput=e=>{oyn=0;st.u[id]=+e.target.value;konum()};$('#oyn').onclick=oynat;
+ $('#yar').onchange=e=>{st.yar=e.target.checked;$('#frm').classList.toggle('kisa',!st.yar);kaydet()};
+ $('#sfr').onclick=()=>{delete st.sys[id];kaydet();sistem(id)};
+ const f=$('#frm');f.onsubmit=e=>e.preventDefault();
+ const yaz=(k,v)=>{(st.sys[id]??={})[k]=v;kaydet()};
+ f.oninput=e=>{const t=e.target;if(t.id==='f_mu'){if(t.value){yaz('mus',+t.value);$('#f_mus').value=t.value.replace('.',',')}return hesap()}
+  if(t.dataset.kd){const [i,j]=t.dataset.kd.split(',').map(Number),v=say(t.value);t.setAttribute('aria-invalid',!(v>0));if(v>0){const k=al(id).kad;k[i][j]=v;yaz('kad',k);hesap()}return}
+  const k=t.dataset.k;if(!k)return;
+  if(SEC[k]){yaz(k,t.value);if(k==='akis')yaz('p',t.value==='pno'?7.5:180);if(k==='tip'&&t.value==='tele'&&!al(id).kad.length)yaz('kad',[[120,8,300],[100,8,300],[80,8,300]]);const y=scrollY;sistem(id);scrollTo(0,y);$('#f_'+k)?.focus({preventScroll:true});return}
+  const v=say(t.value),poz=['n','D','strok','Lk','p','eta','kd','K','Sb','Re','Rg','te','fup','fye','Q','C','Vt','i','Lx','Ly','S','H','ka','kb','yo','nk','dk','fuk'].includes(k),oran=['eta','yo'].includes(k),bad=!isFinite(v)||(poz&&v<=0)||(oran&&v>1)||(['my','mk','d','tg','dp','Fkat','mt'].includes(k)&&v<0)||(k==='n'&&v%1);
+  t.setAttribute('aria-invalid',bad);if(!bad){yaz(k,v);hesap()}};
+ f.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const k=al(id).kad;if(b.id==='kekle')k.push(k.length?[Math.max(20,k[k.length-1][0]-18),k[k.length-1][1],k[k.length-1][2]]:[100,8,300]);else if(b.dataset.sil&&k.length>1)k.splice(+b.dataset.sil,1);yaz('kad',k);sistem(id)};
+ hesap()}
+function hatalar(q){const e=[];if(q.tip!=='tele'&&q.tip!=='koruk'&&q.d>=q.D)e.push('Mil çapı piston çapından küçük olmalı.');if(q.tip==='tele'&&q.kad.some(k=>2*k[1]>=k[0]))e.push('Kademe et kalınlığı çapın yarısından küçük olmalı.');if(q.a0>=q.a1)e.push('Bitiş açısı başlangıç açısından büyük olmalı.');if(q.bos==='var'&&q.ae<=q.ab)e.push('Dökülmenin bittiği açı, başladığı açıdan büyük olmalı.');if(q.kon==='evet'&&q.a0k<=q.S)e.push('Uzama, kapalı binme boyundan küçük olmalı; yoksa parça çıkar.');if(q.dm>=80)e.push('Dönüş açısı 80° altında olmalı.');if(q.Lx&&(Math.abs(q.ex)>=q.Lx/2||q.Ly&&Math.abs(q.ey)>=q.Ly/2))e.push('Yük kaçıklığı direklerin arasından taşıyor; platform devrilir.');if(q.tip==='koruk'&&['mafsal','kizak','dogrudan','direksiyon','dusey'].includes(SYS[st.sek]?.mot)&&q.strok<=0)e.push('Strok girin.');return e}
+function hesap(){const id=st.sek,s=SYS[id];Q=al(id);const h=hatalar(Q);
+ if(h.length){R=null;$('#kar').innerHTML=`<div class="kr0 no"><b>Bu değerlerle hesap yapılamaz</b><span>${h.join(' ')}</span></div>`;$('#alt').innerHTML='';$('#can').innerHTML='';return}
+ R=hesapla(s.mot,Q);const no=R.K.filter(k=>!k.ok);
+ $('#kar').innerHTML=`<div class="kr0 ${no.length?'no':'ye'}"><b>${no.length?`${R.K.length} kontrolden ${no.length} tanesi uygun değil`:`${R.K.length} kontrolün hepsi uygun`}</b><span>${no.length?no.map(k=>k.ad).join(', '):'Girilen değerlere göre. Üretim öncesi yetkili mühendis onayı gerekir.'}</span></div>`;
+ const oz=[['En yüksek basınç',nf(R.pmax)+' bar',Q.akis==='pno'?`hat ${nf(Q.p)} bar`:`valf ${nf(Q.p)} bar`],['Bir silindirde en büyük kuvvet',kN(Math.abs(R.fm.F)),R.fm.F<0?'çekme':'itme'],['Gereken strok',nf(R.Lmax-Q.Lk,0)+' mm',`mevcut ${nf(R.str,0)} mm`],['Süre',nf(R.T)+' s',Q.akis==='pno'?'yaklaşık':`${nf(Q.Q)} L/dk ile`],[Q.akis==='pno'?'Doldurulan hacim':'Silindirlere giren yağ',nf(R.Vt)+' L',`${nf(Q.n,0)} silindir toplamı`]];
+ if(Q.tip!=='tele')oz.push([Q.tip==='koruk'?'En küçük etkin çap':'En küçük standart çap',R.Ds&&Q.tip!=='koruk'?R.Ds+' mm':nf(R.Dg,0)+' mm',Q.tip==='koruk'?'körük kataloğundan seçin':`hesap ${nf(R.Dg)} mm`]);
+ if(Q.akis!=='pno')oz.push(['Pompanın çektiği güç',nf(R.Pg.P)+' kW','en yüksek basınçta, verim 0,85']);if(R.Pg?.Qh)oz.push(['İstenen süre için debi',nf(R.Pg.Qh)+' L/dk',`${nf(Q.hs2)} saniyede`]);
+ if(R.hv)oz.push(['Bir çevrimde hava',nf(R.hv.cev)+' L','serbest hava'],['Kompresörsüz çevrim',R.hv.say+' kez',`her çevrimde −${nf(R.hv.dp,2)} bar`]);
+ $('#alt').innerHTML=`<h3>Sonuçlar</h3><dl class="oz">${oz.map(o=>`<div><dt>${o[0]}</dt><dd>${o[1]}</dd><small>${o[2]}</small></div>`).join('')}</dl>
+ <h3>Kontroller</h3><div class="kon">${R.K.map(k=>`<div class="${k.ok?'ye':'no'}"><b>${k.ok?'Uygun':'Uygun değil'}</b><div><strong>${k.ad}: ${k.deg}</strong> <span>(${k.sin})</span><p>${k.ne}${k.ok?'':` <em>Ne yapmalı: ${k.uy}</em>`}</p></div></div>`).join('')}</div>
+ <h3>Hareket boyunca basınç ve kuvvet</h3><p class="nt">Grafiğe dokunun, yukarıdaki çizim o konuma gelsin.</p><div id="grf" class="grf"></div>
+ <h3>Hesap adım adım</h3><ol class="adm">${adimlar(id,Q,R).map(a=>`<li><b>${a.b}</b>${a.a?`<p>${a.a}</p>`:''}<code>${a.f}</code><code class="sy">${a.s}</code></li>`).join('')}</ol>
+ <h3>Sahada nasıl yapılır</h3><ol class="sah">${s.saha.map(x=>`<li>${x}</li>`).join('')}</ol>
+ <h3>İlgili standartlar</h3><ul class="std">${s.std.map(k=>`<li><b>${STD[k][0]}</b> ${STD[k][1]}</li>`).join('')}</ul><p><a class="bt" href="#rapor">Bu hesabın raporunu aç</a></p>`;
+ $('#alt').querySelector('.bt').onclick=()=>{st.rap=id};
+ $('#grf').onclick=e=>{const g=e.target.closest('svg');if(!g)return;const b=g.getBoundingClientRect(),w=g.viewBox.baseVal.width,x=(e.clientX-b.left)/b.width*w,u=Math.max(0,Math.min(1,(x-+g.dataset.l)/(w-g.dataset.l-g.dataset.r)));oyn=0;st.u[id]=Math.round(u*1000);$('#kay').value=st.u[id];konum()};
+ konum()}
+function cizim(id,q,r,i,w,h){const T=tuval(w,h);CIZ[SYS[id].ciz](T,q,r.pts[i],r);return T.son()}
+function konum(){if(!R)return;const id=st.sek,s=SYS[id],i=Math.round((st.u[id]??300)/1000*(R.pts.length-1)),p=R.pts[i],c=$('#ciz');
+ const w=c.clientWidth||600,h=Math.min(460,Math.max(250,w*.68));c.style.height=h+'px';c.innerHTML=cizim(id,Q,R,i,w,h);
+ const xx=s.mot==='mafsal'||s.mot==='direksiyon'?['Açı',nf(p.x)+'°']:[s.mot==='kizak'||s.mot==='dogrudan'?'Uzama':'Yükseklik',nf(p.x,0)+' mm'];
+ $('#can').innerHTML=[xx,['Basınç',nf(p.p)+' bar'],['Kuvvet',(p.F<-1?'çekme ':'')+kN(Math.abs(p.F))],['Silindir boyu',nf(p.L,0)+' mm'],['Geçen süre',nf(R.ts[i])+' s'],Q.tip==='tele'?['Çalışan kademe',(p.k+1)+'. (Ø'+nf(kademeler(Q)[p.k].D,0)+')']:['Burkulma emniyeti',isFinite(p.sb)?nf(p.sb)+' kat':'itme yok']].map(a=>`<div><dt>${a[0]}</dt><dd>${a[1]}</dd></div>`).join('');
+ const g=$('#grf');if(g){const W=g.clientWidth,k=W>760?Math.floor((W-28)/2):W;g.innerHTML=grafik(R,s.mot,p=>p.p,'Gereken basınç','bar',R.pkul,i,k)+grafik({...R,cekGizle:0},s.mot,p=>Math.abs(p.F)/1000,'Bir silindirin kuvveti','kN',0,i,k)}}
+function oynat(){if(!R)return;if(oyn){oyn=0;$('#oyn').textContent='Hareketi oynat';return}const id=st.sek,sr=Math.min(12,Math.max(3,isFinite(R.T)?R.T:4))*1000,TT=R.T;let t0=null;const me=oyn=Math.random();$('#oyn').textContent='Durdur';
+ const ad=t=>{if(oyn!==me||st.sek!==id||!R){if($('#oyn')&&!oyn)$('#oyn').textContent='Hareketi oynat';return}t0??=t;const f=Math.min(1,(t-t0)/sr);let j=R.ts.findIndex(x=>x>=f*R.T);if(j<0)j=R.ts.length-1;const a=R.ts[j-1]??0,b=R.ts[j];st.u[id]=Math.round(((j-1)+(j?(f*R.T-a)/((b-a)||1):1))/(R.ts.length-1)*1000);$('#kay').value=st.u[id];konum();if(f<1)requestAnimationFrame(ad);else{oyn=0;$('#oyn').textContent='Hareketi oynat'}};requestAnimationFrame(ad)}
+/* --- genel hesap sayfası --- */
+function hesapS(id){const h=HESAP[id],v=()=>Object.fromEntries(h.al.map(a=>[a[0],say(st.calc[id]?.[a[0]]??a[3])]));
+ $('#ana').innerHTML=`<section class="bas"><h2>${h.ad}</h2><p>${h.kisa}</p></section><div class="iki"><div class="sol"><div class="ciz" id="cz"></div><div id="sn"></div></div><form class="sag" id="frm"><div class="gp"><div class="als">${h.al.map(a=>`<div class="al"><label for="h_${a[0]}">${a[1]}</label><span class="gi"><input id="h_${a[0]}" data-k="${a[0]}" inputmode="decimal" value="${String(v()[a[0]]).replace('.',',')}"><i>${a[2]}</i></span><p class="ac">${a[4]}</p></div>`).join('')}</div></div></form></div>`;
+ const c=()=>{const x=v();$('#cz').innerHTML=h.gor(x);$('#sn').innerHTML=`<div class="kon tek">${h.hes(x).map(r=>`<div class="${r[3]===undefined?'':r[3]?'ye':'no'}">${r[3]===undefined?'':`<b>${r[3]?'Uygun':'Uygun değil'}</b>`}<div><strong>${r[0]}: ${r[1]}</strong><p>${r[2]}</p></div></div>`).join('')}</div>`};
+ $('#frm').onsubmit=e=>e.preventDefault();$('#frm').oninput=e=>{const x=say(e.target.value),k=e.target.dataset.k,bad=!isFinite(x)||x<0||(x===0&&!['Vb','c','yt','VL','d','cev'].includes(k))||(k==='d'&&id!=='hava'&&x===0);e.target.setAttribute('aria-invalid',bad);if(!bad){(st.calc[id]??={})[k]=x;kaydet();c()}};c()}
+/* --- bilgi sayfaları --- */
+const lnk=(u,t)=>u?`<a href="${u}" target="_blank" rel="noopener">${t}</a>`:t;
+const SAY={
+baslangic:()=>`<section class="bas"><h2>Hiç bilmeyen biri için başlangıç</h2><p>Bir piston hesabı dört soruyu cevaplar: yük ne kadar kuvvet ister, hangi basınç gerekir, mil bel verir mi, hareket kaç saniye sürer?</p></section>
+ <div class="met"><h3>Tek formül, bütün iş</h3><p class="bf">Kuvvet = Basınç × Alan</p><p>1 bar basınç, 1 santimetrekareye yaklaşık 1 kilogramlık ağırlıkla bastırır. 100 mm çaplı pistonun alanı 78,5 cm² olduğuna göre 100 bar basınçta yaklaşık 7,85 ton iter (tam olarak 78,5 kN, yani 8 006 kg karşılığı).</p>
+ <h3>Programı kullanma sırası</h3><ol class="sah"><li>Üstten <b>Treyler sistemleri</b> grubunda işinize uyan sekmeyi açın. İçinde çalışan bir örnek hazırdır.</li><li>Sahada ölçtüğünüz değerleri alanlara yazın. Her alanın altında ne işe yaradığı ve nasıl ölçüldüğü yazar. Ondalık için virgül kullanabilirsiniz.</li><li>Çizim, grafik ve sonuçlar anında değişir. Çubuğu kaydırıp hareketi inceleyin.</li><li>Kırmızı kontrol varsa altındaki öneriyi uygulayın.</li><li><b>Rapor</b> sekmesinde hesabı, kullanılan formülleri ve standartları tek belgede alın.</li><li>İlk denemede manometre okuyup hesapla karşılaştırın. Fark %15’i geçiyorsa önce ağırlığı ve ölçüleri kontrol edin.</li></ol>
+ <h3>Hidrolik mi, pnömatik mi?</h3><table><thead><tr><th>Soru</th><th>Hidrolik (yağ)</th><th>Pnömatik (hava)</th></tr></thead><tbody><tr><td>Tipik basınç</td><td>100–250 bar</td><td>6–8 bar</td></tr><tr><td>Ø100 piston iter</td><td>180 barda 141 kN</td><td>7 barda 5,5 kN</td></tr><tr><td>Yük havada durur mu</td><td>Evet, kilitleme valfiyle</td><td>Yaylanır, mekanik kilit şart</td></tr><tr><td>Uygun işler</td><td>Damper, kat, boyun, rampa</td><td>Kilit pimi, kapak, tampon, dingil</td></tr></tbody></table>
+ <h3>Hesaba katılmayanlar</h3><p>Şase ve kulak gövdesinin gerilmesi, malzeme yorulması, kaynak kalitesi, silindirin kendi ağırlığından eğilmesi, montaj kaçıklığı ve soğukta kalınlaşan yağın kayıpları bu programda yoktur. Program ön tasarım ve kontrol içindir. İmalat, tadilat ve CE dosyası için yetkili makine mühendisinin hesabı ve deneyi gerekir.</p></div>`,
+rehber:()=>`<section class="bas"><h2>Saha rehberi</h2><p>Ölçüden denemeye kadar bütün treyler sistemlerinde geçerli sıra.</p></section><div class="met">${[
+ ['Önce güvenlik',['Aracı düz zemine alın, el frenini çekin, takoz koyun.','Kalkmış kasa, kat veya rampanın altına mekanik dayama takmadan girmeyin. Hidrolik basınç dayama değildir.','Hortum sökmeden önce yükü indirin, motoru durdurun, valf kolunu birkaç kez oynatıp basıncı boşaltın. Manometre sıfır göstermeli.','Pnömatikte tüpü boşaltın. Küçük bir tüpteki hava bile pistonu fırlatır.','Yağ kaçağını elle aramayın; basınçlı yağ deriyi deler. Karton tutun.']],
+ ['Ölçme takımı',['5 m şerit metre, 150 mm kumpas, dijital açıölçer, şakül veya lazer.','0–400 bar gliserinli manometre ve ölçüm rakoru (hidrolik); 0–10 bar manometre (pnömatik).','Kronometre, kantar fişi, boya kalemi, telefon kamerası.']],
+ ['Mafsallı sistemde ölçü alma',['Mafsal piminin merkezini işaretleyin. Bu nokta sıfırdır (0, 0).','Mafsaldan yük tarafına yatay ölçü artı, yukarı ölçü artıdır. Mafsalın altı eksidir.','Alt pimi (B) bu noktaya göre ölçün.','Üst pimi (T) parça yatay konumdayken ölçün. Parça yatay durmuyorsa ölçüyü parçanın kendi yüzeyi boyunca alın.','İki pim arasını doğrudan da ölçün. Program aynı açı için aynı silindir boyunu göstermiyorsa ölçü yanlıştır.']],
+ ['İlk çalıştırma',['Emniyet valfini en düşüğe alın, yüksüz çalıştırın.','Tek etkili silindirde havayı silindirin üstünden alın; çift etkilide 5–6 kez boş git gel yapın.','Valfi kademe kademe hesaplanan basıncın en fazla %10–20 üstüne çıkarın. Silindir, hortum ve pompanın en düşük azami basıncını aşmayın.','Yarım yükle, sonra tam yükle deneyin. Her adımda basınç ve süreyi yazın.','Tam yükte 10 dakika bekletin; çökme ve kaçak olup olmadığına bakın.']],
+ ['Ölçülen basınç hesaptan farklıysa',['%15’ten fazla yüksek: ağırlık eksik girilmiş, pim yeri yanlış, mafsal kuru, silindir eğik veya hortum dar.','Çok düşük: yük eksik, çap yanlış okunmuş.','Titreme: hava var, valf küçük veya yük oranı yüksek.','Kasa kendiliğinden iniyor: çekvalf veya piston keçesi kaçırıyor.','Yukarıda takılıyor: kademe strokları bitti veya mil eğildi. Zorlamayın.']],
+ ].map(b=>`<h3>${b[0]}</h3><ol class="sah">${b[1].map(x=>`<li>${x}</li>`).join('')}</ol>`).join('')}</div>`,
+sozluk:()=>`<section class="bas"><h2>Sözlük</h2><p>Programdaki her verinin ne işe yaradığı ve nasıl bulunduğu.</p></section><div class="met"><label for="ara">Sözlükte ara</label><input id="ara" type="search" placeholder="örnek: strok"><div id="szl">${Object.values(P).map(p=>[p[0]+(p[1]?` (${p[1]})`:''),p[2]+' <b>Nasıl bulunur:</b> '+p[3]]).concat([['Emniyet valfi','Basınç ayarlanan değeri geçince yağı tanka gönderen valf. Fazla yükte sistemi korur.'],['Pilotlu çekvalf / hortum patlama valfi','Hortum koparsa yağı silindirde tutar, yük düşmez. Doğrudan silindirin üstüne takılır.'],['Akış bölücü','Tek pompadan gelen yağı silindirlere eşit bölen parça.'],['PTO','Kamyon şanzımanından dışarı güç veren çıkış. Hidrolik pompayı döndürür.'],['Burkulma (flambaj)','İnce uzun milin bastırılınca kırılmadan önce yana bel vermesi. Tükenmez kalem yayına bastırınca olduğu gibi.'],['Moment','Döndürme etkisi: kuvvet × dik mesafe. Uzun anahtarla cıvatanın kolay sökülmesinin sebebi.'],['Knock-off (KO) valfi','Teleskopik silindir strok sonuna gelirken yağı keser, darbeyi önler.'],['King-pin','Treylerin çekici tablasına oturan pimi. Teker dönüş ekseni için de aynı ad kullanılır.'],['Narinlik (λ)','Boyun, kalınlığa oranını anlatan sayı. Büyükse burkulma tehlikesi artar.'],['Euler ve Johnson','İnce uzun milde Euler, kalın kısa milde Johnson formülü geçerlidir. Program kendisi seçer.']]).sort((a,b)=>a[0].localeCompare(b[0],'tr')).map(x=>`<div class="sz"><b>${x[0]}</b><p>${x[1]}</p></div>`).join('')}</div></div>`,
+sabitler:()=>`<section class="bas"><h2>Sabit sayılar nereden geliyor</h2><p>Bu değerleri siz girmezsiniz; program sabit alır.</p></section><div class="met"><table class="stack"><thead><tr><th>Simge</th><th>Adı</th><th>Değer</th><th>Kaynağı ve sebebi</th></tr></thead><tbody>${SABIT.map(s=>`<tr>${s.map((x,i)=>`<td>${i?x:`<b>${x}</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table>
+ <h3>Sürtünme katsayıları</h3><table><thead><tr><th>Yüzey çifti</th><th>μ</th></tr></thead><tbody>${MU.map(m=>`<tr><td>${m[0]}</td><td>${nf(m[1],2)}</td></tr>`).join('')}</tbody></table><p>Kaynak: ${lnk('https://engineeringtoolbox.com/friction-coefficients-d_778.html','Engineering ToolBox sürtünme tablosu')}. Kuru temiz çelikte kalkış için tablo aralığı 0,5–0,8’dir. Paslı ve çamurlu kızakta ölçüm yapın.</p>
+ <h3>Standart silindir iç çapları</h3><p>${ISO_PISTON.join(', ')} mm (ISO 3320 serisi ve yaygın ara ölçüler).</p></div>`,
+standart:()=>`<section class="bas"><h2>Standartlar ve yönetmelikler</h2><p>Hangi kuralın neyi istediği. Son sürümü yayımlayan kurumdan (TSE, ISO, Resmî Gazete) kontrol edin.</p></section><div class="met">${Object.entries(STD).map(([k,s])=>`<div class="sz"><b>${lnk(s[2],s[0])}</b><p>${s[1]}</p><p class="nt">Kullanıldığı sekmeler: ${Object.keys(SYS).filter(i=>SYS[i].std.includes(k)).map(i=>`<a href="#${i}">${SYS[i].ad}</a>`).join(', ')}</p></div>`).join('')}</div>`,
+dogrulama:()=>{const t=dogrula({SB,alan,atalet,burkKademeli,vmCidar,havaTuketim,pompa,boruCap,cozMafsal,cozKizak,hacim1,nokta,sureler},varsa('damperon')),ok=t.filter(x=>x.ok).length;return`<section class="bas"><h2>${t.length} karşılaştırmanın ${ok} tanesi tutuyor</h2><p>Bu testler siz sayfayı açtığınızda, programın kullandığı aynı formüllerle yeniden çalıştı.</p></section><div class="met">${['Yayımlanmış değerlerle','Bağımsız ikinci yöntemle'].map(g=>`<h3>${g}</h3><table class="stack dg"><thead><tr><th>Senaryo</th><th>Kaynak</th><th>Beklenen</th><th>Program</th><th>Fark</th><th>Sonuç</th></tr></thead><tbody>${t.filter(x=>x.gr===g).map(x=>`<tr><td>${x.ad}${x.not?`<br><small>${x.not}</small>`:''}</td><td>${lnk(x.url,x.kay)}</td><td>${nf(x.bek,3)} ${x.bir}</td><td>${nf(x.bul,3)} ${x.bir}</td><td>%${nf(x.fark,2)}</td><td class="${x.ok?'ye':'no'}">${x.ok?'Tutuyor':'Tutmuyor'} <small>(sınır %${nf(x.tol,2)})</small></td></tr>`).join('')}</tbody></table>`).join('')}
+ <h3>Doğrulamanın sınırı</h3><p>Hacim, süre, kuvvet, pompa ve boru hesapları üretici ve eğitim kaynaklarıyla; mafsal kuvveti ve burkulma ise ikinci bir çözüm yöntemiyle karşılaştırıldı. Tam bir damperin ölçülmüş basınç eğrisiyle karşılaştırma yapılmadı. Teleskopik burkulmada üretici et kalınlıklarını yayımlamıyor: Penta 174 silindirin yayımlanan 195 kN değerine karşı, 8 mm et kabulüyle ve 2000 mm kapalı boyla program yaklaşık 136 kN buluyor (güvenli tarafta). Bu yüzden katalog değeri varsa onu girin.</p></div>`},
+rapor:()=>{const id=st.rap&&SYS[st.rap]?st.rap:'damperon';return`<section class="bas yz0"><h2>Rapor</h2><p>Bir sistem seçin, bilgileri doldurun, raporu alın.</p></section><div class="met"><form id="rf" class="als yz0"><div class="al"><label for="r_s">Sistem</label><select id="r_s">${Object.keys(SYS).map(k=>`<option value="${k}" ${k===id?'selected':''}>${SYS[k].ad}</option>`).join('')}</select></div>${[['firma','Firma'],['proje','Proje / araç şasi no'],['hazir','Hesabı yapan'],['kont','Kontrol eden mühendis']].map(a=>`<div class="al"><label for="r_${a[0]}">${a[1]}</label><input id="r_${a[0]}" data-p="${a[0]}" value="${esc(st.pr[a[0]]||'')}"></div>`).join('')}</form><p class="yz0"><button class="bt" id="rk">Raporu kopyala</button> ${ustte?'<button class="bt" id="ry">Yazdır veya PDF kaydet</button>':'<span class="nt">Yazdırmak için indirilen HTML dosyasını tarayıcıda açın; orada yazdırma düğmesi çıkar.</span>'} <span id="rm" role="status"></span></p><article id="rp"></article></div>`}};
+function raporCiz(){const id=$('#r_s').value,s=SYS[id],q=al(id),h=hatalarFor(id,q),a=$('#rp');if(h.length){a.innerHTML=`<p>${h.join(' ')}</p>`;return}
+ const r=hesapla(s.mot,q),t=new Date(),ks=[...new Set([...Object.values(s.g).flat(),'akis','tip','n','D','d','strok','Lk','tg','Fkat','p','yed','Q','yo','C','Vt','eta','K','Sb','Re','Rg','dp','te','fup','fye'])].filter(k=>gorun(k,q)&&k!=='kad'),no=r.K.filter(k=>!k.ok),v=k=>SEC[k]?SEC[k][q[k]]:nf(q[k],3)+' '+P[k][1].replace('0–1','');
+ const im=r.pts.indexOf(r.pm)>=0?r.pts.indexOf(r.pm):Math.round(r.pts.length/2);
+ a.innerHTML=`<h2>${s.ad}: ${q.akis==='pno'?'pnömatik':'hidrolik'} silindir hesap raporu</h2><p>Firma: ${esc(st.pr.firma||'………')}<br>Proje / şasi: ${esc(st.pr.proje||'………')}<br>Tarih: ${t.toLocaleDateString('tr-TR')}</p><p class="${no.length?'no':'ye'} rs"><b>Sonuç: ${no.length?`${no.length} kontrol uygun değil (${no.map(k=>k.ad).join(', ')})`:'bütün kontroller uygun'}</b></p><div class="ciz">${cizim(id,q,r,im,760,430)}</div><p class="nt">Çizim, basıncın en yüksek olduğu konumu gösterir.</p>
+ <h3>1. Girilen veriler</h3><table><tbody>${ks.map(k=>`<tr><td>${P[k][0]}</td><td>${v(k)}</td></tr>`).join('')}${q.tip==='tele'?kademeler(q).map((k,i)=>`<tr><td>${i+1}. kademe</td><td>Ø${nf(k.D)} × ${nf(k.t)} et, strok ${nf(k.s,0)} mm</td></tr>`).join(''):''}</tbody></table>
+ <h3>2. Sabitler</h3><p>g = 9,80665 m/s²; E = 210 000 MPa; atmosfer 1,01325 bar; γM2 = 1,25; pim yük katsayısı 1,5; test basıncı katsayısı 1,5.</p>
+ <h3>3. Hesap</h3><ol>${adimlar(id,q,r).map(x=>`<li><b>${x.b}.</b> ${x.f}<br>${x.s}</li>`).join('')}</ol>
+ <h3>4. Kontroller</h3><table><thead><tr><th>Kontrol</th><th>Değer</th><th>Sınır</th><th>Sonuç</th></tr></thead><tbody>${r.K.map(k=>`<tr><td>${k.ad}</td><td>${k.deg}</td><td>${k.sin}</td><td class="${k.ok?'ye':'no'}">${k.ok?'Uygun':'Uygun değil'}</td></tr>`).join('')}</tbody></table>${no.length?`<p><b>Yapılacaklar:</b> ${no.map(k=>k.uy).join(' ')}</p>`:''}
+ <h3>5. Dikkate alınan standartlar</h3><ul>${s.std.map(k=>`<li><b>${STD[k][0]}</b>: ${STD[k][1]}</li>`).join('')}</ul>
+ <h3>6. Kapsam ve sınırlar</h3><p>Bu rapor bir ön hesaptır; standartlara uygunluk belgesi değildir. Şase gerilmesi, yorulma, montaj kaçıklığı ve silindirin kendi ağırlığı hesaba katılmadı. Yol taşımasında yük silindirde değil mekanik kilitte olmalıdır. Uygulamadan önce yetkili makine mühendisi onayı ve yük deneyi gerekir.</p>
+ <table class="imz"><tbody><tr><td>Hesabı yapan: ${esc(st.pr.hazir||'')}<br><br>İmza:</td><td>Kontrol eden mühendis: ${esc(st.pr.kont||'')}<br><br>İmza:</td></tr></tbody></table>`}
+const hatalarFor=(id,q)=>{const e=st.sek;st.sek=id;const h=hatalar(q);st.sek=e;return h};
+function ac(k){oyn=0;st.sek=k;kaydet();nav();if(SYS[k])sistem(k);else if(HESAP[k])hesapS(k);else{$('#ana').innerHTML=SAY[k]();
+  if(k==='sozluk')$('#ara').oninput=e=>{const a=e.target.value.toLocaleLowerCase('tr');$$('.sz').forEach(d=>d.hidden=!d.textContent.toLocaleLowerCase('tr').includes(a))};
+  if(k==='rapor'){raporCiz();$('#rf').onsubmit=e=>e.preventDefault();$('#rf').oninput=e=>{if(e.target.dataset.p)st.pr[e.target.dataset.p]=e.target.value;else st.rap=e.target.value;kaydet();raporCiz()};$('#rk').onclick=async()=>{try{await navigator.clipboard.writeText($('#rp').innerText);$('#rm').textContent='Kopyalandı.'}catch{const s=getSelection(),r=document.createRange();r.selectNodeContents($('#rp'));s.removeAllRanges();s.addRange(r);$('#rm').textContent='Metin seçildi, Ctrl+C ile kopyalayın.'}};if($('#ry'))$('#ry').onclick=()=>print()}}}
+const gec=()=>{const k=location.hash.slice(1);if(GR.some(g=>g[1].includes(k))){ac(k);scrollTo(0,0)}};
+$('#gr').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=GR[b.dataset.g][1][0]};
+addEventListener('hashchange',gec);new ResizeObserver(()=>{if(SYS[st.sek]&&R)konum()}).observe($('#ana'));
+const bas=d=>{try{Object.assign(st,JSON.parse(localStorage.getItem('treylerPiston1')||'{}'))}catch{}if(d?.st)Object.assign(st,d.st);const k=location.hash.slice(1);ac(GR.some(g=>g[1].includes(k))?k:GR.some(g=>g[1].includes(st.sek))?st.sek:'damperon')};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({st}));hot?.ready?hot.ready(bas):bas(hot?.data??{});
+}
+
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body></html>
