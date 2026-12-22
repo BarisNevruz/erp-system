@@ -71,6 +71,23 @@ export default function ProjeSiparisKayitlariPage() {
   const [selectedWhatsappGroupId, setSelectedWhatsappGroupId] = useState("");
 
   const [musteriFiltre, setMusteriFiltre] = useState("");
+  // Düzenlemede müşteri ve ürün tipi, Ayarlar'daki listelerden seçilir.
+  const [musteriListesi, setMusteriListesi] = useState<string[]>([]);
+  const [urunListesi, setUrunListesi] = useState<string[]>([]);
+  useEffect(() => {
+    supabase
+      .from("customer_list")
+      .select("name")
+      .eq("active", true)
+      .order("name", { ascending: true })
+      .then(({ data }) => setMusteriListesi((data || []).map((x: { name: string }) => x.name)));
+    supabase
+      .from("product_types")
+      .select("name")
+      .eq("active", true)
+      .order("name", { ascending: true })
+      .then(({ data }) => setUrunListesi((data || []).map((x: { name: string }) => x.name)));
+  }, []);
   const [urunTipiFiltre, setUrunTipiFiltre] = useState("");
   const [durumFiltre, setDurumFiltre] = useState("Tümü");
   const [baslangicTarih, setBaslangicTarih] = useState("");
@@ -1218,9 +1235,9 @@ async function uretimeAktar(k: ProjectOrder) {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <EditInput label="Sipariş Tarihi" name="proje_siparis_tarihi" type="date" value={duzenlenen.proje_siparis_tarihi} onChange={handleEditChange} />
                 <EditInput label="Termin Tarihi" name="termin_tarihi" type="date" value={duzenlenen.termin_tarihi} onChange={handleEditChange} />
-                <EditInput label="Müşteri Adı" name="musteri_adi" value={duzenlenen.musteri_adi} onChange={handleEditChange} />
+                <EditSelect label="Müşteri Adı" name="musteri_adi" value={duzenlenen.musteri_adi} secenekler={musteriListesi} onChange={handleEditChange} />
                 <EditInput label="Proje Adı" name="proje_adi" value={duzenlenen.proje_adi} onChange={handleEditChange} />
-                <EditInput label="Ürün Tipi" name="urun_tipi" value={duzenlenen.urun_tipi} onChange={handleEditChange} />
+                <EditSelect label="Ürün Tipi" name="urun_tipi" value={duzenlenen.urun_tipi} secenekler={urunListesi} onChange={handleEditChange} />
                 <EditInput label="Ürün Adeti" name="urun_adeti" type="number" value={String(duzenlenen.urun_adeti)} onChange={handleEditChange} />
                 <EditInput label="Siyah Sac KG" name="siyah_sac_kg" type="number" value={String(duzenlenen.siyah_sac_kg)} onChange={handleEditChange} />
                 <EditInput label="Hardox KG" name="hardox_kg" type="number" value={String(duzenlenen.hardox_kg)} onChange={handleEditChange} />
@@ -1343,6 +1360,32 @@ function EditInput({ label, name, value, onChange, type = "text" }: any) {
         onChange={onChange}
         className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
       />
+    </div>
+  );
+}
+
+// Liste dışındaki eski kayıtlı değer seçim kutusunda korunur.
+function EditSelect({ label, name, value, onChange, secenekler }: any) {
+  const liste: string[] = value && !secenekler.includes(value) ? [value, ...secenekler] : secenekler;
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-slate-800 mb-1">
+        {label}
+      </label>
+
+      <select
+        name={name}
+        value={value || ""}
+        onChange={onChange}
+        className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
+      >
+        <option value="">Seçiniz</option>
+        {liste.map((x) => (
+          <option key={x} value={x}>
+            {x}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

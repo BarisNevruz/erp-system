@@ -11,7 +11,7 @@ export const SAYFA_ROLLERI: Record<string, readonly Rol[]> = {
   "/production-progress": VERI_GIRISI,
   "/production-stages": VERI_GIRISI,
   "/excel-aktar": ["Yönetici", "Mühendis"],
-  "/settings": ["Yönetici"],
+  "/settings": ["Yönetici", "Mühendis"],
 };
 
 export function sayfaIzinliMi(yol: string, rol: Rol): boolean {

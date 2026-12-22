@@ -3,13 +3,17 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import YakaIsareti from "@/components/YakaIsareti";
+import YakaSekmeleri from "@/components/YakaSekmeleri";
+import type { YakaFiltre } from "@/lib/kisi";
 
 type Worker = {
   id: string;
   full_name: string;
   department: string;
   active: boolean;
-  yaka?: string | null;
+  beyaz_yaka?: boolean | null;
+  mavi_yaka?: boolean | null;
   created_at?: string;
 };
 
@@ -17,7 +21,9 @@ export default function ProductionWorkersPage() {
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [fullName, setFullName] = useState("");
   const [department, setDepartment] = useState("");
-  const [yaka, setYaka] = useState<string>("");
+  const [beyaz, setBeyaz] = useState(false);
+  const [mavi, setMavi] = useState(false);
+  const [yakaFiltre, setYakaFiltre] = useState<YakaFiltre>("tumu");
   const [arama, setArama] = useState("");
   const [editing, setEditing] = useState<Worker | null>(null);
 
@@ -49,7 +55,8 @@ export default function ProductionWorkersPage() {
       {
         full_name: fullName.trim(),
         department: department.trim(),
-        yaka: yaka || null,
+        beyaz_yaka: beyaz,
+        mavi_yaka: mavi,
         active: true,
       },
     ]);
@@ -61,7 +68,8 @@ export default function ProductionWorkersPage() {
 
     setFullName("");
     setDepartment("");
-    setYaka("");
+    setBeyaz(false);
+    setMavi(false);
     workersGetir();
   }
 
@@ -78,7 +86,8 @@ export default function ProductionWorkersPage() {
       .update({
         full_name: editing.full_name.trim(),
         department: editing.department?.trim() || "",
-        yaka: editing.yaka || null,
+        beyaz_yaka: !!editing.beyaz_yaka,
+        mavi_yaka: !!editing.mavi_yaka,
         active: editing.active,
       })
       .eq("id", editing.id);
@@ -92,13 +101,13 @@ export default function ProductionWorkersPage() {
     workersGetir();
   }
 
-  // Listedeki tike basınca yaka türü değişir; işaretli olana tekrar basınca işaret kalkar.
-  async function yakaDegistir(worker: Worker, tur: string) {
-    const yeni = worker.yaka === tur ? null : tur;
-    setWorkers((l) => l.map((w) => (w.id === worker.id ? { ...w, yaka: yeni } : w)));
+  // Listedeki tike basınca o yaka türü açılır/kapanır; ikisi birlikte de işaretli olabilir.
+  async function yakaDegistir(worker: Worker, tur: "beyaz_yaka" | "mavi_yaka") {
+    const yeni = !worker[tur];
+    setWorkers((l) => l.map((w) => (w.id === worker.id ? { ...w, [tur]: yeni } : w)));
     const { error } = await supabase
       .from("production_workers")
-      .update({ yaka: yeni })
+      .update({ [tur]: yeni })
       .eq("id", worker.id);
     if (error) {
       alert("Yaka bilgisi kaydedilemedi: " + error.message);
@@ -137,6 +146,8 @@ export default function ProductionWorkersPage() {
   }
 
   const filtreliWorkers = workers.filter((w) => {
+    if (yakaFiltre === "beyaz" && !w.beyaz_yaka) return false;
+    if (yakaFiltre === "mavi" && !w.mavi_yaka) return false;
     const text = `${w.full_name} ${w.department}`.toLowerCase();
     return text.includes(arama.toLowerCase());
   });
@@ -170,7 +181,7 @@ export default function ProductionWorkersPage() {
               className="bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
             />
 
-            <YakaSecimi value={yaka} onChange={setYaka} />
+            <YakaIsareti beyaz={beyaz} mavi={mavi} onChange={(b, m) => { setBeyaz(b); setMavi(m); }} />
 
             <button
               onClick={personelEkle}
@@ -193,8 +204,8 @@ export default function ProductionWorkersPage() {
               title="Aktif Personel"
               value={workers.filter((w) => w.active).length}
             />
-            <Kpi title="Beyaz Yaka" value={workers.filter((w) => w.yaka === "Beyaz Yaka").length} />
-            <Kpi title="Mavi Yaka" value={workers.filter((w) => w.yaka === "Mavi Yaka").length} />
+            <Kpi title="Beyaz Yaka" value={workers.filter((w) => w.beyaz_yaka).length} />
+            <Kpi title="Mavi Yaka" value={workers.filter((w) => w.mavi_yaka).length} />
             <Kpi
               title="Pasif Personel"
               value={workers.filter((w) => !w.active).length}
@@ -202,8 +213,20 @@ export default function ProductionWorkersPage() {
             />
           </div>
 
-          <div className="overflow-x-auto mt-8">
-            <table className="w-full border border-slate-300 text-sm min-w-[800px]">
+          <div className="mt-8">
+            <YakaSekmeleri
+              deger={yakaFiltre}
+              onChange={setYakaFiltre}
+              sayilar={{
+                tumu: workers.length,
+                beyaz: workers.filter((w) => w.beyaz_yaka).length,
+                mavi: workers.filter((w) => w.mavi_yaka).length,
+              }}
+            />
+          </div>
+
+          <div className="overflow-x-auto mt-4">
+            <table data-tf-page="15" className="w-full border border-slate-300 text-sm min-w-[800px]">
               <thead className="bg-slate-800 text-white">
                 <tr>
                   <Th>Ad Soyad</Th>
@@ -224,8 +247,8 @@ export default function ProductionWorkersPage() {
                       <input
                         type="checkbox"
                         className="h-5 w-5 cursor-pointer accent-blue-600"
-                        checked={w.yaka === "Beyaz Yaka"}
-                        onChange={() => yakaDegistir(w, "Beyaz Yaka")}
+                        checked={!!w.beyaz_yaka}
+                        onChange={() => yakaDegistir(w, "beyaz_yaka")}
                         aria-label={`${w.full_name} beyaz yaka`}
                       />
                     </Td>
@@ -233,8 +256,8 @@ export default function ProductionWorkersPage() {
                       <input
                         type="checkbox"
                         className="h-5 w-5 cursor-pointer accent-blue-600"
-                        checked={w.yaka === "Mavi Yaka"}
-                        onChange={() => yakaDegistir(w, "Mavi Yaka")}
+                        checked={!!w.mavi_yaka}
+                        onChange={() => yakaDegistir(w, "mavi_yaka")}
                         aria-label={`${w.full_name} mavi yaka`}
                       />
                     </Td>
@@ -320,9 +343,10 @@ export default function ProductionWorkersPage() {
                   className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
                 />
 
-                <YakaSecimi
-                  value={editing.yaka || ""}
-                  onChange={(v) => setEditing({ ...editing, yaka: v || null })}
+                <YakaIsareti
+                  beyaz={!!editing.beyaz_yaka}
+                  mavi={!!editing.mavi_yaka}
+                  onChange={(b, m) => setEditing({ ...editing, beyaz_yaka: b, mavi_yaka: m })}
                 />
 
                 <select
@@ -360,24 +384,6 @@ export default function ProductionWorkersPage() {
         )}
       </section>
     </main>
-  );
-}
-
-function YakaSecimi({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="flex items-center gap-4 rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900">
-      {["Beyaz Yaka", "Mavi Yaka"].map((t) => (
-        <label key={t} className="flex items-center gap-2 cursor-pointer text-sm font-medium">
-          <input
-            type="checkbox"
-            className="h-5 w-5 accent-blue-600"
-            checked={value === t}
-            onChange={() => onChange(value === t ? "" : t)}
-          />
-          {t}
-        </label>
-      ))}
-    </div>
   );
 }
 

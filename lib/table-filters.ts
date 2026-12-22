@@ -5,6 +5,7 @@
  *   Az çeşitli sütunlar (durum, müşteri, ürün tipi gibi) açılır liste, diğerleri yazı kutusu olur.
  * - Başlıklar sabit kalır; tablo uzunsa kendi içinde kaydırılır.
  * - Tablo verisi yeniden çizilince (kayıt ekleme, silme, yenileme) filtre korunur.
+ * - 30 satırdan uzun her tablo kendiliğinden sayfalanır (data-tf-nopage ile kapatılır).
  * - Bir tabloyu hariç tutmak için tabloya veya üstüne data-tf-skip özniteliği verin.
  */
 
@@ -21,6 +22,7 @@ type TableState = {
 };
 
 const PAGE_SIZES = [15, 30, 60, 0]; // 0 = Tümü
+const AUTO_PAGE_MIN_ROWS = 30;
 
 import { exportXlsx, fileStamp, printPdf, slugName } from "@/lib/export";
 
@@ -376,6 +378,11 @@ function enhance(table: HTMLTableElement) {
   let frow = thead.querySelector(":scope > tr[data-tf-row]") as HTMLTableRowElement | null;
 
   if (rows.length < 1) return;
+
+  // Uzun tablolar (30 satırdan çok) kendiliğinden sayfalanır; sürekli aşağı kaydırmaya gerek kalmaz.
+  if (!table.hasAttribute("data-tf-page") && !table.hasAttribute("data-tf-nopage") && rows.length > AUTO_PAGE_MIN_ROWS) {
+    table.setAttribute("data-tf-page", "15");
+  }
 
   let st = states.get(table);
   if (!st) {

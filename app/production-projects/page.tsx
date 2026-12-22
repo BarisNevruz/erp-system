@@ -75,7 +75,6 @@ export default function ProductionProjectsPage() {
   const [loading, setLoading] = useState(false);
 
   const [uretimDurumu, setUretimDurumu] = useState("Planlandı");
-  const [uretimYuzdesi, setUretimYuzdesi] = useState(0);
   const [sonAsama, setSonAsama] = useState("Planlama");
   const [sorumlu, setSorumlu] = useState("");
   const [notlar, setNotlar] = useState("");
@@ -135,7 +134,6 @@ export default function ProductionProjectsPage() {
 
     setSelectedProductionId(id);
     setUretimDurumu(selected.uretim_durumu || "Planlandı");
-    setUretimYuzdesi(Number(selected.uretim_yuzdesi || 0));
     setSonAsama(selected.son_asama || "Planlama");
     setSorumlu(selected.sorumlu || "");
     setNotlar(selected.notlar || "");
@@ -151,18 +149,13 @@ export default function ProductionProjectsPage() {
       return;
     }
 
-    const percent = Math.max(0, Math.min(100, Number(uretimYuzdesi) || 0));
-
-    const finalStatus =
-      percent >= 100 && uretimDurumu !== "Sevk Edildi"
-        ? "Tamamlandı"
-        : uretimDurumu;
+    // Yüzde elle girilmez: aşama diyagramından hesaplanır, burada değiştirilmez.
+    const finalStatus = uretimDurumu;
 
     const { error } = await supabase
       .from("production_tracking")
       .update({
         uretim_durumu: finalStatus,
-        uretim_yuzdesi: percent,
         son_asama: sonAsama,
         sorumlu,
         notlar,
@@ -333,15 +326,6 @@ export default function ProductionProjectsPage() {
                 ))}
               </select>
 
-              <input
-                type="number"
-                min={0}
-                max={100}
-                value={uretimYuzdesi}
-                onChange={(e) => setUretimYuzdesi(Number(e.target.value))}
-                placeholder="Üretim %"
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
-              />
 
               <select
                 value={sorumlu}

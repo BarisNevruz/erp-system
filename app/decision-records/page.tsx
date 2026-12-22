@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/lib/supabase";
+import KisiSecici from "@/components/KisiSecici";
+import { BIRIMLER, TOPLANTI_TURLERI, TOPLANTI_YERLERI, seceneklerle } from "@/lib/listeler";
 
 type Decision = {
   id: string;
@@ -793,19 +795,27 @@ export default function DecisionRecordsPage() {
                   className="bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2"
                 />
 
-                <input
+                <select
                   value={form.meetingType}
                   onChange={(e) => updateForm("meetingType", e.target.value)}
-                  placeholder="Toplantı Türü"
                   className="bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2"
-                />
+                >
+                  <option value="">Toplantı Türü seçiniz</option>
+                  {seceneklerle(TOPLANTI_TURLERI, form.meetingType).map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
 
-                <input
+                <select
                   value={form.meetingPlace}
                   onChange={(e) => updateForm("meetingPlace", e.target.value)}
-                  placeholder="Toplantı Yeri"
                   className="bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2"
-                />
+                >
+                  <option value="">Toplantı Yeri seçiniz</option>
+                  {seceneklerle(TOPLANTI_YERLERI, form.meetingPlace).map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
 
                 <input
                   type="date"
@@ -814,19 +824,24 @@ export default function DecisionRecordsPage() {
                   className="bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2"
                 />
 
-                <input
-                  value={form.responsible}
-                  onChange={(e) => updateForm("responsible", e.target.value)}
-                  placeholder="Sorumlu Kişi"
-                  className="bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2"
-                />
+                <div className="-mt-2">
+                  <KisiSecici
+                    value={form.responsible}
+                    onChange={(v) => updateForm("responsible", v)}
+                    placeholder="Sorumlu kişi seçiniz"
+                  />
+                </div>
 
-                <input
+                <select
                   value={form.department}
                   onChange={(e) => updateForm("department", e.target.value)}
-                  placeholder="Birim"
                   className="bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2"
-                />
+                >
+                  <option value="">Birim seçiniz</option>
+                  {seceneklerle(BIRIMLER, form.department).map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
 
                 <select
                   value={form.priority}

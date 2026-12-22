@@ -168,68 +168,69 @@ export default function ProductionDashboardPage() {
               Üretim Kayıtları
             </h2>
 
-            <div className="space-y-3">
-              {productions.map((p) => {
-                const status = getStatus(p);
-                const percent = Number(p.uretim_yuzdesi || 0);
+            <div className="overflow-x-auto">
+              <table data-tf-page="15" className="w-full border border-slate-200 text-sm text-slate-900">
+                <thead className="bg-slate-800 text-white">
+                  <tr>
+                    <th className="px-3 py-2 text-left">Üretim No</th>
+                    <th className="px-3 py-2 text-left">Müşteri</th>
+                    <th className="px-3 py-2 text-left">Proje</th>
+                    <th className="px-3 py-2 text-left">Ürün</th>
+                    <th className="px-3 py-2 text-left">Termin</th>
+                    <th className="px-3 py-2 text-left">Durum</th>
+                    <th className="px-3 py-2 text-left">İlerleme</th>
+                    <th className="px-3 py-2 text-left">Son Aşama</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {productions.map((p) => {
+                    const status = getStatus(p);
+                    const percent = Number(p.uretim_yuzdesi || 0);
+                    const renk =
+                      status === "Geciken" ? "bg-red-500" : percent >= 100 ? "bg-green-600" : "bg-blue-600";
 
-                return (
-                  <div
-                    key={p.id}
-                    className="border border-slate-200 rounded-xl p-4 bg-white"
-                  >
-                    <div className="grid grid-cols-2 md:grid-cols-6 gap-4 items-center">
-                      <Info title="Üretim No" value={p.uretim_no || "-"} bold />
-                      <Info title="Müşteri" value={p.order?.musteri || "-"} />
-                      <Info title="Proje" value={p.order?.proje_adi || "-"} />
-                      <Info title="Ürün" value={p.order?.urun_tipi || "-"} />
-                      <Info title="Termin" value={p.order?.termin_tarihi || "-"} />
-                      <div>
-                        <p className="text-xs text-slate-500">Durum</p>
-                        <span
-                          className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-semibold ${
-                            status === "Geciken"
-                              ? "bg-red-100 text-red-700"
-                              : percent >= 100
-                              ? "bg-green-100 text-green-700"
-                              : "bg-blue-100 text-blue-700"
-                          }`}
-                        >
-                          {status}
-                        </span>
-                      </div>
-                    </div>
+                    return (
+                      <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50">
+                        <td className="px-3 py-1.5 font-bold whitespace-nowrap">{p.uretim_no || "-"}</td>
+                        <td className="px-3 py-1.5">{p.order?.musteri || "-"}</td>
+                        <td className="px-3 py-1.5">{p.order?.proje_adi || "-"}</td>
+                        <td className="px-3 py-1.5">{p.order?.urun_tipi || "-"}</td>
+                        <td className="px-3 py-1.5 whitespace-nowrap">{p.order?.termin_tarihi || "-"}</td>
+                        <td className="px-3 py-1.5 whitespace-nowrap">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                              status === "Geciken"
+                                ? "bg-red-100 text-red-700"
+                                : percent >= 100
+                                ? "bg-green-100 text-green-700"
+                                : "bg-blue-100 text-blue-700"
+                            }`}
+                          >
+                            {status}
+                          </span>
+                        </td>
+                        <td className="px-3 py-1.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2 min-w-[120px]">
+                            <div className="flex-1 bg-slate-200 h-2 rounded-full overflow-hidden">
+                              <div className={`h-2 ${renk}`} style={{ width: `${Math.min(100, percent)}%` }} />
+                            </div>
+                            <span className="font-semibold w-10 text-right">%{percent}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-1.5">{p.son_asama || "-"}</td>
+                      </tr>
+                    );
+                  })}
 
-                    <div className="mt-4">
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-slate-600">
-                          Son Aşama: {p.son_asama || "-"}
-                        </span>
-                        <span className="font-bold text-slate-900">
-                          %{percent}
-                        </span>
-                      </div>
-
-                      <div className="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
-                        <div
-                          className={`h-3 ${
-                            status === "Geciken"
-                              ? "bg-red-500"
-                              : percent >= 100
-                              ? "bg-green-600"
-                              : "bg-blue-600"
-                          }`}
-                          style={{ width: `${Math.min(100, percent)}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {productions.length === 0 && (
-                <p className="text-slate-500">Üretim kaydı bulunamadı.</p>
-              )}
+                  {productions.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="px-3 py-6 text-center text-slate-500">
+                        Üretim kaydı bulunamadı.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -239,37 +240,44 @@ export default function ProductionDashboardPage() {
                 Termin Yaklaşan / Geciken
               </h2>
 
-              <div className="space-y-3">
-                {terminYaklasan.map((p) => {
-                  const gun = kalanGun(p.order?.termin_tarihi);
+              <div className="overflow-x-auto">
+                <table data-tf-page="15" className="w-full border border-slate-200 text-sm text-slate-900">
+                  <thead className="bg-slate-800 text-white">
+                    <tr>
+                      <th className="px-3 py-2 text-left">Üretim No</th>
+                      <th className="px-3 py-2 text-left">Müşteri</th>
+                      <th className="px-3 py-2 text-left">Termin</th>
+                      <th className="px-3 py-2 text-left">Kalan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {terminYaklasan.map((p) => {
+                      const gun = kalanGun(p.order?.termin_tarihi);
+                      return (
+                        <tr key={p.id} className="border-t border-slate-100">
+                          <td className="px-3 py-1.5 font-semibold whitespace-nowrap">{p.uretim_no || "-"}</td>
+                          <td className="px-3 py-1.5">{p.order?.musteri || "-"}</td>
+                          <td className="px-3 py-1.5 whitespace-nowrap">{p.order?.termin_tarihi || "-"}</td>
+                          <td
+                            className={`px-3 py-1.5 whitespace-nowrap ${
+                              gun < 0 ? "text-red-600 font-bold" : gun <= 3 ? "text-yellow-600 font-bold" : "text-slate-600"
+                            }`}
+                          >
+                            {gun < 0 ? `${Math.abs(gun)} gün gecikti` : `${gun} gün kaldı`}
+                          </td>
+                        </tr>
+                      );
+                    })}
 
-                  return (
-                    <div
-                      key={p.id}
-                      className="flex justify-between border-b border-slate-100 pb-2"
-                    >
-                      <span className="font-semibold text-slate-800">
-                        {p.uretim_no || "-"} / {p.order?.musteri || "-"}
-                      </span>
-
-                      <span
-                        className={
-                          gun < 0
-                            ? "text-red-600 font-bold"
-                            : gun <= 3
-                            ? "text-yellow-600 font-bold"
-                            : "text-slate-600"
-                        }
-                      >
-                        {gun < 0 ? `${Math.abs(gun)} gün gecikti` : `${gun} gün kaldı`}
-                      </span>
-                    </div>
-                  );
-                })}
-
-                {terminYaklasan.length === 0 && (
-                  <p className="text-slate-500">Yaklaşan veya geciken kayıt yok.</p>
-                )}
+                    {terminYaklasan.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-3 py-6 text-center text-slate-500">
+                          Yaklaşan veya geciken kayıt yok.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
 

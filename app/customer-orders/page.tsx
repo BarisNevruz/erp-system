@@ -333,6 +333,9 @@ export default function CustomerOrdersPage() {
             <h2 className="text-lg font-bold text-slate-900 mb-4">
               {editingId ? "Müşteri Siparişi Düzenle" : "Yeni Müşteri Siparişi"}
             </h2>
+            <p className="mb-3 text-sm text-slate-600">
+              Müşteri veya ürün tipi listede yoksa önce <a href="/settings" className="font-semibold text-blue-700 underline">Ayarlar</a> sayfasındaki Müşteri Listesi / Ürün Tipleri bölümüne ekleyin, sonra siparişi açın.
+            </p>
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <input

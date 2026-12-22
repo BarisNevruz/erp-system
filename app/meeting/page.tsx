@@ -1,39 +1,14 @@
 "use client";
 
 import Sidebar from "@/components/Sidebar";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import KisiSecici from "@/components/KisiSecici";
+import { BIRIMLER as birimler, TOPLANTI_TURLERI, TOPLANTI_YERLERI } from "@/lib/listeler";
 
-type Person = {
-  id: string;
-  full_name: string | null;
-  name: string | null;
-  department: string | null;
-};
-
-const birimler = [
-  "Üretim",
-  "Planlama",
-  "Kalite",
-  "Proje",
-  "Yönetim",
-  "Depo",
-  "Sevkiyat",
-  "Satınalma",
-  "Satış",
-  "İnsan Kaynakları",
-  "İdari İşler",
-  "Finans",
-  "Muhasebe",
-  "Danışma",
-];
 
 export default function MeetingPage() {
-  const [people, setPeople] = useState<Person[]>([]);
-  const [peopleLoading, setPeopleLoading] = useState(true);
-  const [peopleError, setPeopleError] = useState("");
-
   const [toplantiNo, setToplantiNo] = useState("");
   const [toplantiTarihi, setToplantiTarihi] = useState(
     new Date().toISOString().split("T")[0]
@@ -50,47 +25,6 @@ export default function MeetingPage() {
   const [yoneticiNotu, setYoneticiNotu] = useState("");
   const [mailBirim, setMailBirim] = useState("Üretim");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadPeople() {
-      setPeopleLoading(true);
-      setPeopleError("");
-
-      try {
-        const { data, error } = await supabase
-          .from("production_workers")
-          .select("id, full_name, name, department")
-          .eq("active", true)
-          .order("full_name", { ascending: true });
-
-        if (cancelled) return;
-        if (error) throw error;
-
-        setPeople(data ?? []);
-      } catch (error) {
-        if (cancelled) return;
-
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Bilinmeyen bir bağlantı hatası oluştu.";
-
-        console.error("Personel listesi alınamadı:", error);
-        setPeople([]);
-        setPeopleError(message);
-      } finally {
-        if (!cancelled) setPeopleLoading(false);
-      }
-    }
-
-    loadPeople();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   async function kaydet() {
     if (!toplantiNo.trim()) {
@@ -270,22 +204,29 @@ export default function MeetingPage() {
 
             <div>
               <label className="font-bold text-slate-800">Toplantı Türü</label>
-              <input
+              <select
                 value={toplantiTuru}
                 onChange={(e) => setToplantiTuru(e.target.value)}
                 className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 mt-2"
-                placeholder="Genel Toplantı"
-              />
+              >
+                {TOPLANTI_TURLERI.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
             </div>
 
             <div>
               <label className="font-bold text-slate-800">Toplantı Yeri</label>
-              <input
+              <select
                 value={toplantiYeri}
                 onChange={(e) => setToplantiYeri(e.target.value)}
                 className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 mt-2"
-                placeholder="Toplantı yeri"
-              />
+              >
+                <option value="">Toplantı yeri seçiniz</option>
+                {TOPLANTI_YERLERI.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
             </div>
 
             <div className="md:col-span-4">
@@ -300,35 +241,7 @@ export default function MeetingPage() {
 
             <div>
               <label className="font-bold text-slate-800">İlgili Kişiler</label>
-              <select
-                value={ilgiliKisiler}
-                onChange={(e) => setIlgiliKisiler(e.target.value)}
-                disabled={peopleLoading || Boolean(peopleError)}
-                className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 mt-2"
-              >
-                <option value="">
-                  {peopleLoading
-                    ? "Kişiler yükleniyor..."
-                    : peopleError
-                      ? "Kişiler yüklenemedi"
-                      : "Kişi seçiniz"}
-                </option>
-                {people.map((p) => {
-                  const personName = p.full_name || p.name || "İsimsiz personel";
-
-                  return (
-                    <option key={p.id} value={personName}>
-                      {personName}
-                      {p.department ? ` - ${p.department}` : ""}
-                    </option>
-                  );
-                })}
-              </select>
-              {peopleError && (
-                <p className="mt-2 text-sm text-red-600">
-                  Personel listesi alınamadı: {peopleError}
-                </p>
-              )}
+              <KisiSecici value={ilgiliKisiler} onChange={setIlgiliKisiler} />
             </div>
 
             <div>

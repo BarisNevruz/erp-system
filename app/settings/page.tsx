@@ -1,5 +1,8 @@
 "use client";
 
+import YakaIsareti from "@/components/YakaIsareti";
+import YakaSekmeleri from "@/components/YakaSekmeleri";
+import type { YakaFiltre } from "@/lib/kisi";
 import Sidebar from "@/components/Sidebar";
 import SifreBelirle from "@/components/SifreBelirle";
 import { useEffect, useState } from "react";
@@ -44,6 +47,8 @@ type Person = {
   name: string;
   department: string;
   active: boolean;
+  beyaz: boolean;
+  mavi: boolean;
 };
 
 type ProductionWorkerRow = {
@@ -52,6 +57,8 @@ type ProductionWorkerRow = {
   name: string | null;
   department: string | null;
   active: boolean | null;
+  beyaz_yaka?: boolean | null;
+  mavi_yaka?: boolean | null;
 };
 
 type StoredPerson = {
@@ -109,6 +116,9 @@ export default function SettingsPage() {
 
   const [name, setName] = useState("");
   const [department, setDepartment] = useState("");
+  const [yeniBeyaz, setYeniBeyaz] = useState(false);
+  const [yeniMavi, setYeniMavi] = useState(false);
+  const [yakaFiltre, setYakaFiltre] = useState<YakaFiltre>("tumu");
 
   const [groupName, setGroupName] = useState("Yönetim");
   const [toMail, setToMail] = useState("");
@@ -148,6 +158,8 @@ export default function SettingsPage() {
       name: worker.full_name || worker.name || "İsimsiz personel",
       department: worker.department || "",
       active: worker.active !== false,
+      beyaz: !!worker.beyaz_yaka,
+      mavi: !!worker.mavi_yaka,
     }));
   }
 
@@ -155,7 +167,7 @@ export default function SettingsPage() {
     try {
       const { data, error } = await supabase
         .from("production_workers")
-        .select("id, full_name, name, department, active")
+        .select("id, full_name, name, department, active, beyaz_yaka, mavi_yaka")
         .order("full_name", { ascending: true });
 
       if (error) throw error;
@@ -216,7 +228,7 @@ export default function SettingsPage() {
 
           const { data: refreshedData, error: refreshError } = await supabase
             .from("production_workers")
-            .select("id, full_name, name, department, active")
+            .select("id, full_name, name, department, active, beyaz_yaka, mavi_yaka")
             .order("full_name", { ascending: true });
 
           if (refreshError) throw refreshError;
@@ -477,6 +489,8 @@ export default function SettingsPage() {
       name: personName,
       department: personDepartment,
       active: true,
+      beyaz_yaka: yeniBeyaz,
+      mavi_yaka: yeniMavi,
     });
 
     if (error) {
@@ -486,6 +500,8 @@ export default function SettingsPage() {
 
     setName("");
     setDepartment("");
+    setYeniBeyaz(false);
+    setYeniMavi(false);
     await loadPeople();
   }
 
@@ -683,6 +699,8 @@ export default function SettingsPage() {
         name: personName,
         department: personDepartment,
         active: editPerson.active,
+        beyaz_yaka: editPerson.beyaz,
+        mavi_yaka: editPerson.mavi,
       })
       .eq("id", editPerson.id);
 
@@ -693,6 +711,19 @@ export default function SettingsPage() {
 
     setEditPerson(null);
     await loadPeople();
+  }
+
+  async function togglePersonYaka(p: Person, tur: "beyaz" | "mavi") {
+    const yeni = !p[tur];
+    setPeople((l) => l.map((x) => (x.id === p.id ? { ...x, [tur]: yeni } : x)));
+    const { error } = await supabase
+      .from("production_workers")
+      .update(tur === "beyaz" ? { beyaz_yaka: yeni } : { mavi_yaka: yeni })
+      .eq("id", p.id);
+    if (error) {
+      alert("Yaka bilgisi kaydedilemedi: " + error.message);
+      await loadPeople();
+    }
   }
 
   async function togglePersonActive(id: string, active: boolean) {
@@ -897,16 +928,56 @@ export default function SettingsPage() {
                 placeholder="Birim"
                 className="input"
               />
-              <button onClick={addPerson} className="btn-blue">
+              <YakaIsareti
+                beyaz={yeniBeyaz}
+                mavi={yeniMavi}
+                onChange={(b, m) => {
+                  setYeniBeyaz(b);
+                  setYeniMavi(m);
+                }}
+              />
+              <button onClick={addPerson} className="btn-blue md:col-span-3">
                 Ekle
               </button>
             </div>
 
-            <Table headers={["Kişi", "Birim", "Durum", "İşlem"]}>
-              {people.map((p) => (
+            <div className="mb-3">
+              <YakaSekmeleri
+                deger={yakaFiltre}
+                onChange={setYakaFiltre}
+                sayilar={{
+                  tumu: people.length,
+                  beyaz: people.filter((p) => p.beyaz).length,
+                  mavi: people.filter((p) => p.mavi).length,
+                }}
+              />
+            </div>
+
+            <Table headers={["Kişi", "Birim", "Beyaz yaka", "Mavi yaka", "Durum", "İşlem"]} sayfa>
+              {people
+                .filter((p) => (yakaFiltre === "beyaz" ? p.beyaz : yakaFiltre === "mavi" ? p.mavi : true))
+                .map((p) => (
                 <tr key={p.id}>
                   <td className="td">{p.name}</td>
                   <td className="td">{p.department}</td>
+                  <td className="td text-center">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 cursor-pointer accent-blue-600"
+                      checked={p.beyaz}
+                      onChange={() => togglePersonYaka(p, "beyaz")}
+                      aria-label={`${p.name} beyaz yaka`}
+                    />
+                  </td>
+                  <td className="td text-center">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 cursor-pointer accent-blue-600"
+                      checked={p.mavi}
+                      onChange={() => togglePersonYaka(p, "mavi")}
+                      aria-label={`${p.name} mavi yaka`}
+                    />
+                  </td>
                   <td className="td text-center">
                     {p.active ? "Aktif" : "Pasif"}
                   </td>
@@ -1194,6 +1265,12 @@ export default function SettingsPage() {
               className="input mt-3"
               placeholder="Birim"
             />
+            <YakaIsareti
+              className="mt-3"
+              beyaz={editPerson.beyaz}
+              mavi={editPerson.mavi}
+              onChange={(b, m) => setEditPerson({ ...editPerson, beyaz: b, mavi: m })}
+            />
             <select
               value={editPerson.active ? "Aktif" : "Pasif"}
               onChange={(e) =>
@@ -1268,10 +1345,10 @@ function Panel({ title, children, wide }: any) {
   );
 }
 
-function Table({ headers, children }: any) {
+function Table({ headers, children, sayfa }: any) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border border-slate-300 text-sm text-slate-900">
+      <table {...(sayfa ? { "data-tf-page": "15" } : {})} className="w-full border border-slate-300 text-sm text-slate-900">
         <thead className="bg-slate-800 text-white">
           <tr>
             {headers.map((h: string) => (

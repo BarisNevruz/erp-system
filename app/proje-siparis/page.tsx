@@ -30,6 +30,20 @@ export default function ProjeSiparisPage() {
         if (!error && data && data.length) setUrunTipleri(data.map((x: { name: string }) => x.name));
       });
   }, []);
+  // Müşteriler Ayarlar'daki Müşteri Listesi'nden (customer_list) seçilir.
+  const [musteriler, setMusteriler] = useState<string[]>([]);
+  const [musteriHata, setMusteriHata] = useState("");
+  useEffect(() => {
+    supabase
+      .from("customer_list")
+      .select("name")
+      .eq("active", true)
+      .order("name", { ascending: true })
+      .then(({ data, error }) => {
+        if (error) setMusteriHata(error.message);
+        else setMusteriler((data || []).map((x: { name: string }) => x.name));
+      });
+  }, []);
   const [form, setForm] = useState({
     proje_siparis_tarihi: "",
     termin_tarihi: "",
@@ -121,7 +135,29 @@ export default function ProjeSiparisPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-8">
             <Input label="Proje Sipariş Tarihi" name="proje_siparis_tarihi" type="date" value={form.proje_siparis_tarihi} onChange={handleChange} />
             <Input label="Termin Tarihi" name="termin_tarihi" type="date" value={form.termin_tarihi} onChange={handleChange} />
-            <Input label="Müşteri Adı" name="musteri_adi" value={form.musteri_adi} onChange={handleChange} />
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">
+                Müşteri Adı
+              </label>
+              <select
+                name="musteri_adi"
+                value={form.musteri_adi}
+                onChange={handleChange}
+                className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3"
+              >
+                <option value="">Müşteri seçiniz</option>
+                {musteriler.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-slate-500">
+                {musteriHata
+                  ? "Müşteri listesi alınamadı: " + musteriHata
+                  : "Listede yoksa önce Ayarlar > Müşteri Listesi'nden ekleyin."}
+              </p>
+            </div>
 
             <Input label="Proje Adı" name="proje_adi" value={form.proje_adi} onChange={handleChange} />
 
@@ -142,6 +178,9 @@ export default function ProjeSiparisPage() {
                   </option>
                 ))}
               </select>
+              <p className="mt-1 text-xs text-slate-500">
+                Listede yoksa önce Ayarlar &gt; Ürün Tipleri'nden ekleyin.
+              </p>
             </div>
 
             <Input label="Ürün Adeti" name="urun_adeti" type="number" value={form.urun_adeti} onChange={handleChange} />
