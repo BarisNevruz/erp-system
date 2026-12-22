@@ -181,7 +181,7 @@ export default function CustomerOrdersPage() {
   }
 
   // Sipariş no'nun sonundaki sayıyı artırarak üretim numaraları üretir: STR260394 x3 -> STR260394, STR260395, STR260396
-  function uretimNumaralari(siparisNo: string, adet: number): string[] | null {
+  function uretimNumaralari(siparisNo: string | undefined, adet: number): string[] | null {
     const m = String(siparisNo || "").trim().match(/^(.*?)(\d+)$/);
     if (!m) return null;
     const onek = m[1];
