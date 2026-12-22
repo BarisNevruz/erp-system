@@ -37,6 +37,7 @@ export const config = {
     "/vinc-kaldirma-simulatoru.html",
     "/treyler-piston-hesabi.html",
     "/civata-hesabi.html",
+    "/yonetmelik-katalogu.html",
     "/sifre/:path*",
     "/veri-girisi/:path*",
     "/kayitlar/:path*",

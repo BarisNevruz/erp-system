@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yönetmelik kataloğu</title>
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--fg:#16202e;--mut:#5b6677;--line:#d9dfe8;--accent:#1c5fc4;--accent-soft:#e8f0fc;
+--ok:#17804f;--warn:#b97a00;--bad:#bf3326;--inp:#fff;--steel:#8c97a8;--dim:#c0392b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10151d;--panel:#18202b;--fg:#e8edf4;--mut:#9aa6b7;--line:#2b3644;--accent:#6aa5ff;--accent-soft:#1d2c44;
+--ok:#3fbf86;--warn:#e0a63a;--bad:#ef6b5c;--inp:#10151d;--steel:#7d8899;--dim:#ff8a7a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",Roboto,Arial,sans-serif;padding:14px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:21px;margin:0}h2{font-size:17px;margin:0 0 6px}
+.sub{color:var(--mut);margin:2px 0 10px}
+.note{background:#fff6e0;color:#6b4800;border:1px solid #efd593;border-radius:6px;padding:8px 10px;margin:0 0 12px;font-size:13px}
+@media(prefers-color-scheme:dark){.note{background:#34290f;color:#f2cf86;border-color:#5f4a17}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.bar input[type=search]{flex:1 1 240px;min-width:0;background:var(--inp);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.list{max-height:78vh;overflow:auto;padding:6px}
+.gh{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:10px 6px 4px}
+.it{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:7px 8px;cursor:pointer;color:var(--fg);font:inherit}
+.it:hover{background:var(--accent-soft)}.it[aria-current=true]{background:var(--accent-soft);outline:1px solid var(--accent)}
+.it small{display:block;color:var(--mut)}
+.badge{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;margin-right:4px;border:1px solid currentColor}
+.b-ok{color:var(--ok)}.b-sec{color:var(--warn)}.b-reg{color:var(--accent)}
+.vals{width:100%;border-collapse:collapse;margin:10px 0}
+.vals td,.vals th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.vals td:last-child{font-weight:700;white-space:nowrap}
+.draw{background:var(--accent-soft);border-radius:8px;padding:6px;overflow-x:auto}
+.draw svg{display:block;width:100%;min-width:560px;height:auto;max-width:860px;margin:0 auto}
+.draw text{font-family:"Segoe UI",Roboto,Arial,sans-serif;fill:var(--fg);font-size:13px}
+.draw .d{stroke:var(--dim);fill:none;stroke-width:1.4}.draw .dt{fill:var(--dim);font-weight:700}
+.draw .o{stroke:var(--steel);fill:none;stroke-width:2}.draw .f{fill:var(--steel);opacity:.45}
+.src{font-size:13px;color:var(--mut)}.src b{color:var(--fg)}
+.empty{color:var(--mut);padding:10px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Yönetmelik kataloğu</h1>
+<p class="sub">Treyler ve araç üstü ekipman için AB (96/53/EC, UN R58, R73, R48, ISO 337, EN 12642) ve Türkiye (Karayolları Trafik Yönetmeliği md.128, Araçların Yüklenmesine İlişkin Ölçü ve Usuller Yönetmeliği) sınırları.</p>
+<div class="note"><b>Önemli:</b> Bu katalog başvuru amaçlıdır, hukuki veya onay belgesi yerine geçmez. Her kayıtta kaynak ve madde yazılıdır; üretim ve tip onayı öncesi güncel resmî metni ve onay kuruluşunu esas alın. Doğrulanamayan veya kaynakları çelişen değerler kayıt olarak eklenmedi, en altta listelendi.</div>
+<div class="bar"><input id="q" type="search" placeholder="Ara: kingpin, yan koruma, 550, R73, genişlik…" aria-label="Katalogda ara"></div>
+<div class="chips" id="chips"></div>
+<div class="grid">
+<div class="card list" id="list" role="list"></div>
+<div class="card" id="det"></div>
+</div>
+<details class="card"><summary>Doğrulanamayan veya çelişkili değerler (kataloğa alınmadı)</summary><ul id="unv"></ul></details>
+<details class="card"><summary>Kaynak listesi</summary><ul id="srcs"></ul></details>
+<script>
+var DIR96="AB Direktifi 96/53/EC, Ek I", TRK="TR Karayolları Trafik Yönetmeliği md.128 (RG 17/4/2015-29329 değişikliği)", TRY="TR Araçların Yüklenmesine İlişkin Ölçü ve Usuller ile Tartı ve Boyut Ölçüm Toleransları Hakkında Yönetmelik md.5";
+var E=[
+{id:"genislik",g:"Boyutlar",t:"Azami genişlik",reg:"AB+TR",st:"ok",fig:"genislik",v:[["Genel araç","2,55 m"],["Frigorifik (soğutmalı) yapı","2,60 m"]],src:[DIR96+" 1.2",TRK+" a)",TRY+" (1)(a)"]},
+{id:"yukseklik",g:"Boyutlar",t:"Azami yükseklik",reg:"AB+TR",st:"ok",fig:"yukseklik",v:[["Yerden en üst noktaya","4,00 m"]],src:[DIR96+" 1.3",TRK+" b)"]},
+{id:"uzunluk",g:"Boyutlar",t:"Azami uzunluk",reg:"AB+TR",st:"ok",fig:"uzunluk",v:[["Römork","12,00 m"],["Yarı römorklu araç (çekici + yarı römork)","16,50 m"],["Römorklu araç (kamyon + römork)","18,75 m"]],src:[DIR96+" 1.1",TRK+" c)"],not:"İki römorklu katar (22,00 m) 2012 tarihli Yönetmelikte geçiyor, 2015 tarihli md.128 metninde görünmüyor; çelişki nedeniyle eklenmedi."},
+{id:"donus",g:"Boyutlar",t:"Dönüş dairesi",reg:"AB",st:"ok",fig:"donus",v:[["Dış yarıçap","12,50 m"],["İç yarıçap","5,30 m"]],src:[DIR96+" 1.5 (konsolide metin; teklif metinlerinde numara 1.6 olabilir)"]},
+{id:"arka-on-dingil",g:"Boyutlar",t:"Çekici arka dingil – römork ön dingil mesafesi",reg:"AB",st:"ok",fig:"dingilmesafe",v:[["Asgari","3,00 m"]],src:[DIR96+" 4.2"],not:"Römorklu katarlar için; yarı römork bağlantısında uygulanmaz."},
+{id:"kingpin-arka",g:"Kingpin ve yarı römork",t:"Kingpin ekseni – yarı römork arka ucu",reg:"AB",st:"ok",fig:"kingpin",v:[["Azami mesafe","12,00 m"]],src:[DIR96+" 1.6"]},
+{id:"kingpin-on",g:"Kingpin ve yarı römork",t:"Kingpin ekseni – yarı römork ön noktaları",reg:"AB",st:"ok",fig:"kingpin",v:[["Ön taraftaki herhangi bir noktaya azami","2,04 m"]],src:[DIR96+" 4.4"],not:"Kingpin ile orta dingil arasında sabit bir asgari/azami yönetmelik değeri bulunamadı; mesafe dingil yükü, dönüş dairesi ve 12,00 m sınırlarından çıkar."},
+{id:"kingpin-cap",g:"Kingpin ve yarı römork",t:"Kingpin çapı (50 tipi)",reg:"AB",st:"ok",fig:"kingpincap",v:[["Silindirik gövde çapı","50,8 mm (2 inç)"]],src:["ISO 337:1981 (50 mm kingpin, 50,8 mm / 2 in)"],not:"3,5 inç (90 tipi) kingpin ISO 4086 ile anılıyor; yalnızca ikincil kaynaklarda gördüğüm için değer verilmedi."},
+{id:"tek-dingil",g:"Dingil ve toplam ağırlık",t:"Tek dingil ağırlığı",reg:"AB+TR",st:"ok",fig:"tekdingil",v:[["Tahriksiz tek dingil","10 t"],["Tahrikli dingil","11,5 t"]],src:[DIR96+" 3.1, 3.4",TRY+" ç)(1)"]},
+{id:"tandem",g:"Dingil ve toplam ağırlık",t:"Römork/yarı römork tandem dingil grubu",reg:"AB",st:"ok",fig:"tandem",v:[["d < 1,0 m","11 t"],["1,0 ≤ d < 1,3 m","16 t"],["1,3 ≤ d < 1,8 m","18 t"],["d ≥ 1,8 m","20 t"]],src:[DIR96+" 3.2",TRY+" ç)(1): d ≥ 1,8 m için 20 t"],not:"d = ardışık dingiller arası mesafe."},
+{id:"tridem",g:"Dingil ve toplam ağırlık",t:"Römork/yarı römork üç dingilli grup",reg:"AB",st:"ok",fig:"tridem",v:[["d ≤ 1,3 m","21 t"],["1,3 < d ≤ 1,4 m","24 t"]],src:[DIR96+" 3.3"]},
+{id:"toplam",g:"Dingil ve toplam ağırlık",t:"Azami toplam ağırlık (bileşim)",reg:"AB",st:"ok",fig:"toplam",v:[["2 dingilli römork","18 t"],["3 dingilli römork","24 t"],["5–6 dingilli çekici+yarı römork","40 t"],["4 dingilli (2+2) bileşim","36 t"],["Kombine taşımada 5–6 dingil","42 / 44 t"]],src:[DIR96+" 2.1, 2.2"],not:"Türkiye toplam ağırlıkları md.5 ç)(2) altında; bu katalog onları doğrulayamadığı için eklemedi."},
+{id:"r73-kapsam",g:"Yan koruma (UN R73)",t:"Yan koruma kapsamı",reg:"AB",st:"ok",fig:"r73h",v:[["Kapsanan kategoriler","N2, N3, O3, O4"],["Muaf","Yarı römork çekicileri, özel amaçlı araçlar"]],src:["UN R73, Kapsam (EUR-Lex 42010X0513(04))"]},
+{id:"r73-yukseklik",g:"Yan koruma (UN R73)",t:"Yan koruma alt ve üst kenar",reg:"AB",st:"ok",fig:"r73h",v:[["Alt kenar, yerden","en çok 550 mm"],["Üst kenar, yapının","en çok 350 mm altında"]],src:["UN R73 §12.8, §12.9 (OJ L 122/2012)"],not:"GRSG 2024 belgesi alt kenarı 450 mm'ye indirmeyi öneriyor; yürürlük durumu doğrulanamadı. Güncel seri için onay kuruluşuna danışın."},
+{id:"r73-raylar",g:"Yan koruma (UN R73)",t:"Yan koruma rayları",reg:"AB",st:"ok",fig:"r73h",v:[["Raylar arası boşluk","en çok 300 mm"],["Ray yüksekliği N2, O3","en az 50 mm"],["Ray yüksekliği N3, O4","en az 100 mm, düz"]],src:["UN R73 §12.3 (Rev.1 numaralandırması)"]},
+{id:"r73-boyuna",g:"Yan koruma (UN R73)",t:"Yan korumanın boyuna konumu",reg:"AB",st:"ok",fig:"r73b",v:[["Ön kenar, motorlu araç (N2/N3)","ön tekerlek düzleminin en çok 300 mm gerisi"],["Ön kenar, çeki demirli römork","en çok 500 mm"],["Ön kenar, yarı römork","destek ayağı düzleminin en çok 250 mm gerisi"],["Yarı römork: kingpin merkezinden ön kenara","en çok 2,7 m"],["Arka kenar","arka tekerlek düzleminin en çok 300 mm önü"]],src:["UN R73 §12.4.1.1–12.4.1.3, §12.5"]},
+{id:"r58-kesit",g:"Arka koruma (UN R58)",t:"Arka alt koruma enine kirişi",reg:"AB",st:"ok",fig:"r58",v:[["Kesit yüksekliği (genel)","en az 120 mm"],["M, N1, N2 ≤ 8 t, O1, O2, G, platformlu","en az 100 mm"],["Yan uç yuvarlama yarıçapı","en az 2,5 mm"]],src:["UN R58 §7.1 (R058r3e; EUR-Lex 2019/272)"]},
+{id:"r58-konum",g:"Arka koruma (UN R58)",t:"Arka alt koruma konumu",reg:"AB",st:"ok",fig:"r58",v:[["Alt kenar, boş araçta yerden","en çok 550 mm"],["Test kuvveti noktaları, yerden","en çok 600 mm"],["Arka uçtan yatay mesafe","en çok 400 mm − kaydedilen deformasyon"],["Genişlik","arka dingil genişliğini aşmaz, her yanda 100 mm'den fazla kısa olamaz"]],src:["UN R58 §16.1, §16.3 (EUR-Lex 42008X0830(01); 2019/272)"],not:"Bazı araçlar için daha düşük yer yüksekliği değerleri öneri aşamasında görüldü; kabul durumu doğrulanamadı."},
+{id:"stop",g:"Aydınlatma (UN R48)",t:"Stop lambası yüksekliği (S1/S2)",reg:"AB",st:"ok",fig:"isik",v:[["Yerden","350 – 1500 mm"],["Kasa şekli izin vermezse","en çok 2100 mm"]],src:["UN R48 §6.7.4.2.1 (EUR-Lex 2021/1718)"]},
+{id:"arkalamba",g:"Aydınlatma (UN R48)",t:"Arka lambalar genişlik kuralı",reg:"AB",st:"sec",fig:"isik",v:[["Dış kenar, araç dış kenarından","en çok 400 mm"],["İki lambanın iç kenarları arası","en az 600 mm (araç genişliği < 1300 mm ise 400 mm)"]],src:["UN R48 (EUR-Lex 42008X0523(01), UNECE R048r13e)"],not:"Metin resmî; ancak hangi lamba türünün paragrafına ait olduğunu doğrulayamadım, bu yüzden kısmen doğrulandı olarak işaretli."},
+{id:"en12642",g:"Kasa mukavemeti (EN 12642)",t:"Kod XL güçlendirilmiş kasa",reg:"AB",st:"sec",fig:"en12642",v:[["Ön duvar","yük kapasitesinin %50'si"],["Yan duvar","%40"],["Arka duvar","%30"]],src:["EN 12642:2016 Kod XL (TÜV NORD özeti, EUMOS 40509 rehberi)"],not:"Standart ücretli olduğu için metni görmedim; değerler kuruluş özetlerinden alındı. Kod L (yan/arka) değerleri doğrulanamadı."}
+];
+var UNV=[
+"Yan koruma dış yüzeyinin araç dış düzleminden içeride durma sınırı: R73 ilk metni 120 mm, Rev.1 ile ilgili kaynaklar 150 mm diyor. Çelişki.",
+"Kodu L kasada yan %30 ve arka %25 değerleri: resmî kaynak bulunamadı. Yalnızca ön %40 (en çok 5 t) Cefic rehberinde görüldü.",
+"Kingpin ile orta dingil arasında sabit asgari/azami mesafe: yönetmelikte bulunmadı.",
+"Yan reflektör ve yan işaret lambası yükseklikleri (R48): paragraf eşlemesi doğrulanamadı.",
+"Türkiye'de 2022 tarihli 'Araçların Ağırlıkları, Boyutları ve Yüklenmelerine İlişkin Usul ve Esaslar Hakkında Yönetmelik' taslağının/metninin yürürlük ve RG bilgisi doğrulanamadı; md.128 ve 2012 tarihli Yönetmelik ile ayrıldı.",
+"Bisiklet/yaya yan korumasında yerden 30 cm yükseklik ve lastikten 20 cm boşluk: kaynaklarda bu değerler yok. R73'te 300 mm ray aralığı ve tekerlekten 300 mm sınırı var, alt kenar 550 mm."
+];
+var SRC=[
+["UN R73 (yan koruma)","https://eur-lex.europa.eu/eli/reg/2012/73/oj"],
+["UN R58 (arka koruma)","https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A42019X0272"],
+["UN R48 (aydınlatma)","https://eur-lex.europa.eu/eli/reg/2021/1718/oj"],
+["Direktif 96/53/EC","https://eur-lex.europa.eu/eli/dir/1996/53/eng"],
+["ISO 337","https://www.iso.org/standard/4283.html"],
+["Karayolları Trafik Yönetmeliği (mevzuat.gov.tr)","https://www.mevzuat.gov.tr/mevzuatmetin/yonetmelik/7.5.8182.pdf"],
+["Araçların Yüklenmesine İlişkin Ölçü ve Usuller Yönetmeliği (UAB)","https://www.uab.gov.tr/media/jhnnnbmu/araçlarin-yueklenmesine-ilişkin-oelçue-ve-usuller-ile-tarti-ve-boyut-oelçuem-toleranslari-hakkinda-yoenetmelik.pdf"],
+["TR Genel Güvenlik Yönetmeliği AB/2021/535 (RG 16/3/2023, 32134 mük.)","https://www.lexpera.com.tr/mevzuat/yonetmelikler/motorlu-araclar-ve-romorklari-ile-bunlar-icin-tasarlanan-aksam-sistem-ve-ayri-teknik-unitelerin-3/2"],
+["TR Araçların İmal, Tadil ve Montajı Yönetmeliği (RG 26/10/2016, 29869)","https://www.alomaliye.com/2016/10/26/araclarin-imal-tadil-ve-montaji-hakkinda-yonetmelik/"]
+];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function dH(x1,x2,y,l,dy){return '<g><line class="d" x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'"/><path class="d" d="M'+(x1+8)+' '+(y-4)+'L'+x1+' '+y+'L'+(x1+8)+' '+(y+4)+'M'+(x2-8)+' '+(y-4)+'L'+x2+' '+y+'L'+(x2-8)+' '+(y+4)+'"/><text class="dt" x="'+((x1+x2)/2)+'" y="'+(y+(dy||-6))+'" text-anchor="middle">'+esc(l)+'</text></g>'}
+function dV(x,y1,y2,l,dx,a){return '<g><line class="d" x1="'+x+'" y1="'+y1+'" x2="'+x+'" y2="'+y2+'"/><path class="d" d="M'+(x-4)+' '+(y1+8)+'L'+x+' '+y1+'L'+(x+4)+' '+(y1+8)+'M'+(x-4)+' '+(y2-8)+'L'+x+' '+y2+'L'+(x+4)+' '+(y2-8)+'"/><text class="dt" x="'+(x+(dx||8))+'" y="'+((y1+y2)/2+4)+'" text-anchor="'+(a||"start")+'">'+esc(l)+'</text></g>'}
+function wheel(cx,cy,r){return '<circle class="o" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/><circle class="f" cx="'+cx+'" cy="'+cy+'" r="'+(r*0.35)+'"/>'}
+function svg(h,b){return '<svg viewBox="0 0 760 '+h+'" role="img" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>'}
+function ln(x1,y1,x2,y2){return '<line class="o" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>'}
+var FIG={
+genislik:function(){return svg(280,'<rect class="o" x="250" y="40" width="260" height="170"/><rect class="f" x="270" y="210" width="40" height="20"/><rect class="f" x="450" y="210" width="40" height="20"/>'+dH(250,510,255,"2,55 m (frigorifik yapı 2,60 m)")+'<rect class="o" x="240" y="40" width="280" height="0"/>')},
+yukseklik:function(){return svg(300,ln(80,250,700,250)+'<rect class="o" x="150" y="50" width="470" height="170"/>'+wheel(500,232,20)+wheel(560,232,20)+wheel(600,232,20)+dV(120,50,250,"4,00 m",-8,"end")+'<line class="d" x1="120" y1="50" x2="640" y2="50" stroke-dasharray="4 3"/>')},
+uzunluk:function(){var s=30;function r(y,l,t){return '<rect class="o" x="40" y="'+y+'" width="'+(l*s)+'" height="26"/>'+dH(40,40+l*s,y+48,t)}return svg(240,r(20,12,"Römork 12,00 m")+r(80,16.5,"Yarı römorklu araç 16,50 m")+r(140,18.75,"Römorklu araç 18,75 m"))},
+kingpin:function(){return svg(280,'<rect class="o" x="60" y="100" width="640" height="60"/><circle class="f" cx="140" cy="130" r="9"/>'+'<rect class="f" x="500" y="100" width="12" height="60"/><rect class="f" x="530" y="100" width="12" height="60"/>'+dH(140,700,200,"kingpin ekseni – arka uç: en çok 12,00 m")+dH(60,140,60,"2,04 m (ön noktalar)")+'<text x="140" y="180" text-anchor="middle">kingpin</text>')},
+kingpincap:function(){return svg(240,'<rect class="o" x="300" y="40" width="160" height="20"/><rect class="f" x="350" y="60" width="60" height="110"/><rect class="o" x="350" y="60" width="60" height="110"/>'+dH(350,410,205,"Ø 50,8 mm (2 inç)")+'<text x="380" y="30" text-anchor="middle">yarı römork ön plakası</text>')},
+donus:function(){return svg(340,'<circle class="o" cx="380" cy="170" r="150"/><circle class="o" cx="380" cy="170" r="64"/><line class="d" x1="380" y1="170" x2="530" y2="170"/><line class="d" x1="380" y1="170" x2="380" y2="106" /><text class="dt" x="455" y="162" text-anchor="middle">R 12,50 m</text><text class="dt" x="388" y="140">r 5,30 m</text>')},
+dingilmesafe:function(){return svg(230,ln(60,180,700,180)+'<rect class="o" x="60" y="80" width="250" height="80"/><rect class="o" x="380" y="100" width="300" height="60"/>'+wheel(260,160,20)+wheel(430,160,20)+dH(260,430,215,"≥ 3,00 m"))},
+tekdingil:function(){return svg(230,ln(150,170,610,170)+'<rect class="o" x="200" y="90" width="140" height="60"/><rect class="o" x="420" y="90" width="140" height="60"/>'+wheel(270,150,20)+wheel(490,150,20)+'<text class="dt" x="270" y="75" text-anchor="middle">tahriksiz: 10 t</text><text class="dt" x="490" y="75" text-anchor="middle">tahrikli: 11,5 t</text>')},
+tandem:function(){return svg(230,ln(80,180,680,180)+'<rect class="o" x="100" y="100" width="560" height="50"/>'+wheel(450,170,20)+wheel(560,170,20)+dH(450,560,215,"d")+'<text x="380" y="40" text-anchor="middle" class="dt">&lt;1,0 m: 11 t · 1,0–&lt;1,3 m: 16 t · 1,3–&lt;1,8 m: 18 t · ≥1,8 m: 20 t</text>')},
+tridem:function(){return svg(230,ln(80,180,680,180)+'<rect class="o" x="100" y="100" width="560" height="50"/>'+wheel(400,170,20)+wheel(490,170,20)+wheel(580,170,20)+dH(400,490,215,"d")+'<text x="380" y="50" text-anchor="middle" class="dt">d ≤ 1,3 m: 21 t · 1,3 &lt; d ≤ 1,4 m: 24 t</text>')},
+toplam:function(){return svg(230,ln(40,180,720,180)+'<rect class="o" x="60" y="110" width="150" height="55"/>'+wheel(100,170,18)+wheel(180,170,18)+'<rect class="o" x="230" y="120" width="470" height="45"/>'+wheel(560,170,18)+wheel(620,170,18)+wheel(680,170,18)+'<text x="380" y="70" text-anchor="middle" class="dt">2 dingilli çekici + 3 dingilli yarı römork = en çok 40 t</text>')},
+r73h:function(){return svg(300,ln(60,260,700,260)+'<rect class="o" x="120" y="40" width="520" height="90"/>'+wheel(230,238,22)+wheel(520,238,22)+'<rect class="f" x="270" y="170" width="200" height="20"/><rect class="f" x="270" y="215" width="200" height="20"/>'+dV(300,130,168,"üst kenar ≤ 350 mm altı",8)+dV(250,238,260,"",8)+dV(100,260,155,"alt kenar ≤ 550 mm",-8,"end")+dV(500,190,215,"≤ 300 mm",8))},
+r73b:function(){return svg(260,ln(40,200,720,200)+'<rect class="o" x="60" y="80" width="640" height="80"/>'+wheel(130,180,20)+wheel(600,180,20)+'<rect class="f" x="190" y="160" width="350" height="20"/>'+dH(130,190,235,"ön kenar ≤ 300 mm")+dH(540,600,235,"arka kenar ≤ 300 mm")+'<text x="380" y="60" text-anchor="middle" class="dt">yarı römork: ön kenar ayaktan ≤ 250 mm, kingpin\'den ≤ 2,7 m</text>')},
+r58:function(){return svg(300,ln(60,260,700,260)+'<rect class="o" x="200" y="60" width="300" height="130"/>'+wheel(240,238,22)+'<rect class="f" x="520" y="160" width="14" height="42"/>'+dV(580,202,260,"alt kenar ≤ 550 mm",8)+dV(560,160,260,"",8)+'<text class="dt" x="540" y="150">kesit ≥ 120 mm</text>'+dH(500,520,230,"≤ 400 mm",24))},
+isik:function(){return svg(280,'<rect class="o" x="250" y="30" width="260" height="170"/><rect class="f" x="262" y="150" width="34" height="14"/><rect class="f" x="464" y="150" width="34" height="14"/>'+ln(150,260,610,260)+dV(210,150,260,"350–1500 mm",-8,"end")+dH(250,262,230,"≤ 400 mm",20)+dH(296,464,110,"≥ 600 mm"))},
+en12642:function(){return svg(230,ln(40,190,720,190)+'<rect class="o" x="80" y="70" width="600" height="110"/><text class="dt" x="110" y="130">ön %50</text><text class="dt" x="360" y="60" text-anchor="middle">yan %40</text><text class="dt" x="650" y="130" text-anchor="end">arka %30</text>')}
+};
+var $=function(i){return document.getElementById(i)};
+var F={reg:"Hepsi",grp:"Hepsi"},cur=null;
+function norm(s){return String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i")}
+function stBadge(st){return st==="ok"?'<span class="badge b-ok">Resmî metinde doğrulandı</span>':'<span class="badge b-sec">Kısmen doğrulandı</span>'}
+function match(e){
+  if(F.reg!=="Hepsi"&&e.reg.indexOf(F.reg)<0)return false;
+  if(F.grp!=="Hepsi"&&e.g!==F.grp)return false;
+  var q=norm($("q").value.trim());if(!q)return true;
+  var hay=norm([e.t,e.g,e.reg,e.src.join(" "),(e.not||"")].concat(e.v.map(function(x){return x[0]+" "+x[1]})).join(" "));
+  return q.split(/\s+/).every(function(w){return hay.indexOf(w)>=0});
+}
+function chips(){
+  var gs=["Hepsi"],rs=["Hepsi","AB","TR"];
+  E.forEach(function(e){if(gs.indexOf(e.g)<0)gs.push(e.g)});
+  var h="";
+  rs.forEach(function(r){h+='<button class="chip" data-k="reg" data-v="'+r+'" aria-pressed="'+(F.reg===r)+'">'+(r==="Hepsi"?"AB + TR":r)+'</button>'});
+  h+=' ';
+  gs.forEach(function(g){h+='<button class="chip" data-k="grp" data-v="'+esc(g)+'" aria-pressed="'+(F.grp===g)+'">'+(g==="Hepsi"?"Tüm gruplar":esc(g))+'</button>'});
+  $("chips").innerHTML=h;
+}
+function list(){
+  var h="",last="",n=0;
+  E.forEach(function(e){
+    if(!match(e))return;n++;
+    if(e.g!==last){h+='<div class="gh">'+esc(e.g)+'</div>';last=e.g}
+    h+='<button class="it" role="listitem" data-id="'+e.id+'"'+(cur&&cur.id===e.id?' aria-current="true"':'')+'>'+esc(e.t)+'<small>'+e.reg+' · '+esc(e.v[0][1])+'</small></button>';
+  });
+  $("list").innerHTML=n?h:'<div class="empty">Eşleşen kayıt yok. Aramayı kısaltın veya filtreleri sıfırlayın.</div>';
+}
+function show(id,noHash){
+  var e=E.filter(function(x){return x.id===id})[0];
+  if(!e){$("det").innerHTML='<p class="empty">Soldan bir kayıt seçin. Seçtiğiniz kaydın ölçülendirilmiş şekli burada açılır.</p>';return}
+  cur=e;
+  var h='<h2>'+esc(e.t)+'</h2><p>'+stBadge(e.st)+'<span class="badge b-reg">'+(e.reg==="AB+TR"?"AB ve TR":e.reg)+'</span></p>';
+  h+='<div class="draw">'+FIG[e.fig]()+'</div><table class="vals"><tbody>';
+  e.v.forEach(function(x){h+='<tr><td>'+esc(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'});
+  h+='</tbody></table><p class="src"><b>Kaynak:</b></p><ul class="src">';
+  e.src.forEach(function(s){h+='<li>'+esc(s)+'</li>'});
+  h+='</ul>';
+  if(e.not)h+='<p class="src"><b>Not:</b> '+esc(e.not)+'</p>';
+  h+='<p class="src">Şekil şematiktir, ölçeksizdir; değerler üzerindeki ölçü çizgileriyle birlikte tablodakilerdir.</p>';
+  $("det").innerHTML=h;
+  if(!noHash){try{history.replaceState(null,"","#"+e.id)}catch(x){}}
+  list();
+}
+document.addEventListener("click",function(ev){
+  var c=ev.target.closest(".chip");
+  if(c){F[c.dataset.k]=c.dataset.v;chips();list();return}
+  var i=ev.target.closest(".it");if(i)show(i.dataset.id);
+});
+$("q").addEventListener("input",list);
+window.addEventListener("hashchange",function(){show(location.hash.slice(1),true)});
+$("unv").innerHTML=UNV.map(function(u){return "<li>"+esc(u)+"</li>"}).join("");
+$("srcs").innerHTML=SRC.map(function(s){return '<li><a href="'+s[1]+'" target="_blank" rel="noopener noreferrer">'+esc(s[0])+'</a></li>'}).join("");
+chips();list();show(location.hash.slice(1)||"",true);
+</script>
+</body>
+</html>
