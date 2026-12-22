@@ -6,7 +6,6 @@ import {
   asamaDurumKaydet,
   asamalariGetir,
   durumOf,
-  sonrakiDurum,
   type AsamaDurum,
   type AsamaKayit,
 } from "@/lib/asama";
@@ -34,7 +33,6 @@ export default function AsamaDiyagrami({
 }) {
   const [kayitlar, setKayitlar] = useState<AsamaKayit[]>([]);
   const [yukleniyor, setYukleniyor] = useState(false);
-  const [kaydediliyor, setKaydediliyor] = useState<string | null>(null);
   const [hata, setHata] = useState("");
   const [kolon, setKolon] = useState(5);
   const kap = useRef<HTMLDivElement>(null);
@@ -77,19 +75,42 @@ export default function AsamaDiyagrami({
   const bekliyor = ASAMALAR.length - yapildi - yapilmadi;
   const yuzde = Math.round(((yapildi + yapilmadi) / ASAMALAR.length) * 100);
 
-  async function tikla(asama: string) {
-    if (kaydediliyor) return;
-    const yeni = sonrakiDurum(durumu(asama));
-    setKaydediliyor(asama);
+  // Kayıtlar sırayla yazılır (aynı üretimde yarış olmasın); ekran anında güncellenir.
+  const sira = useRef<Promise<void>>(Promise.resolve());
+  const [bekleyen, setBekleyen] = useState(0);
+
+  function sec(asama: string, yeni: AsamaDurum) {
+    if (durumu(asama) === yeni) return;
     setHata("");
-    const h = await asamaDurumKaydet(productionId, uretimNo, asama, yeni);
-    await yukle();
-    setKaydediliyor(null);
-    if (h) {
-      setHata(h);
-      return;
-    }
-    await onChanged?.();
+    const bugun = new Date();
+    const p2 = (n: number) => String(n).padStart(2, "0");
+    const gun = `${bugun.getFullYear()}-${p2(bugun.getMonth() + 1)}-${p2(bugun.getDate())}`;
+    setKayitlar((onceki) => {
+      const var_ = onceki.some((k) => k.stage_name === asama);
+      const guncelle = (k: AsamaKayit): AsamaKayit => ({
+        ...k,
+        durum: yeni,
+        completed: yeni === "Yapıldı",
+        end_date: yeni === "Bekliyor" ? null : gun,
+      });
+      return var_
+        ? onceki.map((k) => (k.stage_name === asama ? guncelle(k) : k))
+        : [
+            ...onceki,
+            guncelle({ id: "gecici-" + asama, production_id: productionId, stage_name: asama }),
+          ];
+    });
+    setBekleyen((n) => n + 1);
+    sira.current = sira.current.then(async () => {
+      const h = await asamaDurumKaydet(productionId, uretimNo, asama, yeni);
+      setBekleyen((n) => n - 1);
+      if (h) {
+        setHata(h);
+        await yukle();
+        return;
+      }
+      await onChanged?.();
+    });
   }
 
   const satirlar: string[][] = [];
@@ -109,8 +130,9 @@ export default function AsamaDiyagrami({
         <div style={{ width: `${yuzde}%`, height: 8, background: "#16a34a", transition: "width .2s" }} />
       </div>
       <p style={{ fontSize: 12, color: "#64748b", margin: "0 0 10px" }}>
-        Aşamaya tıklayın: Bekliyor → Yapıldı → Yapılmadı → Bekliyor. Yapılmayacak aşamayı kırmızı (Yapılmadı) bırakın; raporda ayrıca listelenir.
+        Her aşamada ✓ Yapıldı, ✗ Yapılmadı (yapılmayacak), ○ Bekliyor düğmelerinden birini seçin. Yapılmadı işaretliler raporda ayrıca listelenir.
         {yukleniyor ? " Yükleniyor..." : ""}
+        {bekleyen > 0 ? " Kaydediliyor..." : ""}
       </p>
       {hata && (
         <p style={{ fontSize: 13, color: "#b91c1c", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "6px 10px", margin: "0 0 10px" }}>
@@ -126,15 +148,11 @@ export default function AsamaDiyagrami({
               {satir.map((asama, i) => {
                 const d = durumu(asama);
                 const s = STIL[d];
-                const sira = si * kolon + i + 1;
+                const sira_no = si * kolon + i + 1;
                 const sonVar = i < satir.length - 1;
                 return (
                   <div key={asama} style={{ display: "contents" }}>
-                    <button
-                      type="button"
-                      onClick={() => tikla(asama)}
-                      disabled={kaydediliyor !== null}
-                      title={`${asama}: ${d} (değiştirmek için tıklayın)`}
+                    <div
                       style={{
                         flex: `0 0 ${dugumGenislik}`,
                         minWidth: 0,
@@ -144,19 +162,47 @@ export default function AsamaDiyagrami({
                         background: s.zemin,
                         color: s.yazi,
                         borderRadius: 10,
-                        cursor: kaydediliyor ? "wait" : "pointer",
-                        opacity: kaydediliyor && kaydediliyor !== asama ? 0.7 : 1,
                       }}
                     >
-                      <div style={{ fontSize: 22, lineHeight: 1, color: s.renk, fontWeight: 700 }}>{kaydediliyor === asama ? "…" : s.simge}</div>
+                      <div style={{ fontSize: 22, lineHeight: 1, color: s.renk, fontWeight: 700 }}>{s.simge}</div>
                       <div style={{ fontSize: 13, fontWeight: 600, marginTop: 4, overflowWrap: "anywhere" }}>
-                        {sira}. {asama}
+                        {sira_no}. {asama}
                       </div>
                       <div style={{ fontSize: 11, marginTop: 2, color: s.renk }}>
                         {d}
                         {d !== "Bekliyor" && tarihler.get(asama) ? ` · ${tarihler.get(asama)}` : ""}
                       </div>
-                    </button>
+                      <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 6 }}>
+                        {(["Yapıldı", "Yapılmadı", "Bekliyor"] as AsamaDurum[]).map((hedef) => {
+                          const aktif = d === hedef;
+                          const hs = STIL[hedef];
+                          return (
+                            <button
+                              key={hedef}
+                              type="button"
+                              onClick={() => sec(asama, hedef)}
+                              title={`${asama}: ${hedef} olarak işaretle`}
+                              aria-label={`${asama}: ${hedef} olarak işaretle`}
+                              aria-pressed={aktif}
+                              style={{
+                                minWidth: 30,
+                                height: 28,
+                                padding: "0 6px",
+                                borderRadius: 6,
+                                fontSize: 15,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                border: `1.5px solid ${hs.kenar}`,
+                                background: aktif ? hs.renk : "#fff",
+                                color: aktif ? "#fff" : hs.renk,
+                              }}
+                            >
+                              {hs.simge}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                     {sonVar && (
                       <div
                         aria-hidden="true"

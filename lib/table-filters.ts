@@ -435,8 +435,14 @@ function enhance(table: HTMLTableElement) {
   // Sabit başlıklar ve kaydırma
   const sp = scrollParent(table);
   if (sp) {
-    sp.style.maxHeight = SCROLL_MAX_HEIGHT;
-    sp.style.overflowY = "auto";
+    if (table.hasAttribute("data-tf-page")) {
+      // Sayfalı tabloda liste zaten kısa; iç kaydırma çubuğu (çift kaydırma) olmaz.
+      sp.style.maxHeight = "";
+      sp.style.overflowY = "visible";
+    } else {
+      sp.style.maxHeight = SCROLL_MAX_HEIGHT;
+      sp.style.overflowY = "auto";
+    }
   }
   const h1 = header.getBoundingClientRect().height;
   Array.from(header.cells).forEach((cell) => {

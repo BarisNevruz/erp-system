@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
@@ -72,6 +72,7 @@ const DURUMLAR = [
 export default function ProductionProjectsPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [workers, setWorkers] = useState<Worker[]>([]);
+  const formRef = useRef<HTMLDivElement>(null);
   const [selectedProductionId, setSelectedProductionId] = useState("");
   const [search, setSearch] = useState("");
 
@@ -389,7 +390,7 @@ export default function ProductionProjectsPage() {
             <Kpi title="Aktif Personel" value={workers.length} />
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div ref={formRef} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm scroll-mt-16">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
               Üretim İlerlemesi Gir
             </h2>
@@ -546,9 +547,9 @@ export default function ProductionProjectsPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-auto max-h-[68vh]">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-100 text-slate-700 sticky top-0 z-10">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+            <table data-tf-page="15" className="w-full text-sm">
+              <thead className="bg-slate-100 text-slate-700">
                 <tr>
                   <th className="px-2 py-1.5 text-left">Üretim No</th>
                   <th className="px-2 py-1.5 text-left">Müşteri</th>
@@ -601,7 +602,10 @@ export default function ProductionProjectsPage() {
                       <td className="px-2 py-1 text-slate-700 max-w-[220px] truncate" title={r.notlar || ""}>{r.notlar || "-"}</td>
                       <td className="px-2 py-1 whitespace-nowrap">
                         <button
-                          onClick={() => selectProduction(r.id)}
+                          onClick={() => {
+                            selectProduction(r.id);
+                            setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+                          }}
                           className="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 rounded-md px-2 py-0.5 text-xs font-semibold"
                         >
                           Düzenle
