@@ -7,6 +7,7 @@ const SEKMELER: Sekme[] = [
   { anahtar: "profil-kesim", baslik: "Profil Kesim Optimizasyonu", simge: "📐", yukle: () => import("@/app/araclar/ProfilSekme") },
   { anahtar: "vinc-simulatoru", baslik: "Vinç Kaldırma Simülatörü", simge: "🏗️", yukle: () => import("@/app/araclar/VincSekme") },
   { anahtar: "piston-hesabi", baslik: "Treyler Piston Hesabı", simge: "🛠️", yukle: () => import("@/app/araclar/PistonSekme") },
+  { anahtar: "civata-hesabi", baslik: "Cıvata Hesabı", simge: "🔩", yukle: () => import("@/app/araclar/CivataSekme") },
 ];
 
 export default function AraclarPage() {
