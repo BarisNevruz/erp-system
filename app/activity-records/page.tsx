@@ -100,18 +100,27 @@ export default function ActivityRecordsPage() {
   }
 
   async function veriGetir() {
-    const { data, error } = await supabase
-      .from("daily_activities")
-      .select("*")
-      .order("activity_date", { ascending: false })
-      .order("item_no", { ascending: true });
+    // Supabase tek seferde en fazla 1000 satır verir; sayfa sayfa çekerek hepsini al.
+    const hepsi: any[] = [];
+    for (let bas = 0; bas < 100000; bas += 1000) {
+      const { data, error } = await supabase
+        .from("daily_activities")
+        .select("*")
+        .order("activity_date", { ascending: false })
+        .order("item_no", { ascending: true })
+        .order("id", { ascending: true })
+        .range(bas, bas + 999);
 
-    if (error) {
-      alert("Veri çekme hatası: " + error.message);
-      return;
+      if (error) {
+        alert("Veri çekme hatası: " + error.message);
+        return;
+      }
+      const parca = data || [];
+      hepsi.push(...parca);
+      if (parca.length < 1000) break;
     }
 
-    setKayitlar(data || []);
+    setKayitlar(hepsi);
   }
 
   const filtreliKayitlar = kayitlar.filter((k) => {

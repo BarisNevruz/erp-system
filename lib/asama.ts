@@ -88,7 +88,8 @@ export async function asamaDurumKaydet(
 ): Promise<string | null> {
   const { veri: mevcutlar, hata: okuHata } = await asamalariGetir(productionId);
   if (okuHata) return "Aşamalar okunamadı: " + okuHata;
-  const mevcut = mevcutlar.find((k) => k.stage_name === asama);
+  // Aynı aşamadan birden fazla kayıt olsa bile ekranla aynı kaydı (en yenisini) kullan.
+  const mevcut = [...mevcutlar].reverse().find((k) => k.stage_name === asama);
   const kapali = durum !== "Bekliyor";
 
   if (mevcut) {

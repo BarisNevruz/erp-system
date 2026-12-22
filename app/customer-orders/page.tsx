@@ -220,6 +220,16 @@ export default function CustomerOrdersPage() {
   }
 
   async function deleteOrder(id: string) {
+    const { data: bagliUretim } = await supabase
+      .from("production_tracking")
+      .select("id")
+      .eq("customer_order_id", id);
+    const uretimSayisi = (bagliUretim || []).length;
+    if (uretimSayisi > 0) {
+      return alert(
+        `Bu siparişin ${uretimSayisi} üretim kaydı var. Siparişi silmek bu kayıtları ve aşamalarını da siler. Önce Üretim bölümünden ilgili kayıtları silin.`
+      );
+    }
     if (!confirm("Bu müşteri siparişini silmek istiyor musunuz?")) return;
 
     const { error } = await supabase

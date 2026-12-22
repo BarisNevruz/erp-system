@@ -210,6 +210,14 @@ export default function ProductionPlanningPage() {
   async function recalculateProduction(productionIdToUpdate: string) {
     if (!productionIdToUpdate) return;
 
+    // Aşama diyagramı (production_plan_tasks) yüzdenin tek kaynağıdır; kaydı varsa burada ezme.
+    const { data: asamaKayitlari } = await supabase
+      .from("production_plan_tasks")
+      .select("id")
+      .eq("production_id", productionIdToUpdate)
+      .limit(1);
+    if (asamaKayitlari && asamaKayitlari.length > 0) return;
+
     const { data: allEntries, error } = await supabase
       .from("production_area_entries")
       .select("*")

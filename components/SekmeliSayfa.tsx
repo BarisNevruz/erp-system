@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { getSession } from "next-auth/react";
 import Sidebar from "@/components/Sidebar";
 import { GomuluContext } from "@/components/GomuluContext";
@@ -17,6 +17,9 @@ export type Sekme = {
   roller?: readonly Rol[];
 };
 
+// Bu süreden uzun gizli kalan sekme açılınca yeniden yüklenir (60 sn).
+const YENILEME_MS = 60_000;
+
 type Props = { baslik: string; aciklama: string; sekmeler: Sekme[] };
 
 // Mevcut sayfaları değiştirmeden sekmeler içinde gösterir. Sekmeler ilk açılışta yüklenir,
@@ -25,6 +28,10 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
   const [rol, setRol] = useState<Rol | null>(null);
   const [secili, setSecili] = useState("");
   const [acilmis, setAcilmis] = useState<string[]>([]);
+  // Sekme uzun süre gizli kaldıysa verisi eskimiştir: geri dönünce yeniden yüklenir.
+  const [surum, setSurum] = useState<Record<string, number>>({});
+  const gizlenme = useRef<Record<string, number>>({});
+  const seciliRef = useRef("");
 
   useEffect(() => {
     let iptal = false;
@@ -56,6 +63,15 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
         h = "";
       }
       const bul = liste.find((s) => s.anahtar === h) ?? liste[0];
+      const onceki = seciliRef.current;
+      const simdi = Date.now();
+      if (onceki && onceki !== bul.anahtar) gizlenme.current[onceki] = simdi;
+      const gizliKaldi = gizlenme.current[bul.anahtar];
+      if (gizliKaldi && simdi - gizliKaldi > YENILEME_MS) {
+        setSurum((v) => ({ ...v, [bul.anahtar]: (v[bul.anahtar] || 0) + 1 }));
+      }
+      delete gizlenme.current[bul.anahtar];
+      seciliRef.current = bul.anahtar;
       setSecili(bul.anahtar);
       setAcilmis((a) => (a.includes(bul.anahtar) ? a : [...a, bul.anahtar]));
     };
@@ -117,7 +133,7 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
               if (!acilmis.includes(s.anahtar)) return null;
               const Bilesen = bilesenler[s.anahtar];
               return (
-                <div key={s.anahtar} hidden={secili !== s.anahtar}>
+                <div key={s.anahtar + ":" + (surum[s.anahtar] || 0)} hidden={secili !== s.anahtar}>
                   <Suspense fallback={<p className="p-6 text-slate-600">Yükleniyor...</p>}>
                     <Bilesen />
                   </Suspense>
