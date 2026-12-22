@@ -144,6 +144,9 @@ body {
 }
 /* Yazdırma / PDF: menü, düğmeler ve filtre satırları basılmasın; tablolar tam yükseklikte */
 @media print {
+  tr[data-tf-paged="1"] {
+    display: table-row !important;
+  }
   aside,
   [data-tf-noprint],
   tr[data-tf-row],

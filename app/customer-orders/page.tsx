@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { ListeModuContext } from "@/components/ListeModuContext";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 
@@ -38,6 +39,8 @@ const emptyForm = {
 };
 
 export default function CustomerOrdersPage() {
+  const listeModu = useContext(ListeModuContext);
+  const sonKayitModu = listeModu === "son10";
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [customers, setCustomers] = useState<SelectItem[]>([]);
   const [productTypes, setProductTypes] = useState<SelectItem[]>([]);
@@ -244,6 +247,9 @@ export default function CustomerOrdersPage() {
     return text.includes(search.toLowerCase());
   });
 
+  // Veri Girişi sekmesinde yalnızca en son girilen 10 kayıt gösterilir (liste zaten yeniden eskiye sıralı).
+  const gosterilenOrders = sonKayitModu ? filteredOrders.slice(0, 10) : filteredOrders;
+
   function exportExcel() {
     const rows = filteredOrders.map((o) => ({
       "Sipariş No": o.siparis_no || "",
@@ -436,84 +442,87 @@ export default function CustomerOrdersPage() {
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[1350px]">
+              <table
+                {...(sonKayitModu ? { "data-tf-skip": "1" } : { "data-tf-page": "15" })}
+                className="w-full text-sm min-w-[1250px]"
+              >
                 <thead className="bg-slate-50 text-slate-700">
                   <tr>
-                    <th className="px-4 py-4 text-left">Başlangıç No</th>
-                    <th className="px-4 py-4 text-left">İş Emri No</th>
-                    <th className="px-4 py-4 text-left">Müşteri</th>
-                    <th className="px-4 py-4 text-left">Proje</th>
-                    <th className="px-4 py-4 text-left">Ürün Tipi</th>
-                    <th className="px-4 py-4 text-left">Adet</th>
-                    <th className="px-4 py-4 text-left">Toplam KG</th>
-                    <th className="px-4 py-4 text-left">Sipariş Tarihi</th>
-                    <th className="px-4 py-4 text-left">Termin</th>
-                    <th className="px-4 py-4 text-left">Durum</th>
-                    <th className="px-4 py-4 text-left">Açıklama</th>
-                    <th className="px-4 py-4 text-left">İşlem</th>
+                    <th className="px-2 py-1.5 text-left">Başlangıç No</th>
+                    <th className="px-2 py-1.5 text-left">İş Emri No</th>
+                    <th className="px-2 py-1.5 text-left">Müşteri</th>
+                    <th className="px-2 py-1.5 text-left">Proje</th>
+                    <th className="px-2 py-1.5 text-left">Ürün Tipi</th>
+                    <th className="px-2 py-1.5 text-left">Adet</th>
+                    <th className="px-2 py-1.5 text-left">Toplam KG</th>
+                    <th className="px-2 py-1.5 text-left">Sipariş Tarihi</th>
+                    <th className="px-2 py-1.5 text-left">Termin</th>
+                    <th className="px-2 py-1.5 text-left">Durum</th>
+                    <th className="px-2 py-1.5 text-left">Açıklama</th>
+                    <th className="px-2 py-1.5 text-left">İşlem</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {filteredOrders.map((order) => (
+                  {gosterilenOrders.map((order) => (
                     <tr
                       key={order.id}
                       className="border-t border-slate-100 hover:bg-slate-50"
                     >
-                      <td className="px-4 py-4 font-medium text-slate-900">
+                      <td className="px-2 py-1.5 font-medium text-slate-900">
                         {order.siparis_no || "-"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="px-2 py-1.5 text-slate-700">
                         {order.is_emri_no || "-"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="px-2 py-1.5 text-slate-700">
                         {order.musteri || "-"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="px-2 py-1.5 text-slate-700">
                         {order.proje_adi || "-"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="px-2 py-1.5 text-slate-700">
                         {order.urun_tipi || "-"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="px-2 py-1.5 text-slate-700">
                         {order.adet || 1}
                       </td>
-                      <td className="px-4 py-4 text-slate-700 whitespace-nowrap">
+                      <td className="px-2 py-1.5 text-slate-700 whitespace-nowrap">
                         {order.toplam_kg != null && order.toplam_kg !== ""
                           ? Number(order.toplam_kg).toLocaleString("tr-TR", { maximumFractionDigits: 2 })
                           : "-"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="px-2 py-1.5 text-slate-700">
                         {order.siparis_tarihi || "-"}
                       </td>
-                      <td className="px-4 py-4 text-slate-700">
+                      <td className="px-2 py-1.5 text-slate-700">
                         {order.termin_tarihi || "-"}
                       </td>
-                      <td className="px-4 py-4">
-                        <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
+                      <td className="px-2 py-1.5">
+                        <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
                           {order.durum || "Aktif"}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-slate-700 max-w-[240px]">
+                      <td className="px-2 py-1.5 text-slate-700 max-w-[240px] truncate" title={order.aciklama || ""}>
                         {order.aciklama || "-"}
                       </td>
-                      <td className="px-4 py-4">
-                        <div className="flex gap-2 flex-wrap">
+                      <td className="px-2 py-1.5">
+                        <div className="flex gap-1 whitespace-nowrap">
                           <button
                             onClick={() => startEdit(order)}
-                            className="bg-amber-500 hover:bg-amber-600 text-white rounded-lg px-3 py-2 font-semibold"
+                            className="bg-amber-500 hover:bg-amber-600 text-white rounded-md px-2 py-1 text-xs font-semibold"
                           >
                             Düzenle
                           </button>
                           <button
                             onClick={() => transferToProduction(order)}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg px-3 py-2 font-semibold"
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-md px-2 py-1 text-xs font-semibold"
                           >
                             Üretime Aktar
                           </button>
                           <button
                             onClick={() => deleteOrder(order.id)}
-                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg px-3 py-2 font-semibold"
+                            className="bg-red-600 hover:bg-red-700 text-white rounded-md px-2 py-1 text-xs font-semibold"
                           >
                             Sil
                           </button>
@@ -522,10 +531,10 @@ export default function CustomerOrdersPage() {
                     </tr>
                   ))}
 
-                  {filteredOrders.length === 0 && (
+                  {gosterilenOrders.length === 0 && (
                     <tr>
                       <td
-                        colSpan={10}
+                        colSpan={12}
                         className="px-4 py-8 text-center text-slate-500"
                       >
                         Kayıt bulunamadı.
@@ -536,8 +545,17 @@ export default function CustomerOrdersPage() {
               </table>
             </div>
 
-            <div className="px-4 py-4 text-sm text-slate-500 border-t">
-              Toplam {filteredOrders.length} kayıt gösteriliyor.
+            <div className="px-3 py-2 text-sm text-slate-500 border-t">
+              {sonKayitModu ? (
+                <>
+                  Son girilen {gosterilenOrders.length} kayıt gösteriliyor (toplam {filteredOrders.length}).{" "}
+                  <a href="/kayitlar#musteri-siparisleri" className="text-blue-600 font-semibold hover:underline">
+                    Tüm kayıtları Kayıtlar sayfasında gör →
+                  </a>
+                </>
+              ) : (
+                <>Toplam {filteredOrders.length} kayıt.</>
+              )}
             </div>
           </div>
 

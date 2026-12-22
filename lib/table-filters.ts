@@ -16,7 +16,11 @@ const NO_FILTER_HEADERS = ["işlem", "işlemler", "islem", "seç", "sec", ""];
 
 type TableState = {
   values: string[]; // sütun başına süzgeç değeri
+  page: number; // sayfalama açıksa geçerli sayfa (0'dan başlar)
+  size: number; // sayfa başına satır; 0 = tümü
 };
+
+const PAGE_SIZES = [15, 30, 60, 0]; // 0 = Tümü
 
 import { exportXlsx, fileStamp, printPdf, slugName } from "@/lib/export";
 
@@ -157,6 +161,7 @@ function buildControl(
     sel.value = options.includes(current) ? current : "";
     sel.addEventListener("change", () => {
       st.values[col] = sel.value;
+      st.page = 0;
       onChange();
     });
     el = sel;
@@ -167,6 +172,7 @@ function buildControl(
     inp.value = current;
     inp.addEventListener("input", () => {
       st.values[col] = inp.value;
+      st.page = 0;
       onChange();
     });
     el = inp;
@@ -189,7 +195,7 @@ function applyFilters(table: HTMLTableElement) {
   const exactCols = new Set<number>();
   selects.forEach((s) => exactCols.add(Number(s.getAttribute("data-tf-ctl"))));
 
-  let shown = 0;
+  const matched: HTMLTableRowElement[] = [];
   rows.forEach((r) => {
     let ok = true;
     for (const a of active) {
@@ -200,18 +206,113 @@ function applyFilters(table: HTMLTableElement) {
         break;
       }
     }
-    const hidden = r.getAttribute("data-tf-hidden") === "1";
-    if (ok && hidden) {
-      r.style.display = "";
+    if (ok) {
       r.removeAttribute("data-tf-hidden");
-    } else if (!ok && !hidden) {
-      r.style.display = "none";
+      matched.push(r);
+    } else {
       r.setAttribute("data-tf-hidden", "1");
     }
-    if (ok) shown++;
   });
 
+  // Sayfalama (yalnızca tabloda data-tf-page varsa): süzülmüş satırlar sayfalara bölünür.
+  // Dışa aktarma ve yazdırma süzülmüş TÜM satırları kullanır; sadece ekranda sayfa gösterilir.
+  const paged = table.hasAttribute("data-tf-page") && st.size > 0;
+  const pages = paged ? Math.max(1, Math.ceil(matched.length / st.size)) : 1;
+  if (st.page > pages - 1) st.page = pages - 1;
+  if (st.page < 0) st.page = 0;
+  const lo = paged ? st.page * st.size : 0;
+  const hi = paged ? lo + st.size : matched.length;
+  const visible = new Set(matched.slice(lo, hi));
+  rows.forEach((r) => {
+    const filteredOut = r.getAttribute("data-tf-hidden") === "1";
+    const pagedOut = !filteredOut && !visible.has(r);
+    if (pagedOut) r.setAttribute("data-tf-paged", "1");
+    else r.removeAttribute("data-tf-paged");
+    r.style.display = filteredOut || pagedOut ? "none" : "";
+  });
+
+  const shown = matched.length;
+  renderPager(table, shown, pages, st);
   updateCaption(table, shown, rows.length);
+}
+
+function pagerAnchor(table: HTMLTableElement): HTMLElement {
+  return scrollParent(table) || table;
+}
+
+function renderPager(table: HTMLTableElement, total: number, pages: number, st: TableState) {
+  const anchor = pagerAnchor(table);
+  let el = anchor.nextElementSibling as HTMLElement | null;
+  if (el && !el.hasAttribute("data-tf-pager")) el = null;
+
+  if (!table.hasAttribute("data-tf-page")) {
+    el?.remove();
+    return;
+  }
+  const sig = `${st.page}|${pages}|${st.size}|${total}`;
+  if (el && el.getAttribute("data-tf-sig") === sig) return;
+  if (!el) {
+    el = document.createElement("div");
+    el.setAttribute("data-tf-pager", "1");
+    el.setAttribute("data-tf-noprint", "1");
+    el.style.cssText =
+      "display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;font-size:13px;" +
+      "border-top:1px solid #e2e8f0;color:#475569;";
+    anchor.insertAdjacentElement("afterend", el);
+  }
+  el.setAttribute("data-tf-sig", sig);
+  el.innerHTML = "";
+
+  const btn = (label: string, title: string, target: number, disabled: boolean) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.title = title;
+    b.disabled = disabled;
+    b.style.cssText =
+      "min-width:32px;padding:3px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#0f172a;" +
+      `cursor:${disabled ? "default" : "pointer"};opacity:${disabled ? "0.45" : "1"};`;
+    b.addEventListener("click", () => {
+      st.page = target;
+      applyFilters(table);
+    });
+    return b;
+  };
+
+  const sizeOn = st.size > 0 && total > st.size;
+  if (sizeOn) {
+    el.appendChild(btn("«", "İlk sayfa", 0, st.page === 0));
+    el.appendChild(btn("‹", "Önceki sayfa", st.page - 1, st.page === 0));
+    const info = document.createElement("span");
+    info.textContent = `Sayfa ${st.page + 1} / ${pages}`;
+    info.style.cssText = "padding:0 6px;color:#0f172a;font-weight:600;";
+    el.appendChild(info);
+    el.appendChild(btn("›", "Sonraki sayfa", st.page + 1, st.page >= pages - 1));
+    el.appendChild(btn("»", "Son sayfa", pages - 1, st.page >= pages - 1));
+  }
+
+  const lab = document.createElement("label");
+  lab.style.cssText = "margin-left:auto;display:flex;align-items:center;gap:6px;";
+  lab.appendChild(document.createTextNode("Sayfada"));
+  const sel = document.createElement("select");
+  sel.setAttribute("aria-label", "Sayfa başına kayıt");
+  controlStyle(sel);
+  sel.style.width = "auto";
+  sel.style.minWidth = "0";
+  PAGE_SIZES.forEach((n) => {
+    const o = document.createElement("option");
+    o.value = String(n);
+    o.textContent = n === 0 ? "Tümü" : String(n);
+    sel.appendChild(o);
+  });
+  sel.value = String(st.size);
+  sel.addEventListener("change", () => {
+    st.size = Number(sel.value);
+    st.page = 0;
+    applyFilters(table);
+  });
+  lab.appendChild(sel);
+  el.appendChild(lab);
 }
 
 function updateCaption(table: HTMLTableElement, shown: number, total: number) {
@@ -231,7 +332,10 @@ function updateCaption(table: HTMLTableElement, shown: number, total: number) {
     btn.setAttribute("data-tf-clear", "1");
     btn.addEventListener("click", () => {
       const st = states.get(table);
-      if (st) st.values = st.values.map(() => "");
+      if (st) {
+        st.values = st.values.map(() => "");
+        st.page = 0;
+      }
       table.querySelectorAll("[data-tf-ctl]").forEach((c) => {
         (c as HTMLInputElement | HTMLSelectElement).value = "";
       });
@@ -275,14 +379,16 @@ function enhance(table: HTMLTableElement) {
 
   let st = states.get(table);
   if (!st) {
-    st = { values: new Array(cols).fill("") };
+    const attr = Number(table.getAttribute("data-tf-page"));
+    st = { values: new Array(cols).fill(""), page: 0, size: attr > 0 ? attr : 15 };
     states.set(table, st);
   }
   if (st.values.length !== cols) st.values = new Array(cols).fill("");
 
   // Az satırlı tablolarda yalnızca indirme düğmeleri gösterilir.
   if (rows.length < MIN_ROWS && !frow) {
-    updateCaption(table, rows.length, rows.length);
+    if (table.hasAttribute("data-tf-page")) applyFilters(table);
+    else updateCaption(table, rows.length, rows.length);
     return;
   }
 

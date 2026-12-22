@@ -3,7 +3,7 @@
 import SekmeliSayfa, { type Sekme } from "@/components/SekmeliSayfa";
 
 const SEKMELER: Sekme[] = [
-  { anahtar: "musteri-siparisi", baslik: "Müşteri Siparişi", simge: "📋", yukle: () => import("@/app/customer-orders/page"), roller: ["Yönetici", "Mühendis"] },
+  { anahtar: "musteri-siparisi", baslik: "Müşteri Siparişi", simge: "📋", yukle: () => import("@/app/veri-girisi/MusteriSiparisSekme"), roller: ["Yönetici", "Mühendis"] },
   { anahtar: "proje-siparisi", baslik: "Proje Siparişi", simge: "🛒", yukle: () => import("@/app/proje-siparis/page"), roller: ["Yönetici", "Mühendis"] },
   { anahtar: "toplanti-karari", baslik: "Toplantı Kararı", simge: "📝", yukle: () => import("@/app/meeting/page"), roller: ["Yönetici", "Mühendis"] },
   { anahtar: "gunluk-faaliyet", baslik: "Günlük Faaliyet", simge: "🗓️", yukle: () => import("@/app/daily/page"), roller: ["Yönetici", "Mühendis", "Operatör"] },
