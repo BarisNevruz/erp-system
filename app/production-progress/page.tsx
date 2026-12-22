@@ -5,6 +5,8 @@ import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionLate } from "@/lib/production-status";
+import AsamaDiyagrami from "@/components/AsamaDiyagrami";
+import { ASAMALAR, durumOf, tumAsamalariGetir, type AsamaKayit } from "@/lib/asama";
 
 type CustomerOrder = {
   id: string;
@@ -127,6 +129,16 @@ export default function ProductionProjectsPage() {
 
     setRows(combined);
     setWorkers(workerData || []);
+
+    // Diyagramdan yapılan değişiklikler yüzde/durum/son aşamayı güncellediği için form da tazelenir.
+    if (selectedProductionId) {
+      const yeni = combined.find((r: Row) => r.id === selectedProductionId);
+      if (yeni) {
+        setUretimDurumu(yeni.uretim_durumu || "Planlandı");
+        setUretimYuzdesi(Number(yeni.uretim_yuzdesi || 0));
+        setSonAsama(yeni.son_asama || "Planlama");
+      }
+    }
   }
 
   function selectProduction(id: string) {
@@ -209,6 +221,98 @@ export default function ProductionProjectsPage() {
       Sorumlu: r.sorumlu || "",
     }));
     printRowsPdf("Üretim İlerlemesi", exportRows);
+  }
+
+
+  // Aşama raporu: her üretim için 13 aşamanın tamamı; "Yapılmadı" olanlar ayrıca listelenir.
+  async function asamaRaporu(tur: "excel" | "pdf") {
+    const { veri, hata } = await tumAsamalariGetir();
+    if (hata) {
+      alert("Aşama kayıtları alınamadı: " + hata);
+      return;
+    }
+    const byProd = new Map<string, AsamaKayit[]>();
+    veri.forEach((k) => {
+      const l = byProd.get(k.production_id) || [];
+      l.push(k);
+      byProd.set(k.production_id, l);
+    });
+
+    const genis: Record<string, string | number>[] = [];
+    const yapilmayanlar: Record<string, string | number>[] = [];
+    const ozet: Record<string, string | number>[] = [];
+
+    filteredRows.forEach((r) => {
+      const kayitlar = byProd.get(r.id) || [];
+      const kayitYok = kayitlar.length === 0;
+      const d = new Map<string, string>();
+      const tarih = new Map<string, string>();
+      kayitlar.forEach((k) => {
+        d.set(k.stage_name, durumOf(k));
+        if (k.end_date) tarih.set(k.stage_name, k.end_date);
+      });
+      const durumuOf = (a: string) => (kayitYok ? "Kayıt yok" : d.get(a) || "Bekliyor");
+
+      const yapildi = ASAMALAR.filter((a) => durumuOf(a) === "Yapıldı");
+      const yapilmadi = ASAMALAR.filter((a) => durumuOf(a) === "Yapılmadı");
+      const bekliyor = ASAMALAR.filter((a) => durumuOf(a) === "Bekliyor");
+
+      const temel = {
+        "Üretim No": r.uretim_no || "",
+        Müşteri: r.order?.musteri || "",
+        Proje: r.order?.proje_adi || "",
+        Ürün: r.order?.urun_tipi || "",
+        Termin: r.order?.termin_tarihi || "",
+        "Üretim Durumu": r.uretim_durumu || "",
+        "Üretim %": r.uretim_yuzdesi || 0,
+      };
+
+      const satir: Record<string, string | number> = { ...temel };
+      ASAMALAR.forEach((a) => {
+        satir[a] = durumuOf(a);
+      });
+      satir["Yapıldı (adet)"] = kayitYok ? "" : yapildi.length;
+      satir["Yapılmadı (adet)"] = kayitYok ? "" : yapilmadi.length;
+      satir["Bekliyor (adet)"] = kayitYok ? "" : bekliyor.length;
+      satir["Yapılmayan Aşamalar"] = yapilmadi.join(", ");
+      genis.push(satir);
+
+      ozet.push({
+        ...temel,
+        "Yapıldı": kayitYok ? "Aşama kaydı yok" : yapildi.length,
+        "Yapılmadı": kayitYok ? "" : yapilmadi.length,
+        "Bekliyor": kayitYok ? "" : bekliyor.length,
+        "Yapılmayan Aşamalar": yapilmadi.join(", "),
+        "Bekleyen Aşamalar": kayitYok ? "" : bekliyor.join(", "),
+      });
+
+      yapilmadi.forEach((a) => {
+        yapilmayanlar.push({
+          "Üretim No": r.uretim_no || "",
+          Müşteri: r.order?.musteri || "",
+          Proje: r.order?.proje_adi || "",
+          Ürün: r.order?.urun_tipi || "",
+          Aşama: a,
+          "İşaret Tarihi": tarih.get(a) || "",
+        });
+      });
+    });
+
+    if (tur === "excel") {
+      void exportXlsx(
+        [
+          { name: "Aşama Durumları", rows: genis },
+          { name: "Yapılmayan Aşamalar", rows: yapilmayanlar.length ? yapilmayanlar : [{ Bilgi: "Yapılmadı işaretli aşama yok." }] },
+        ],
+        "uretim-asama-raporu-" + fileStamp()
+      );
+    } else {
+      printRowsPdf(
+        "Üretim Aşama Raporu",
+        ozet,
+        `${filteredRows.length} üretim. Yapılmadı işaretli toplam aşama: ${yapilmayanlar.length}. "Aşama kaydı yok": bu üretim için aşama işaretlenmemiş.`
+      );
+    }
   }
 
   async function deleteProduction(id: string) {
@@ -386,6 +490,17 @@ export default function ProductionProjectsPage() {
                 {selectedRow.order?.proje_adi} / {selectedRow.order?.urun_tipi}
               </div>
             )}
+
+            {selectedRow && (
+              <div className="mt-5 border-t border-slate-200 pt-4">
+                <AsamaDiyagrami
+                  key={selectedRow.id}
+                  productionId={selectedRow.id}
+                  uretimNo={selectedRow.uretim_no || ""}
+                  onChanged={loadData}
+                />
+              </div>
+            )}
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
@@ -415,6 +530,18 @@ export default function ProductionProjectsPage() {
                 className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
                 PDF'e Aktar
+              </button>
+              <button
+                onClick={() => asamaRaporu("excel")}
+                className="bg-teal-600 hover:bg-teal-700 text-white rounded-xl px-4 py-3 font-semibold"
+              >
+                Aşama Raporu (Excel)
+              </button>
+              <button
+                onClick={() => asamaRaporu("pdf")}
+                className="bg-fuchsia-700 hover:bg-fuchsia-800 text-white rounded-xl px-4 py-3 font-semibold"
+              >
+                Aşama Raporu (PDF)
               </button>
             </div>
           </div>

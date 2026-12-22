@@ -3,22 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
-
-const STAGES = [
-  "Şase Kanat Montajı",
-  "Şase Kanat Kaynağı",
-  "Genel Montaj",
-  "Genel Kaynak",
-  "Aksesuar Montajı",
-  "Aksesuar Kaynağı",
-  "Taşlama Temizlik",
-  "Kumlama",
-  "Metalizasyon",
-  "Astarlama",
-  "Boyama",
-  "Konfor Montajı",
-  "Sevk",
-];
+import AsamaDiyagrami from "@/components/AsamaDiyagrami";
 
 type CustomerOrder = {
   siparis_no?: string | null;
@@ -37,33 +22,14 @@ type ProductionItem = {
   customer_orders?: CustomerOrder | CustomerOrder[] | null;
 };
 
-type StageRow = {
-  id: string;
-  production_id: string;
-  uretim_no?: string | null;
-  stage_name: string;
-  start_date?: string | null;
-  end_date?: string | null;
-  completed: boolean;
-};
-
 export default function ProductionStagesPage() {
   const [projects, setProjects] = useState<ProductionItem[]>([]);
   const [selectedProject, setSelectedProject] = useState("");
-  const [stageData, setStageData] = useState<StageRow[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     projeleriGetir();
   }, []);
-
-  useEffect(() => {
-    if (selectedProject) {
-      asamalariGetir(selectedProject);
-    } else {
-      setStageData([]);
-    }
-  }, [selectedProject]);
 
   async function projeleriGetir() {
     setLoading(true);
@@ -96,115 +62,12 @@ export default function ProductionStagesPage() {
     setLoading(false);
   }
 
-  async function asamalariGetir(productionId: string) {
-    const { data, error } = await supabase
-      .from("production_plan_tasks")
-      .select("*")
-      .eq("production_id", productionId)
-      .order("created_at", { ascending: true });
-
-    if (error) {
-      alert("Üretim aşamaları alınamadı: " + error.message);
-      return;
-    }
-
-    setStageData((data || []) as StageRow[]);
-  }
-
   function getCustomerOrder(project: ProductionItem): CustomerOrder | null {
     if (Array.isArray(project.customer_orders)) {
       return project.customer_orders[0] || null;
     }
 
     return project.customer_orders || null;
-  }
-
-  function tamamlandi(stageName: string) {
-    return stageData.some(
-      (item) => item.stage_name === stageName && item.completed === true
-    );
-  }
-
-  async function kaydet(stageName: string, completed: boolean) {
-    if (!selectedProject) return;
-
-    const selected = projects.find((item) => item.id === selectedProject);
-    const mevcut = stageData.find((item) => item.stage_name === stageName);
-
-    if (mevcut) {
-      const { error } = await supabase
-        .from("production_plan_tasks")
-        .update({
-          completed,
-          end_date: completed ? new Date().toISOString().split("T")[0] : null,
-        })
-        .eq("id", mevcut.id);
-
-      if (error) {
-        alert("Aşama güncellenemedi: " + error.message);
-        return;
-      }
-    } else {
-      const { error } = await supabase.from("production_plan_tasks").insert({
-        production_id: selectedProject,
-        uretim_no: selected?.uretim_no || "",
-        stage_name: stageName,
-        start_date: new Date().toISOString().split("T")[0],
-        end_date: completed ? new Date().toISOString().split("T")[0] : null,
-        completed,
-      });
-
-      if (error) {
-        alert("Aşama kaydedilemedi: " + error.message);
-        return;
-      }
-    }
-
-    await asamalariGetir(selectedProject);
-    await uretimYuzdesiGuncelle(stageName, completed);
-  }
-
-  async function uretimYuzdesiGuncelle(stageName: string, completed: boolean) {
-    if (!selectedProject) return;
-
-    const { data, error } = await supabase
-      .from("production_plan_tasks")
-      .select("*")
-      .eq("production_id", selectedProject)
-      .eq("completed", true);
-
-    if (error) {
-      alert("Yüzde hesaplanamadı: " + error.message);
-      return;
-    }
-
-    const tamamlananAdet = data?.length || 0;
-    const yuzde = Math.round((tamamlananAdet / STAGES.length) * 100);
-
-    const yeniDurum =
-      yuzde >= 100 ? "Tamamlandı" : yuzde > 0 ? "Devam Ediyor" : "Planlandı";
-
-    const yeniSonAsama = completed
-      ? stageName
-      : (data && data.length > 0 ? data[data.length - 1].stage_name : "Planlama");
-
-    const { error: updateError } = await supabase
-      .from("production_tracking")
-      .update({
-        uretim_yuzdesi: yuzde,
-        uretim_durumu: yeniDurum,
-        son_asama: yeniSonAsama,
-        bitis_tarihi:
-          yuzde >= 100 ? new Date().toISOString().split("T")[0] : null,
-      })
-      .eq("id", selectedProject);
-
-    if (updateError) {
-      alert("Üretim kaydı güncellenemedi: " + updateError.message);
-      return;
-    }
-
-    await projeleriGetir();
   }
 
   const selectedProduction = useMemo(
@@ -215,9 +78,6 @@ export default function ProductionStagesPage() {
   const selectedOrder = selectedProduction
     ? getCustomerOrder(selectedProduction)
     : null;
-
-  const tamamlananAdet = stageData.filter((item) => item.completed).length;
-  const yuzde = Math.round((tamamlananAdet / STAGES.length) * 100);
 
   return (
     <main className="min-h-screen bg-slate-100 flex">
@@ -276,48 +136,15 @@ export default function ProductionStagesPage() {
             </div>
           )}
 
-          {selectedProject && (
-            <>
-              <div className="mt-8">
-                <div className="flex justify-between mb-2">
-                  <span className="font-semibold text-slate-900">
-                    Genel İlerleme
-                  </span>
-
-                  <span className="font-bold text-slate-900">%{yuzde}</span>
-                </div>
-
-                <div className="w-full h-5 bg-slate-200 rounded-full overflow-hidden">
-                  <div
-                    className="bg-green-600 h-5 transition-all"
-                    style={{ width: `${yuzde}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="mt-8 space-y-3">
-                {STAGES.map((stage) => (
-                  <div
-                    key={stage}
-                    className="flex items-center justify-between border border-slate-200 rounded-xl p-4 bg-slate-50"
-                  >
-                    <div>
-                      <p className="font-semibold text-slate-900">{stage}</p>
-                      <p className="text-sm text-slate-500">
-                        {tamamlandi(stage) ? "Tamamlandı" : "Bekliyor"}
-                      </p>
-                    </div>
-
-                    <input
-                      type="checkbox"
-                      checked={tamamlandi(stage)}
-                      onChange={(e) => kaydet(stage, e.target.checked)}
-                      className="w-6 h-6"
-                    />
-                  </div>
-                ))}
-              </div>
-            </>
+          {selectedProject && selectedProduction && (
+            <div className="mt-8">
+              <AsamaDiyagrami
+                key={selectedProject}
+                productionId={selectedProject}
+                uretimNo={selectedProduction.uretim_no || ""}
+                onChanged={projeleriGetir}
+              />
+            </div>
           )}
         </div>
       </section>
