@@ -4,7 +4,8 @@ import { useContext, useEffect, useState } from "react";
 import { getSession, signIn } from "next-auth/react";
 import { rolDuzelt, type Rol } from "@/lib/roller";
 import { GomuluContext } from "@/components/GomuluContext";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 
 type SidebarProps = {
@@ -45,7 +46,6 @@ const BOLUM: Record<string, string> = {
 export default function Sidebar({
   fullName: adProp = "",
 }: SidebarProps) {
-  const router = useRouter();
   const pathname = usePathname();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,11 +75,6 @@ export default function Sidebar({
       : "text-slate-200 hover:bg-slate-800 hover:text-white";
   }
 
-  function go(path: string) {
-    router.push(path);
-    setMobileOpen(false);
-  }
-
   const mainMenu: MenuItem[] = [
     { label: "Ana Sayfa", icon: "🏠", path: "/dashboard" },
     { label: "Veri Girişi", icon: "✍️", path: "/veri-girisi", roller: ["Yönetici", "Mühendis", "Operatör"] },
@@ -97,8 +92,9 @@ export default function Sidebar({
     if (item.roller && !item.roller.includes(role)) return null;
 
     return (
-      <button
-        onClick={() => go(item.path)}
+      <Link
+        href={item.path}
+        onClick={() => setMobileOpen(false)}
         title={collapsed ? item.label : ""}
         className={`w-full flex items-center gap-2.5 rounded-lg text-sm transition ${active(
           item.path
@@ -106,7 +102,7 @@ export default function Sidebar({
       >
         <span className="text-base shrink-0">{item.icon}</span>
         {!collapsed && <span className="truncate">{item.label}</span>}
-      </button>
+      </Link>
     );
   }
 
@@ -180,13 +176,13 @@ export default function Sidebar({
           </button>
         )}
         {!collapsed && (
-          <button
-            type="button"
-            onClick={() => go("/sifre")}
-            className="keep-size w-full text-left px-3 py-1.5 mb-1 text-sm text-slate-300 hover:text-white"
+          <Link
+            href="/sifre"
+            onClick={() => setMobileOpen(false)}
+            className="keep-size block w-full text-left px-3 py-1.5 mb-1 text-sm text-slate-300 hover:text-white"
           >
             🔑 Şifremi Değiştir
-          </button>
+          </Link>
         )}
         {!collapsed && <LogoutButton />}
       </div>

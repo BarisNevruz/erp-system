@@ -99,12 +99,17 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
           {izinli.length > 0 && (
             <div role="tablist" className="mt-2 flex gap-1 overflow-x-auto">
               {izinli.map((s) => (
-                <button
+                <a
                   key={s.anahtar}
-                  type="button"
+                  href={"#" + s.anahtar}
                   role="tab"
                   aria-selected={secili === s.anahtar}
-                  onClick={() => sec(s.anahtar)}
+                  onClick={(e) => {
+                    // Normal tık aynı sayfada sekme değiştirir; sağ tık / Ctrl+tık yeni sekmede açar.
+                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    sec(s.anahtar);
+                  }}
                   className={`keep-size whitespace-nowrap px-3 py-2 text-sm rounded-t-lg border-b-2 transition ${
                     secili === s.anahtar
                       ? "border-blue-600 text-blue-700 font-semibold bg-blue-50"
@@ -113,7 +118,7 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
                 >
                   <span className="mr-1.5">{s.simge}</span>
                   {s.baslik}
-                </button>
+                </a>
               ))}
             </div>
           )}

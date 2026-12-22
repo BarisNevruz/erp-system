@@ -2,7 +2,7 @@
 
 import { SessionProvider, useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Sidebar from "@/components/Sidebar";
 import { exportXlsx, fileStamp, printPdf } from "@/lib/export";
@@ -78,7 +78,6 @@ type ProductionTracking = {
 
 function DashboardContent() {
   const { data: session } = useSession();
-  const router = useRouter();
 
   const [role, setRole] = useState("Operatör");
   const [fullName, setFullName] = useState("Kullanıcı");
@@ -1157,13 +1156,12 @@ function mapDecision(r: any): Decision {
               })}
               {statusErr && <p className="text-xs text-red-600">{statusErr}</p>}
               {dashboard.criticalOrLateDecisions.length > 8 && (
-                <button
-                  type="button"
-                  onClick={() => router.push("/decision-records")}
+                <Link
+                  href="/decision-records"
                   className="text-xs font-semibold text-blue-700 hover:underline"
                 >
                   Tümünü gör ({dashboard.criticalOrLateDecisions.length} karar) →
-                </button>
+                </Link>
               )}
             </ListBox>
           </div>
@@ -1175,32 +1173,32 @@ function mapDecision(r: any): Decision {
               {canEdit && (
                 <ActionButton
                   text="Yeni Karar Gir"
-                  onClick={() => router.push("/meeting")}
+                  href="/meeting"
                   color="bg-blue-100 hover:bg-blue-200 text-blue-900"
                 />
               )}
 
               <ActionButton
                 text="Karar Kayıtları"
-                onClick={() => router.push("/decision-records")}
+                href="/decision-records"
                 color="bg-slate-100 hover:bg-slate-200 text-slate-800"
               />
 
               <ActionButton
                 text="Müşteri Siparişleri"
-                onClick={() => router.push("/customer-orders")}
+                href="/customer-orders"
                 color="bg-indigo-100 hover:bg-indigo-200 text-indigo-900"
               />
 
               <ActionButton
                 text="Proje Sipariş Kayıtları"
-                onClick={() => router.push("/proje-siparis-kayitlari")}
+                href="/proje-siparis-kayitlari"
                 color="bg-cyan-100 hover:bg-cyan-200 text-cyan-900"
               />
 
               <ActionButton
                 text="Üretim Takip"
-                onClick={() => router.push("/production-tracking")}
+                href="/production-tracking"
                 color="bg-emerald-100 hover:bg-emerald-200 text-emerald-900"
               />
             </div>
@@ -1347,20 +1345,20 @@ function InfoRow({
 
 function ActionButton({
   text,
-  onClick,
+  href,
   color,
 }: {
   text: string;
-  onClick: () => void;
+  href: string;
   color: string;
 }) {
   return (
-    <button
-      onClick={onClick}
-      className={`w-full ${color} py-1.5 text-sm rounded-lg font-semibold border border-black/5`}
+    <Link
+      href={href}
+      className={`block text-center w-full ${color} py-1.5 text-sm rounded-lg font-semibold border border-black/5`}
     >
       {text}
-    </button>
+    </Link>
   );
 }
 
