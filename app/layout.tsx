@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import TableFilters from "@/components/TableFilters";
+import YetkiKoruyucu from "@/components/YetkiKoruyucu";
 import ThemeSwitch from "@/components/ThemeSwitch";
 import { IMZA_CSS, IMZA_HTML } from "@/lib/imza";
 
@@ -27,6 +28,7 @@ export default function RootLayout({
         <style dangerouslySetInnerHTML={{ __html: IMZA_CSS }} />
         <div dangerouslySetInnerHTML={{ __html: IMZA_HTML }} />
         <TableFilters />
+        <YetkiKoruyucu />
         <ThemeSwitch />
       </body>
     </html>

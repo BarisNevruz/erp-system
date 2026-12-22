@@ -17,10 +17,10 @@ export const DUZENLEYICILER: readonly string[] = ["order", "limit", "range", "si
 const YASAK = new Set(["kullanici_sifreleri"]);
 
 // Sadece Yönetici'nin yazabildiği tablolar.
-const SADECE_YONETICI_YAZAR = new Set(["profiles", "users_role"]);
+const SADECE_YONETICI_YAZAR = new Set(["profiles"]);
 
 // Sadece Yönetici'nin okuyabildiği tablolar.
-const SADECE_YONETICI_OKUR = new Set(["users_role"]);
+const SADECE_YONETICI_OKUR = new Set<string>();
 
 // İletişim bilgisi içeren tablolar: Görüntüleyici ve Kalite okuyamaz, Operatör yalnız WhatsApp gruplarını okur.
 const ILETISIM = new Set(["mail_contacts", "mail_groups", "mail_recipients", "whatsapp_contacts", "whatsapp_groups"]);
@@ -31,7 +31,7 @@ export const TABLOLAR = new Set([
   "mail_contacts", "mail_groups", "mail_recipients", "meeting_decisions", "product_types",
   "production_area_entries", "production_assignments", "production_plan_tasks",
   "production_progress", "production_projects", "production_tracking", "production_workers",
-  "profil_kesim_hesaplar", "profiles", "project_orders", "users_role",
+  "profil_kesim_hesaplar", "profiles", "project_orders",
   "whatsapp_contacts", "whatsapp_groups",
 ]);
 

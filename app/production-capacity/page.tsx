@@ -18,33 +18,52 @@ export default function ProductionCapacityPage() {
   const [plannedHours, setPlannedHours] = useState("");
   const [actualHours, setActualHours] = useState("");
 
+  const [hata, setHata] = useState("");
+  const [yukleniyor, setYukleniyor] = useState(true);
+
   useEffect(() => {
     veriGetir();
   }, []);
 
   async function veriGetir() {
-    const { data: p } = await supabase
-      .from("production_projects")
-      .select("*")
-      .eq("active", true);
+    setYukleniyor(true);
+    const hatalar: string[] = [];
 
-    const { data: w } = await supabase
+    // Planlanacak işler: tamamlanmamış üretim kayıtları (Üretim Takip).
+    const { data: u, error: e1 } = await supabase
+      .from("production_tracking")
+      .select("id, uretim_no, uretim_durumu, customer_order_id")
+      .neq("uretim_durumu", "Tamamlandı")
+      .order("uretim_no", { ascending: false });
+    if (e1) hatalar.push("Üretim kayıtları: " + e1.message);
+
+    const { data: siparisler } = await supabase
+      .from("customer_orders")
+      .select("id, musteri, proje_adi");
+    const sMap = new Map<string, any>((siparisler || []).map((x: any) => [x.id, x]));
+    const liste = (u || []).map((x: any) => {
+      const sp = sMap.get(x.customer_order_id);
+      const ek = [sp?.musteri, sp?.proje_adi].filter(Boolean).join(" · ");
+      return { ...x, ad: `${x.uretim_no || "-"}${ek ? " · " + ek : ""}` };
+    });
+
+    const { data: w, error: e2 } = await supabase
       .from("production_workers")
       .select("*")
       .eq("active", true);
+    if (e2) hatalar.push("Personel: " + e2.message);
 
-    const { data: a } = await supabase
+    const { data: a, error: e3 } = await supabase
       .from("production_assignments")
-      .select(`
-        *,
-        production_projects(project_name),
-        production_workers(full_name)
-      `)
+      .select("*, production_tracking(uretim_no), production_workers(full_name, name)")
       .order("work_date", { ascending: false });
+    if (e3) hatalar.push("Planlar: " + e3.message);
 
-    setProjects(p || []);
+    setProjects(liste);
     setWorkers(w || []);
     setAssignments(a || []);
+    setHata(hatalar.join(" | "));
+    setYukleniyor(false);
   }
 
   async function kaydet() {
@@ -57,7 +76,7 @@ export default function ProductionCapacityPage() {
       .from("production_assignments")
       .insert([
         {
-          project_id: projectId,
+          production_id: projectId,
           worker_id: workerId,
           stage_name: stageName,
           work_date: workDate,
@@ -81,10 +100,14 @@ export default function ProductionCapacityPage() {
   async function sil(id: string) {
     if (!confirm("Kaydı silmek istiyor musunuz?")) return;
 
-    await supabase
+    const { error } = await supabase
       .from("production_assignments")
       .delete()
       .eq("id", id);
+    if (error) {
+      alert("Silinemedi: " + error.message);
+      return;
+    }
 
     veriGetir();
   }
@@ -113,6 +136,13 @@ export default function ProductionCapacityPage() {
           <p className="text-slate-600 mt-2">
             Personel bazlı adam/saat planlama
           </p>
+
+          {hata && (
+            <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+              Veri okunamadı: {hata}
+            </p>
+          )}
+          {yukleniyor && <p className="mt-4 text-sm text-slate-500">Yükleniyor...</p>}
 
           <div className="grid md:grid-cols-4 gap-4 mt-8">
 
@@ -148,12 +178,12 @@ export default function ProductionCapacityPage() {
               className="border border-slate-300 rounded-xl p-3"
             >
               <option value="">
-                Proje Seçiniz
+                Üretim Kaydı Seçiniz
               </option>
 
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.project_name}
+                  {p.ad}
                 </option>
               ))}
             </select>
@@ -171,7 +201,7 @@ export default function ProductionCapacityPage() {
 
               {workers.map((w) => (
                 <option key={w.id} value={w.id}>
-                  {w.full_name}
+                  {w.full_name || w.name}
                 </option>
               ))}
             </select>
@@ -228,7 +258,7 @@ export default function ProductionCapacityPage() {
               <thead className="bg-slate-800 text-white">
                 <tr>
                   <th className="border p-3">Tarih</th>
-                  <th className="border p-3">Proje</th>
+                  <th className="border p-3">Üretim</th>
                   <th className="border p-3">Personel</th>
                   <th className="border p-3">Aşama</th>
                   <th className="border p-3">Plan</th>
@@ -245,11 +275,11 @@ export default function ProductionCapacityPage() {
                     </td>
 
                     <td className="border p-3">
-                      {a.production_projects?.project_name}
+                      {a.production_tracking?.uretim_no}
                     </td>
 
                     <td className="border p-3">
-                      {a.production_workers?.full_name}
+                      {a.production_workers?.full_name || a.production_workers?.name}
                     </td>
 
                     <td className="border p-3">

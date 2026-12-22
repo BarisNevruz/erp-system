@@ -1,10 +1,24 @@
+import { NextResponse } from "next/server";
 import { withAuth } from "next-auth/middleware";
+import { rolDuzelt } from "@/lib/roller";
+import { sayfaIzinliMi } from "@/lib/sayfa-yetki";
 
-export default withAuth({
-  pages: {
-    signIn: "/login",
+export default withAuth(
+  function middleware(req) {
+    const tokenRol = (req.nextauth?.token as any)?.rol;
+    // Rol bilgisi yoksa engelleme (veri erişimini zaten sunucu denetler).
+    const rol = rolDuzelt(tokenRol);
+    if (tokenRol && !sayfaIzinliMi(req.nextUrl.pathname, rol)) {
+      return NextResponse.redirect(new URL("/dashboard", req.url));
+    }
+    return NextResponse.next();
   },
-});
+  {
+    pages: {
+      signIn: "/login",
+    },
+  }
+);
 
 export const config = {
   matcher: [
