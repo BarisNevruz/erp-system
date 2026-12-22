@@ -602,12 +602,15 @@ export type ExistingUnit = { id: string; uretim_no?: string; uretim_durumu?: str
  *  - Excel'de dolu olan değer sistemdekinin üzerine yazar; Excel'de boş olan sistemdeki değeri silmez.
  *  - Sistemde "Sevk Edildi" olan üretim kaydı, Excel "Tamamlandı" dese de geri alınmaz.
  *  - Sorumlu, notlar ve son aşama alanlarına dokunulmaz.
+ *  - Aşama kaydı olan üretim kaydında durum ve yüzde Excel'den değişmez (tarihler değişir).
  */
 export function planUpsert(
   built: ReturnType<typeof buildImalat>,
   existingOrders: ExistingOrder[],
   existingUnits: ExistingUnit[],
-  opts: ImalatOpts
+  opts: ImalatOpts,
+  /** Aşama kaydı olan üretim kayıtlarının id'leri: bunların durum ve yüzdesi Excel ile değişmez */
+  asamaliIdler: Set<string> = new Set()
 ) {
   const orderOps: PlanOp<OrderRec>[] = built.orders.map((o) => {
     const hit =
@@ -632,7 +635,9 @@ export function planUpsert(
     if (!hit) return { op: "new", rec: { ...u.rec, uretim_yuzdesi: u.rec.uretim_yuzdesi ?? 0 }, excelRow: u.excelRow, held: u.held, changes: [] };
     const changes: Change[] = [];
     const shipped = hit.uretim_durumu === "Sevk Edildi" && u.rec.uretim_durumu === "Tamamlandı";
-    if (!shipped) {
+    // Aşama diyagramıyla yönetilen kayıtta durum ve yüzde sistemden gelir; Excel'e bırakılmaz.
+    const asamali = asamaliIdler.has(String(hit.id));
+    if (!shipped && !asamali) {
       if (!eqv(hit.uretim_durumu, u.rec.uretim_durumu)) changes.push({ field: "uretim_durumu", from: hit.uretim_durumu ?? "", to: u.rec.uretim_durumu });
       if (u.rec.uretim_yuzdesi !== null && Number(hit.uretim_yuzdesi ?? 0) !== u.rec.uretim_yuzdesi)
         changes.push({ field: "uretim_yuzdesi", from: hit.uretim_yuzdesi ?? 0, to: u.rec.uretim_yuzdesi });

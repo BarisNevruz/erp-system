@@ -92,6 +92,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
   const [columnsOk, setColumnsOk] = useState<boolean | null>(null);
   const [loadError, setLoadError] = useState("");
 
+  const [asamaliIdler, setAsamaliIdler] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState("");
   const [result, setResult] = useState<{ ok: boolean; lines: string[] } | null>(null);
@@ -104,6 +105,15 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
       const chk = await supabase.from("customer_orders").select("is_emri_no,toplam_kg,siyah_sac_kg,hardox_kg,mc700_strenx_kg,aluminyum_kg,crni_kg,talasli_imalat_kg").limit(1);
       setColumnsOk(!chk.error);
       const [o, u] = await Promise.all([fetchAll("customer_orders"), fetchAll("production_tracking")]);
+      // Aşama kaydı olan üretim kayıtları: durum ve yüzdeleri Excel ile değiştirilmez
+      const ids = new Set<string>();
+      for (let from = 0; ; from += 1000) {
+        const r = await supabase.from("production_plan_tasks").select("production_id").range(from, from + 999);
+        if (r.error) throw new Error("production_plan_tasks: " + r.error.message);
+        (r.data || []).forEach((x: any) => x.production_id && ids.add(String(x.production_id)));
+        if (!r.data || r.data.length < 1000) break;
+      }
+      setAsamaliIdler(ids);
       setOrders(o);
       setUnits(u);
     } catch (err: any) {
@@ -121,8 +131,8 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
 
   const plan = useMemo(() => {
     if (!orders || !units) return null;
-    return planUpsert(built, orders as ExistingOrder[], units as ExistingUnit[], opts);
-  }, [built, orders, units, opts]);
+    return planUpsert(built, orders as ExistingOrder[], units as ExistingUnit[], opts, asamaliIdler);
+  }, [built, orders, units, opts, asamaliIdler]);
 
   const work = useMemo(() => (plan ? pickWork(plan.orderOps, plan.unitOps, limit) : null), [plan, limit]);
 
