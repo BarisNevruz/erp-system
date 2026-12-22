@@ -264,7 +264,7 @@ export default function ProductionTrackingPage() {
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 overflow-auto max-h-[68vh]">
-            <table className="w-full text-sm">
+            <table data-tf-page="15" className="w-full text-sm">
               <thead className="bg-slate-100 text-slate-700 sticky top-0 z-10">
                 <tr>
                   <th className="px-2 py-1.5 text-left">Üretim No</th>

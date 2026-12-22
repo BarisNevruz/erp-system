@@ -1127,7 +1127,7 @@ async function uretimeAktar(k: ProjectOrder) {
           </div>
 
           <div className="erp-table-wrap mt-8">
-  <table className="erp-table border-collapse text-sm">
+  <table data-tf-page="15" className="erp-table border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-800 text-white">
                   <th className="sticky left-0 z-30 bg-slate-800 text-white border border-slate-300 px-3 py-2">

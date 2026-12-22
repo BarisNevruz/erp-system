@@ -457,7 +457,7 @@ export default function ActivityRecordsPage() {
         </div>
 
         <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 erp-table-wrap text-slate-900">
-  <table className="erp-table border border-slate-300 text-sm">
+  <table data-tf-page="15" className="erp-table border border-slate-300 text-sm">
             <thead className="bg-slate-800 text-white">
               <tr>
                 <th className="border border-slate-300 p-2">Tarih</th>
