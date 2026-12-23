@@ -8,7 +8,6 @@ import Sidebar from "@/components/Sidebar";
 import { exportXlsx, fileStamp, printRapor, raporTablo } from "@/lib/export";
 import { htmlOlarak } from "@/lib/html-uret";
 import { sunumIndir } from "@/lib/pptx-sunum";
-import { materialTotals } from "@/lib/material-stats";
 import { isProductionDone } from "@/lib/production-status";
 
 import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
@@ -63,6 +62,7 @@ type CustomerOrder = {
   mc700_strenx_kg?: number | string | null;
   aluminyum_kg?: number | string | null;
   crni_kg?: number | string | null;
+  diger_kg?: number | string | null;
   talasli_imalat_kg?: number | string | null;
   created_at?: string;
 };
@@ -783,13 +783,22 @@ function mapDecision(r: any): Decision {
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, "tr"));
   })();
 
-  // Malzeme çeşidine göre ağırlık: Proje Sipariş Kayıtları ile aynı ortak hesaplama (lib/material-stats).
-  const materialClassified = materialTotals(projectOrders).map((m) => ({
+  // Malzeme çeşidine göre ağırlık: müşteri siparişlerinin malzeme dağılımı (Excel/mail aktarımı dahil).
+  // Talaşlı imalat müşteri siparişlerinde tutulmadığı için Proje Sipariş Kayıtlarından ayrı dilim olarak eklenir.
+  const materialClassified = [
+    { name: "Siyah Sac", key: "siyah_sac_kg", color: "#60a5fa" },
+    { name: "Hardox", key: "hardox_kg", color: "#fb923c" },
+    { name: "MC700 / Strenx", key: "mc700_strenx_kg", color: "#a78bfa" },
+    { name: "Alüminyum", key: "aluminyum_kg", color: "#2dd4bf" },
+    { name: "CrNi", key: "crni_kg", color: "#f472b6" },
+    { name: "Diğer", key: "diger_kg", color: "#94a3b8" },
+  ].map((m) => ({
     name: m.name,
-    value: m.kg,
     color: m.color,
+    value: Math.round(customerOrders.reduce((t, o) => t + Number((o as any)[m.key] || 0), 0)),
   }));
   const materialClassifiedTotal = materialClassified.reduce((t, x) => t + x.value, 0);
+  const materialTalasli = Math.round(projectOrders.reduce((t, x) => t + Number(x.talasli_imalat_kg || 0), 0));
   // Müşteri siparişlerinin toplam ağırlığından malzemeye ayrılmış kısım çıkınca kalan: belirsiz ağırlık
   const materialUnspecified = Math.max(
     0,
@@ -797,11 +806,12 @@ function mapDecision(r: any): Decision {
   );
   const materialChart = [
     ...materialClassified,
+    { name: "Talaşlı İmalat", value: materialTalasli, color: "#fbbf24" },
     { name: "Malzeme belirtilmemiş", value: materialUnspecified, color: "#cbd5e1" },
   ];
   const materialTotal = materialChart.reduce((t, x) => t + x.value, 0);
-  const materialRecordCount = projectOrders.filter(
-    (p) => Number((p as any).toplam_malzeme_kg || 0) > 0
+  const materialRecordCount = customerOrders.filter((o) =>
+    ["siyah_sac_kg", "hardox_kg", "mc700_strenx_kg", "aluminyum_kg", "crni_kg", "diger_kg"].some((k) => Number((o as any)[k] || 0) > 0)
   ).length;
 
   // Ürün tipine göre ağırlık (KG verisi olmayan siparişler ayrıca sayılır)
@@ -1057,9 +1067,9 @@ function mapDecision(r: any): Decision {
           </div>
           <p className="text-slate-600 text-xs mb-2">
             Müşteri siparişleri toplamı {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg =
-            malzemesi belirli {Math.round(materialClassifiedTotal).toLocaleString("tr-TR")} kg (Proje Sipariş
-            Kayıtları, {projectOrders.length} kayıt, malzeme girilen {materialRecordCount}; &quot;Malzeme Bazlı
-            Tonaj&quot; ile aynı veri) + malzeme belirtilmemiş {materialUnspecified.toLocaleString("tr-TR")} kg.
+            malzemesi belirli {Math.round(materialClassifiedTotal).toLocaleString("tr-TR")} kg ({materialRecordCount} siparişte
+            malzeme dağılımı girilmiş) + malzeme belirtilmemiş {materialUnspecified.toLocaleString("tr-TR")} kg.
+            Talaşlı imalat ({materialTalasli.toLocaleString("tr-TR")} kg) Proje Sipariş Kayıtlarından eklenir.
           </p>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div>
