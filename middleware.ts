@@ -37,7 +37,6 @@ export const config = {
     "/kaynakli-imalat.html",
     "/profil-kesim/:path*",
     "/profil-kesim.html",
-    "/vinc-kaldirma-simulatoru.html",
     "/eklemli-vinc-hesabi.html",
     "/treyler-piston-hesabi.html",
     "/civata-hesabi.html",
