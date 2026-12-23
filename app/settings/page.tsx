@@ -21,6 +21,17 @@ const POSTA_GRUPLARI = [
   "Depo",
 ];
 
+const SEKMELER = [
+  { id: "musteri", ad: "Müşteri Listesi", simge: "👥" },
+  { id: "urun-tipleri", ad: "Ürün Tipleri", simge: "📦" },
+  { id: "kullanicilar", ad: "Kullanıcılar ve Yetkiler", simge: "🔐" },
+  { id: "kisiler", ad: "Kişi Listesi", simge: "🧑‍🔧" },
+  { id: "mail-gruplari", ad: "Mail Grupları", simge: "✉️" },
+  { id: "tatiller", ad: "Resmi Tatiller", simge: "📅" },
+  { id: "whatsapp-gruplari", ad: "WhatsApp Grupları", simge: "💬" },
+  { id: "whatsapp-kisileri", ad: "WhatsApp Kişileri", simge: "📱" },
+];
+
 const ROLLER = ["Yönetici", "Mühendis", "Operatör", "Kalite", "Görüntüleyici"];
 
 type CustomerItem = {
@@ -141,6 +152,22 @@ export default function SettingsPage() {
 
   const [editPerson, setEditPerson] = useState<Person | null>(null);
   const [editMailGroup, setEditMailGroup] = useState<MailGroup | null>(null);
+
+  // Seçili sekme adres çubuğundaki #anahtar ile tutulur; sayfa yenilense veya bağlantı paylaşılsa aynı sekme açılır.
+  const [sekme, setSekme] = useState<string>(SEKMELER[0].id);
+  useEffect(() => {
+    const oku = () => {
+      const h = window.location.hash.replace("#", "");
+      if (SEKMELER.some((t) => t.id === h)) setSekme(h);
+    };
+    oku();
+    window.addEventListener("hashchange", oku);
+    return () => window.removeEventListener("hashchange", oku);
+  }, []);
+  function sekmeSec(id: string) {
+    setSekme(id);
+    if (window.location.hash !== "#" + id) window.history.replaceState(null, "", "#" + id);
+  }
 
   useEffect(() => {
     setMailGroups(JSON.parse(localStorage.getItem("erp_mail_groups") || "[]"));
@@ -779,8 +806,37 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <Panel title="Müşteri Listesi">
+        <div
+          role="tablist"
+          className="sticky top-0 z-30 -mx-2 px-2 py-2 mb-5 bg-slate-100 flex gap-1 overflow-x-auto border-b border-slate-300"
+          data-tf-skip="1"
+          data-tf-noprint="1"
+        >
+          {SEKMELER.map((t) => (
+            <a
+              key={t.id}
+              href={"#" + t.id}
+              role="tab"
+              aria-selected={sekme === t.id}
+              onClick={(e) => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                sekmeSec(t.id);
+              }}
+              className={`keep-size whitespace-nowrap px-4 py-2 text-sm rounded-t-lg border-b-2 transition ${
+                sekme === t.id
+                  ? "border-blue-600 text-blue-700 font-semibold bg-white"
+                  : "border-transparent text-slate-700 hover:text-slate-900 hover:bg-white/70"
+              }`}
+            >
+              <span className="mr-1.5">{t.simge}</span>
+              {t.ad}
+            </a>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-6">
+          <Panel title="Müşteri Listesi" id="musteri" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <input
                 value={customerName}
@@ -824,7 +880,7 @@ export default function SettingsPage() {
             </Table>
           </Panel>
 
-          <Panel title="Ürün Tipleri">
+          <Panel title="Ürün Tipleri" id="urun-tipleri" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <input
                 value={productTypeName}
@@ -868,7 +924,7 @@ export default function SettingsPage() {
             </Table>
           </Panel>
 
-          <Panel title="Kullanıcı Yönetimi" wide>
+          <Panel title="Kullanıcı Yönetimi" id="kullanicilar" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
               <input
                 value={userFullName}
@@ -934,7 +990,7 @@ export default function SettingsPage() {
             <YetkiDuzenle users={users} onSaved={loadUsers} />
           </Panel>
 
-          <Panel title="Kişi Listesi">
+          <Panel title="Kişi Listesi" id="kisiler" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <input
                 value={name}
@@ -1022,7 +1078,7 @@ export default function SettingsPage() {
             </Table>
           </Panel>
 
-          <Panel title="Mail Grupları">
+          <Panel title="Mail Grupları" id="mail-gruplari" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
               <select
                 value={groupName}
@@ -1082,7 +1138,7 @@ export default function SettingsPage() {
             </Table>
           </Panel>
 
-          <Panel title="Resmi Tatiller">
+          <Panel title="Resmi Tatiller" id="tatiller" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <input
                 type="date"
@@ -1121,7 +1177,7 @@ export default function SettingsPage() {
             </Table>
           </Panel>
 
-          <Panel title="WhatsApp Grupları">
+          <Panel title="WhatsApp Grupları" id="whatsapp-gruplari" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <select
                 value={waGroupName}
@@ -1162,7 +1218,7 @@ export default function SettingsPage() {
             </Table>
           </Panel>
 
-          <Panel title="WhatsApp Kişileri / Telefon Numaraları">
+          <Panel title="WhatsApp Kişileri / Telefon Numaraları" id="whatsapp-kisileri" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <input
                 value={waContactName}
@@ -1354,10 +1410,11 @@ export default function SettingsPage() {
   );
 }
 
-function Panel({ title, children, wide }: any) {
+function Panel({ title, children, id, aktif }: any) {
   return (
     <div
-      className={`bg-white border border-slate-200 shadow-sm rounded-2xl p-6 text-slate-900 ${wide ? "xl:col-span-2" : ""}`}
+      hidden={id !== aktif}
+      className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 text-slate-900"
     >
       <h2 className="text-xl font-bold mb-4 text-slate-900">{title}</h2>
       {children}
