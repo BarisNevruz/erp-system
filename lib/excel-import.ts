@@ -769,7 +769,7 @@ export function planUpsert(
  * AĞIRLIK DETAYI planı
  * Kurallar:
  *  - Durum "Uyumlu", "Dolduruldu" ya da "Uyuşmuyor" ve mail Toplam kg > 0: doğrulanmış mail ağırlığı yazılır
- *    (Toplam KG ve malzeme kırılımı; mailde olmayan malzeme alanı boşaltılır ki toplam tutsun). Talaşlı imalat kg'a dokunulmaz.
+ *    ("Uyumlu"da sistemdeki dolu Toplam KG korunur; Toplam KG ve malzeme kırılımı; mailde olmayan malzeme alanı boşaltılır ki toplam tutsun). Talaşlı imalat kg'a dokunulmaz.
  *    "Uyuşmuyor" ise ERP ile mail farkı Kg Notu alanına yazılır.
  *  - Durum "Yalnız ERP": sistemde Toplam KG boşsa ERP değeri yazılır, doluysa dokunulmaz.
  *  - Durum "Ağırlık yok" ya da başka: dokunulmaz.
@@ -852,7 +852,9 @@ export function planAgirlik(built: ReturnType<typeof buildAgirlik>, existing: Ex
         return A === null || B === null ? A === B : Math.abs(A - B) < 0.005;
       };
       if (x.rec.mode === "mail") {
-        if (!same(hit.toplam_kg, x.rec.toplam_kg)) changes.push({ field: "toplam_kg", from: hit.toplam_kg ?? "", to: x.rec.toplam_kg });
+        // "Uyumlu" (fark en çok %2): sistemde dolu olan hassas toplam korunur; yalnız malzeme kırılımı eklenir
+        const koru = normalize(x.rec.durum) === "uyumlu" && Number(hit.toplam_kg) > 0;
+        if (!koru && !same(hit.toplam_kg, x.rec.toplam_kg)) changes.push({ field: "toplam_kg", from: hit.toplam_kg ?? "", to: x.rec.toplam_kg });
         for (const k of MAIL_MALZEME) {
           const nv = x.rec.malzeme[k];
           if (!same(hit[k], nv)) changes.push({ field: k, from: hit[k] ?? "", to: nv });
