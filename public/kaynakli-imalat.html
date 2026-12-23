@@ -295,6 +295,7 @@ const SECDEFS={
  ibeam:{name:'I / H profil (IPE, HE, kaynaklı)',f:[['h','Toplam yükseklik h (mm)',200],['b','Flanş genişliği b (mm)',100],['tf','Flanş kalınlığı tf (mm)',8.5],['tw','Gövde kalınlığı tw (mm)',5.6]]},
  ibeamA:{name:'Asimetrik kaynaklı I (şasi boyuna kirişi)',f:[['hw','Gövde yüksekliği hw (mm)',300],['tw','Gövde kalınlığı tw (mm)',6],['b1','Üst flanş genişliği b1 (mm)',120],['tf1','Üst flanş kalınlığı tf1 (mm)',10],['b2','Alt flanş genişliği b2 (mm)',150],['tf2','Alt flanş kalınlığı tf2 (mm)',12]]},
  chan:{name:'U profil (UPN / kaynaklı kanal)',f:[['h','Yükseklik h (mm)',100],['b','Flanş genişliği b (mm)',50],['tf','Flanş kalınlığı tf (mm)',8.5],['tw','Gövde kalınlığı tw (mm)',6]]},
+ chan2:{name:'Sırt sırta çift U (][ , cıvatalı / kaynaklı)',f:[['h','Yükseklik h (mm)',100],['b','Tek U flanş genişliği b (mm)',50],['tf','Flanş kalınlığı tf (mm)',8.5],['tw','Tek U gövde kalınlığı tw (mm)',6]]},
  tee:{name:'T profil',f:[['h','Toplam yükseklik h (mm)',100],['b','Flanş genişliği b (mm)',100],['tf','Flanş kalınlığı tf (mm)',8],['tw','Gövde kalınlığı tw (mm)',8]]},
  angle:{name:'L köşebent',f:[['a','Dikey kol a (mm)',60],['b','Yatay kol b (mm)',60],['t','Kalınlık t (mm)',6]]},
  custom:{name:'Özel (dikdörtgen + daire birleşimi)',f:[]}
@@ -322,6 +323,9 @@ function buildSection(type,v,customTxt){
    case 'chan':{chk(2*v.tf<v.h,'2·tf, h değerinden küçük olmalı.');chk(v.tw<v.b,'tw, b değerinden küçük olmalı.');
      const J=(2*(v.b-v.tw)*v.tf**3+v.h*v.tw**3)/3,tm=Math.max(v.tf,v.tw);
      r={parts:[R_(0,0,v.tw,v.h),R_(v.tw,0,v.b-v.tw,v.tf),R_(v.tw,v.h-v.tf,v.b-v.tw,v.tf)],Av:{X:v.tw*v.h,Y:2*v.tf*v.b},tors:{J,Wt:J/tm,k:'açık kesit (St. Venant, çarpılma ihmal)'}};break}
+   case 'chan2':{chk(2*v.tf<v.h,'2·tf, h değerinden küçük olmalı.');chk(v.tw<v.b,'tw, b değerinden küçük olmalı.');
+     const J=2*(2*(v.b-v.tw)*v.tf**3+v.h*v.tw**3)/3,tm=Math.max(v.tf,v.tw);
+     r={parts:[R_(v.b-v.tw,0,2*v.tw,v.h),R_(0,0,v.b-v.tw,v.tf),R_(0,v.h-v.tf,v.b-v.tw,v.tf),R_(v.b+v.tw,0,v.b-v.tw,v.tf),R_(v.b+v.tw,v.h-v.tf,v.b-v.tw,v.tf)],Av:{X:2*v.tw*v.h,Y:4*v.tf*v.b},tors:{J,Wt:J/tm,k:'iki açık kesit (St. Venant, çarpılma ihmal)'}};break}
    case 'tee':{chk(v.tf<v.h,'tf, h değerinden küçük olmalı.');chk(v.tw<v.b,'tw, b değerinden küçük olmalı.');
      const J=(v.b*v.tf**3+(v.h-v.tf)*v.tw**3)/3,tm=Math.max(v.tf,v.tw);
      r={parts:[R_((v.b-v.tw)/2,0,v.tw,v.h-v.tf),R_(0,v.h-v.tf,v.b,v.tf)],Av:{X:v.tw*v.h,Y:v.b*v.tf},tors:{J,Wt:J/tm,k:'açık kesit (St. Venant, çarpılma ihmal)'}};break}
@@ -333,6 +337,54 @@ function buildSection(type,v,customTxt){
   }
   return r;
 }
+/* =====================  KAYMA MERKEZİ VE KAÇIK YÜK BURULMASI (Vlasov)  ===================== */
+/* ref: yatay konumun ölçüldüğü gövde ekseni; xs, ys: kayma merkezi; Iw: çarpılma sabiti; pts: uç noktalar ve sektörel koordinat |ω| */
+function shearInfo(type,v){
+  switch(type){
+   case 'chan':case 'chan2':{const hm=v.h-v.tf,bm=v.b-v.tw/2,d=hm*v.tw+6*bm*v.tf,e0=3*bm*bm*v.tf/d;
+     const Iw=v.tf*bm**3*hm*hm/12*(3*bm*v.tf+2*hm*v.tw)/d,wc=e0*hm/2,wt=(bm-e0)*hm/2;
+     if(type==='chan')return {ref:v.tw/2,xs:v.tw/2-e0,ys:v.h/2,e0,Iw,pts:[[0,0,wc],[0,v.h,wc],[v.b,0,wt],[v.b,v.h,wt]]};
+     return {ref:v.b,xs:v.b,ys:v.h/2,e0:0,Iw:2*Iw,pts:[[v.b,0,wc],[v.b,v.h,wc],[0,0,wt],[0,v.h,wt],[2*v.b,0,wt],[2*v.b,v.h,wt]]}}
+   case 'ibeam':{const hm=v.h-v.tf,w=v.b*hm/4;return {ref:v.b/2,xs:v.b/2,ys:v.h/2,e0:0,Iw:v.tf*v.b**3*hm*hm/24,pts:[[0,0,w],[v.b,0,w],[0,v.h,w],[v.b,v.h,w]]}}
+   case 'ibeamA':{const W=Math.max(v.b1,v.b2),I1=v.tf1*v.b1**3/12,I2=v.tf2*v.b2**3/12,hs=v.hw+(v.tf1+v.tf2)/2,a1=hs*I2/(I1+I2),a2=hs-a1,H=v.tf1+v.hw+v.tf2;
+     return {ref:W/2,xs:W/2,ys:v.tf2/2+a2,e0:0,Iw:I1*I2/(I1+I2)*hs*hs,pts:[[(W-v.b1)/2,H,v.b1/2*a1],[(W+v.b1)/2,H,v.b1/2*a1],[(W-v.b2)/2,0,v.b2/2*a2],[(W+v.b2)/2,0,v.b2/2*a2]]}}
+   case 'tee':return {ref:v.b/2,xs:v.b/2,ys:v.h-v.tf/2,e0:0,Iw:0,pts:[]};
+   case 'angle':return {ref:v.t/2,xs:v.t/2,ys:v.t/2,e0:0,Iw:0,pts:[]};
+   case 'rect':return {ref:v.b/2,xs:v.b/2,ys:v.h/2,e0:0,Iw:0,pts:[]};
+   case 'box':return {ref:v.B/2,xs:v.B/2,ys:v.H/2,e0:0,Iw:0,pts:[]};
+   case 'round':return {ref:v.d/2,xs:v.d/2,ys:v.d/2,e0:0,Iw:0,pts:[]};
+   case 'pipe':return {ref:v.D/2,xs:v.D/2,ys:v.D/2,e0:0,Iw:0,pts:[]};
+  }return null;
+}
+/* EIw·φ⁗ − GJ·φ″ = m. Mesnetlerde φ = 0; ankastrede φ′ = 0 (çarpılma da tutulu). Bilinmeyenler: φ ve φ′·le */
+function solveTorsion(o){
+  const NE=o.NE||240,n=NE+1,nd=2*n,le=o.L/NE,a=o.EIw/le**3,b=o.GJ/(30*le),wp=o.EIw>0,snap=x=>clamp(Math.round(x/le),0,NE);
+  const k1=[[12,6,-12,6],[6,4,-6,2],[-12,-6,12,-6],[6,2,-6,4]],k2=[[36,3,-36,3],[3,4,-3,-1],[-36,-3,36,-3],[3,-1,-3,4]],k0=[[30,0,-30,0],[0,0,0,0],[-30,0,30,0],[0,0,0,0]];
+  const K=[],f=new Float64Array(nd);for(let i=0;i<nd;i++)K.push(new Float64Array(nd));
+  for(let e=0;e<NE;e++)for(let i=0;i<4;i++)for(let j=0;j<4;j++)K[2*e+i][2*e+j]+=wp?a*k1[i][j]+b*k2[i][j]:b*k0[i][j];
+  (o.udl||[]).forEach(u=>{for(let e=snap(u.a);e<snap(u.b);e++){const q=u.m*le;f[2*e]+=q/2;f[2*e+2]+=q/2;if(wp){f[2*e+1]+=q/12;f[2*e+3]-=q/12}}});
+  (o.pts||[]).forEach(p=>{f[2*snap(p.x)]+=p.T});
+  const fix=new Set();o.sup.forEach(s=>{fix.add(2*snap(s.x));if(s.t==='fix')fix.add(2*snap(s.x)+1)});if(!wp)for(let i=0;i<n;i++)fix.add(2*i+1);
+  fix.forEach(i=>{for(let j=Math.max(0,i-3);j<=Math.min(nd-1,i+3);j++){K[i][j]=0;K[j][i]=0}K[i][i]=1;f[i]=0});
+  for(let k=0;k<nd;k++)for(let i=k+1;i<=Math.min(k+3,nd-1);i++){const c=K[i][k]/K[k][k];if(c!==0){for(let j=k;j<=Math.min(k+3,nd-1);j++)K[i][j]-=c*K[k][j];f[i]-=c*f[k]}}
+  const u=new Float64Array(nd);for(let i=nd-1;i>=0;i--){let s=f[i];for(let j=i+1;j<=Math.min(i+3,nd-1);j++)s-=K[i][j]*u[j];u[i]=s/K[i][i]}
+  const phi=[],T=[],B=[],big=(p,q)=>Math.abs(p)>=Math.abs(q)?p:q;
+  for(let i=0;i<n;i++){phi.push(u[2*i]);
+    const el=e=>e<0||e>=NE?0:o.GJ*(u[2*e+2]-u[2*e])/le;
+    T.push(wp?o.GJ*u[2*i+1]/le:big(el(i-1),el(i)));
+    const L_=i<NE?(-6*u[2*i]-4*u[2*i+1]+6*u[2*i+2]-2*u[2*i+3]):0,R_2=i>0?(6*u[2*i-2]+2*u[2*i-1]-6*u[2*i]+4*u[2*i+1]):0;
+    B.push(wp?-o.EIw/le**2*big(L_,R_2):0)}
+  return {phi,T,B};
+}
+/* Eğilme + çarpılma normal gerilmesi: aynı uçta mutlak değerler toplanır (en elverişsiz) */
+function warpSigma(sh,p,dc,M,B){
+  let s=Math.abs(M)*Math.max(...p.pts.map(q=>Math.abs(dc.g(q[0],q[1]))));
+  if(sh.Iw>0)sh.pts.forEach(q=>{s=Math.max(s,Math.abs(M*dc.g(q[0]-p.xc,q[1]-p.yc))+Math.abs(B)*q[2]/sh.Iw)});
+  return s;
+}
+const warpOnly=(sh,B)=>sh.Iw>0?Math.abs(B)*Math.max(...sh.pts.map(q=>q[2]))/sh.Iw:0;
+const EX_HINT='Yük çizgisinin gövde ekseninden yatay uzaklığı. 0 = yük gövdede, + = sağa (U profilde flanş tarafı), − = sola (U profilde sırt tarafı). Burulma buradan kendiliğinden hesaplanır.';
+const TORS_NOTE='Kaçıklık = yük çizgisi ile kayma merkezi arasındaki yatay uzaklık. Burulma, serbest burulma (St. Venant) ve çarpılma birlikte çözülür (EN 1993-1-1 §6.2.7). Yükün kayma merkezi hizasında etkidiği, mesnetlerin dönmeyi tuttuğu varsayılır. Flanşlar sabit kalınlıkta alınır; UPN’de kayma merkezi tablo değerinden birkaç mm farklı çıkabilir.';
 /* Kalınlık kaybı (korozyon / aşınma / yanma oluğu) uygulanmış ölçüler */
 function degradeDims(v,loss){const o={};for(const k in v)o[k]=(/^t/.test(k))?v[k]*(1-loss):v[k];return o}
 
@@ -685,9 +737,9 @@ const utilTxt=u=>u<.8?'UYGUN':u<=1?'SINIRDA':'YETERSİZ';
 /* o: {M:{max,min}(N·mm) , dc, ext, phi, showMap, sigAllow, legendExtra} */
 function figSection(parts,p,o){
   o=o||{};const W=560,H=330,gw=300,gh=290,m=34;
-  const bw=p.xmax-p.xmin,bh=p.ymax-p.ymin,s=Math.min((gw-2*m)/bw,(gh-2*m)/bh);
-  const ox=m+(gw-2*m-bw*s)/2,oy=m+(gh-2*m-bh*s)/2;
-  const X=x=>ox+(x-p.xmin)*s,Y=y=>oy+(p.ymax-y)*s;
+  const bw=p.xmax-p.xmin,bh=p.ymax-p.ymin,sc_=o.sc,xa=sc_?Math.min(p.xmin,sc_.x,sc_.lx):p.xmin,xb=sc_?Math.max(p.xmax,sc_.x,sc_.lx):p.xmax,s=Math.min((gw-2*m)/(xb-xa),(gh-2*m)/bh);
+  const ox=m+(gw-2*m-(xb-xa)*s)/2,oy=m+(gh-2*m-bh*s)/2;
+  const X=x=>ox+(x-xa)*s,Y=y=>oy+(p.ymax-y)*s;
   let g=svgOpen(W,H);
   const dc=o.dc,ext=o.ext;let sc=1,Mref=0;
   if(o.showMap&&dc){Mref=Math.max(Math.abs(o.Mmax||0),Math.abs(o.Mmin||0));sc=Mref*Math.max(Math.abs(ext.gmax),Math.abs(ext.gmin))||1}
@@ -706,8 +758,9 @@ function figSection(parts,p,o){
   g+=ln(cx+R*Math.sin(tp),cy+R*Math.cos(tp),cx-R*Math.sin(tp),cy-R*Math.cos(tp),COL.violet,1.2,'7 4');
   // tarafsız eksen ve yük yönü
   if(dc){const na=rad(dc.naDeg);g+=ln(cx-(R+8)*Math.cos(na),cy+(R+8)*Math.sin(na),cx+(R+8)*Math.cos(na),cy-(R+8)*Math.sin(na),COL.ok,2,'3 3');
-    const ph=rad(o.phi||0),lx=cx+(R+12)*Math.sin(ph),ly=cy-(R+12)*Math.cos(ph);g+=arrow(lx+34*Math.sin(ph),ly-34*Math.cos(ph),lx,ly,COL.load,2.2,8)}
+    const ph=rad(o.phi||0),lx=(sc_?X(sc_.lx):cx)+(R+12)*Math.sin(ph),ly=cy-(R+12)*Math.cos(ph);g+=sc_&&!ph?arrow(lx,2,lx,Y(p.ymax)-9,COL.load,2.2,8):arrow(lx+34*Math.sin(ph),ly-34*Math.cos(ph),lx,ly,COL.load,2.2,8)}
   g+=ci(cx,cy,3.5,'#111',null);
+  if(sc_)g+=ln(X(sc_.lx),Y(p.ymax),X(sc_.lx),Y(sc_.y),COL.load,1.3,'4 3')+ln(X(sc_.lx),Y(sc_.y),X(sc_.x),Y(sc_.y),COL.warn,2)+ci(X(sc_.x),Y(sc_.y),7,'#fff',COL.warn,2.4)+ci(X(sc_.x),Y(sc_.y),2.6,COL.warn,null);
   if(ext&&dc){g+=ci(X(ext.pmax[0]+p.xc),Y(ext.pmax[1]+p.yc),8,'#fff',COL.tens,2)+tx(X(ext.pmax[0]+p.xc),Y(ext.pmax[1]+p.yc)+4,'A',{a:'middle',sz:10,c:COL.tens,b:1});
     g+=ci(X(ext.pmin[0]+p.xc),Y(ext.pmin[1]+p.yc),8,'#fff',COL.comp,2)+tx(X(ext.pmin[0]+p.xc),Y(ext.pmin[1]+p.yc)+4,'B',{a:'middle',sz:10,c:COL.comp,b:1})}
   // ölçüler: alt ve sol
@@ -717,7 +770,8 @@ function figSection(parts,p,o){
   g+=tx(lx,ly-12,'Gösterim',{b:1,sz:11.5});ly+=8;
   row(COL.violet,'7 4','Asal eksenler (açı '+nf(p.thp,1)+'°)');
   if(dc){row(COL.ok,'3 3','Tarafsız eksen ('+nf(dc.naDeg,1)+'°)');g+=arrow(lx,ly-4,lx+26,ly-4,COL.load,2.2,8)+tx(lx+32,ly,'Yük yönü (θ = '+nf(o.phi||0,1)+'°)',{sz:11});ly+=19;
-    g+=ci(lx+13,ly-4,0,'none',null)+tx(lx,ly,'● Ağırlık merkezi',{sz:11});ly+=19}
+    g+=ci(lx+13,ly-4,0,'none',null)+tx(lx,ly,'● Ağırlık merkezi',{sz:11});ly+=19;
+    if(sc_){g+=ci(lx+8,ly-4,6,'#fff',COL.warn,2.2)+ci(lx+8,ly-4,2.2,COL.warn,null)+tx(lx+24,ly,'Kayma merkezi (kaçıklık '+nf(Math.abs(sc_.lx-sc_.x),1)+' mm)',{sz:11});ly+=19}}
   if(ext&&dc&&o.sigA!=null){g+=ci(lx+8,ly-4,8,'#fff',COL.tens,2)+tx(lx+8,ly,'A',{a:'middle',sz:10,c:COL.tens,b:1})+tx(lx+24,ly,'çekme lifi: '+nf(o.sigA,0)+' MPa',{sz:11});ly+=21;
     g+=ci(lx+8,ly-4,8,'#fff',COL.comp,2)+tx(lx+8,ly,'B',{a:'middle',sz:10,c:COL.comp,b:1})+tx(lx+24,ly,'basınç lifi: '+nf(o.sigB,0)+' MPa',{sz:11});ly+=24}
   if(o.showMap&&Mref>0){g+=tx(lx,ly,'Gerilme rengi',{b:1,sz:11});ly+=8;
@@ -1037,6 +1091,7 @@ function figMode(id,col){
   const W=230,H=130;let g=svgOpen(W,H);const c=col||COL.mut,st=COL.steelD,fl=COL.steel;
   const I=(x,y,w,h,t)=>rc(x-w/2,y,w,t,fl,st,1)+rc(x-2.5,y+t,5,h-2*t,fl,st,1)+rc(x-w/2,y+h-t,w,t,fl,st,1);
   if(id==='yield'){g+=pl([[20,88],[80,88],[110,70],[150,70],[210,88]],c,6)+ln(20,98,210,98,'#999',1,'4 3')+arrow(115,18,115,60,COL.load,2.4,8)+pg([[16,95],[26,95],[21,88]],'#fff','#333',1.2)+pg([[204,95],[214,95],[209,88]],'#fff','#333',1.2)}
+  else if(id==='tors'){g+=`<g transform="rotate(16 100 65)">`+rc(92,35,7,60,fl,st,1)+rc(99,35,40,8,fl,st,1)+rc(99,87,40,8,fl,st,1)+'</g>'+ci(72,60,5,'#fff',c,2)+ci(72,60,1.8,c,null)+arrow(97,8,97,32,COL.load,2.4,8)+pl([[150,30],[166,48],[168,68],[160,84]],c,2.2)+arrow(163,79,154,92,c,2.2,8)}
   else if(id==='ltb'){g+=I(115,38,60,50,7)+pl([[85,40],[70,34],[90,28]],c,2)+arrow(48,60,84,60,c,2.2,8);g+=pg([[60,100],[170,100],[160,110],[70,110]],'#e9eef4',st,1)}
   else if(id==='local'){g+=pl([[20,60],[50,50],[80,60],[110,50],[140,60],[170,50],[210,60]],c,3)+ln(20,76,210,76,st,6)+ln(20,76,210,76,st,2)}
   else if(id==='crip'){g+=rc(70,36,90,8,fl,st,1)+rc(111,44,8,50,fl,st,1)+rc(70,94,90,8,fl,st,1)+arrow(115,10,115,34,COL.load,2.4,8)+pg([[96,94],[134,94],[126,102],[104,102]],c,null)+pl([[111,60],[106,68],[111,76],[116,84],[111,92]],c,2)}
@@ -1054,6 +1109,7 @@ function webInfo(type,v){
    case 'ibeam':return {top:{c:(v.b-v.tw)/2,t:v.tf,int:false},bot:{c:(v.b-v.tw)/2,t:v.tf,int:false},hw:v.h-2*v.tf,tw:v.tw,twTot:v.tw};
    case 'ibeamA':return {top:{c:(v.b1-v.tw)/2,t:v.tf1,int:false},bot:{c:(v.b2-v.tw)/2,t:v.tf2,int:false},hw:v.hw,tw:v.tw,twTot:v.tw};
    case 'chan':return {top:{c:v.b-v.tw,t:v.tf,int:false},bot:{c:v.b-v.tw,t:v.tf,int:false},hw:v.h-2*v.tf,tw:v.tw,twTot:v.tw};
+   case 'chan2':return {top:{c:v.b-v.tw,t:v.tf,int:false},bot:{c:v.b-v.tw,t:v.tf,int:false},hw:v.h-2*v.tf,tw:v.tw,twTot:2*v.tw};
    case 'tee':return {top:{c:(v.b-v.tw)/2,t:v.tf,int:false},bot:null,hw:v.h-v.tf,tw:v.tw,twTot:v.tw};
    case 'box':return {top:{c:v.B-2*v.tw,t:v.tf,int:true},bot:{c:v.B-2*v.tw,t:v.tf,int:true},hw:v.H-2*v.tf,tw:v.tw,twTot:2*v.tw};
   }return null;
@@ -1063,6 +1119,7 @@ function flangeQ2(type,v,yc){
   if(type==='ibeam'){f.push({A:v.b*v.tf,y:v.h-v.tf/2},{A:v.b*v.tf,y:v.tf/2})}
   else if(type==='ibeamA'){f.push({A:v.b1*v.tf1,y:v.tf2+v.hw+v.tf1/2},{A:v.b2*v.tf2,y:v.tf2/2})}
   else if(type==='chan'){f.push({A:v.b*v.tf,y:v.h-v.tf/2},{A:v.b*v.tf,y:v.tf/2})}
+  else if(type==='chan2'){f.push({A:2*v.b*v.tf,y:v.h-v.tf/2},{A:2*v.b*v.tf,y:v.tf/2})}
   else if(type==='tee'){f.push({A:v.b*v.tf,y:v.h-v.tf/2})}
   else if(type==='box'){f.push({A:v.B*v.tf,y:v.H-v.tf/2},{A:v.B*v.tf,y:v.tf/2})}
   else return null;
@@ -1131,6 +1188,17 @@ function trCompute(P,opt){
     const chiFor=W=>{const lam=Math.sqrt(W*fy/Mcr);if(lam<=.4)return {chi:1,lam};const ph=.5*(1+aLT*(lam-.4)+.75*lam*lam);return {chi:Math.min(1,1/(ph+Math.sqrt(Math.max(ph*ph-.75*lam*lam,1e-9))),1/(lam*lam)),lam}};
     ltb={Mcr,Iw,It,Iz,Lb,C1,alpha:aLT,top:chiFor(Ixx/cT),bot:chiFor(Ixx/cB)};
   }
+  /* ---- Kaçık yük burulması: birim çözümler ---- */
+  const sh=shearInfo(P.type,vD);let tq=null;
+  if(sh&&secD.tors){const eL=(sh.ref+(P.ex||0)-sh.xs)*dc.c,eS=(prD.xc-sh.xs)*dc.c;
+    if(Math.abs(eL)>1e-6||Math.abs(eS)>1e-6){
+      const GJ=G_*secD.tors.J,EIw=E*sh.Iw,mD=mass0*G/1000*eS+P.deadExtra*G/(L*n)*eL,mL=P.payload>0?pay/(P.pb-P.pa)*eL:0;let cs;
+      if(P.tm==='mesnet'){const S=o=>solveTorsion(Object.assign({L,sup,GJ,EIw},o));
+        cs=[{d:S({udl:[{a:0,b:L,m:mD}]}),l:S({udl:mL?[{a:P.pa,b:P.pb,m:mL}]:[],pts:[...(P.eq1>0?[{x:P.eq1x,T:e1*eL}]:[]),...(P.eq2>0?[{x:P.eq2x,T:e2*eL}]:[])]})}]}
+      else{const Lb=clamp(P.Lb,1,L),TP=(Math.abs(P.eq1x-P.eq2x)<Lb?(P.eq1>0?e1:0)+(P.eq2>0?e2:0):Math.max(P.eq1>0?e1:0,P.eq2>0?e2:0))*eL;
+        cs=['pin','fix'].map(t=>{const S=o=>solveTorsion(Object.assign({L:Lb,NE:60,sup:[{x:0,t},{x:Lb,t}],GJ,EIw},o));return {d:S({udl:[{a:0,b:Lb,m:mD}]}),l:S({udl:[{a:0,b:Lb,m:mL}],pts:TP?[{x:Lb/2,T:TP}]:[]})}})}
+      const mx=(k,f)=>Math.max(...cs.map(c=>Math.max(...c.d[k].map((q,i)=>Math.abs(q+f*c.l[k][i])))));
+      tq={eL,eS,sh,mx,T0:Math.abs((pay*(P.payload>0?1:0)+e1+e2)*eL)}}}
   /* ---- Kontroller: yük çarpanı λ (canlı yük üzerine) için kullanım oranları ---- */
   const E_=E,Cv=dc.Cv,Cu=dc.Cu;
   const comb=(lam,dyn)=>{const k=dyn?kd*lam:lam;return {M:dead.M.map((v,i)=>v+k*live.M[i]),V:dead.V.map((v,i)=>v+k*live.V[i]),w:dead.w1.map((v,i)=>v+lam*live.w1[i]),
@@ -1159,6 +1227,8 @@ function trCompute(P,opt){
     cs.w.forEach((w,i)=>{const v=w*Cv/E_,uu=-w*Cu/E_;const x=xs[i];if(x>=x1&&x<=x2){vS=Math.max(vS,Math.abs(v));uS=Math.max(uS,Math.abs(uu))}else{vT=Math.max(vT,Math.abs(v));uS=Math.max(uS,Math.abs(uu)*0)}});
     out.vSpan=vS;out.vTip=vT;out.defl=Math.max(vS/limSpan,vT/limTip);
     out.sMax=Math.max(sT,-sC);
+    if(tq){const k=kd*lam,Bm=tq.mx('B',k);out.tsv=tq.mx('T',k)/secD.tors.Wt;out.sw=warpOnly(tq.sh,Bm);out.rot=deg(tq.mx('phi',lam));
+      out.seq=Math.hypot(Math.max(warpSigma(tq.sh,prD,dc,Mp,Bm),warpSigma(tq.sh,prD,dc,Mn,Bm)),Math.sqrt(3)*(out.tsv+out.tau));out.tors=out.seq/sigA}else out.tors=0;
     return out;
   };
   const e0=evalAt(0),e1_=evalAt(1);
@@ -1197,6 +1267,7 @@ function trCompute(P,opt){
   const rows=[];
   const add=(id,nm,u0,u1,kind,sevTR,effect)=>rows.push({id,n:nm,u:u1,u0,kind,sev:sevTR,eff:effect});
   add('bend','Eğilme (kirişin kalıcı bükülmesi)',e0.bend,e1_.bend,'akma','Kalıcı sehim',"Kirişin ortası kalıcı olarak aşağı bükülür; yük kalksa da geri dönmez.");
+  if(tq)add('tors','Kaçık yük: eğilme + burulma birlikte',e0.tors,e1_.tors,'akma','Dönme / kalıcı burulma','Yük kayma merkezinden geçmediği için kiriş hem eğilir hem kendi ekseni etrafında döner.');
   if(P.nh>0)add('net','Delikli kesitte kopma (net kesit)',e0.net,e1_.net,'kopma','Kopma / çatlama','Delik hizasından çatlak başlar, alt flanş kopabilir.');
   if(m.haz<1)add('haz','Kaynak çevresi (ITAB) zayıflaması',e0.haz,e1_.haz,'akma','Erken akma / çatlak','Dikiş kenarında malzeme yumuşar, burası önce akar.');
   if(wi)add('shear','Gövde kayması / kayma burkulması',e0.shear,e1_.shear,'burkulma','Buruşma','Gövde saçı çapraz kırışıklıklar yaparak buruşur.');
@@ -1207,6 +1278,8 @@ function trCompute(P,opt){
   if(Qf)add('weld','Flanş–gövde birleşim kaynağı',uWeldAt(0),uWeldAt(1),'kopma','Dikiş sıyrılması','Dikiş boyunca flanş gövdeden ayrılır (kaynak kayma kopması).');
   if(fat)rows.push({id:'fat',n:'Yorulma (kaynak ucunda çatlak)',u:fat.D,u0:0,kind:'yorulma',sev:'Zamanla çatlak',eff:'Yıllar içinde dikiş ucunda çatlak başlar ve büyür; sonunda ani kırılmaya gidebilir.'});
   rows.forEach(r=>{r.slope=r.u-r.u0;r.lam=r.id==='fat'?null:(r.slope>1e-12?(1-r.u0)/r.slope:Infinity)});
+  /* burulma satırı yükle doğrusal artmaz: gerçek yük çarpanı ikiye bölme ile bulunur */
+  rows.filter(r=>r.id==='tors'&&isFinite(r.lam)&&r.u0<1).forEach(r=>{let lo=0,hi=Math.max(1,r.lam);for(let i=0;i<24;i++){const q=(lo+hi)/2;if(evalAt(q).tors<1)lo=q;else hi=q}r.lam=lo});
   const strRows=rows.filter(r=>r.id!=='fat');
   const lamMin=Math.min(...strRows.map(r=>r.lam),50);
   const lamGov=strRows.find(r=>r.lam===lamMin)||strRows[0];
@@ -1220,6 +1293,7 @@ function trCompute(P,opt){
   const Mcur=Math.max(Math.abs(cur.Mp),Math.abs(cur.Mn),1e-9);
   levels.push({id:'y',lam:fy/sMax,label:'ilk akma: kiriş kalıcı bükülmeye başlar',col:'#e6a21c'});
   levels.push({id:'p',lam:fy*Zp/Mcur,label:'plastik mafsal: şasi çöker',col:'#c0392b'});
+  if(tq)levels.push({id:'tors',lam:fy/Math.max(cur.seq,1e-9),label:'kaçık yükte ilk akma (eğilme + burulma)',col:'#d98a00'});
   if(P.nh>0)levels.push({id:'net',lam:.9*fu/(Math.max(cur.sT,1e-9)*fNet),label:'delik hizasından kopma',col:'#7d3c98'});
   if(ltb)levels.push({id:'ltb',lam:cur.ltbS?(1/(cur.ltbS/fy))*1:Infinity,label:'yanal devrilme (burkulma)',col:'#c0392b'});
   if(wi)levels.push({id:'crip',lam:fy/Math.max(cur.sLoc,1e-9),label:'mesnet altında gövde ezilmesi',col:'#c0392b'});
@@ -1236,10 +1310,14 @@ function trCompute(P,opt){
   /* ---- Toplu sonuç ---- */
   const status=Math.max(...rows.map(r=>r.id==='fat'?Math.min(r.u,1.5):r.u))>1?'bad':Math.max(...rows.map(r=>r.id==='fat'?r.u:r.u))>.8?'warn':'ok';
   const R={P,m,fy,fu,E,tmax,sigA,rows,status,gov,lamMin,lamGov,capKg,liveKg,mass0,wDead,sec0,secD,pr0,prD,dc,ext,dead,live,vDead,vLive,uDead,uLive,
-    cur,e0,e1:e1_,levels,loc,wi,ltb,tauCap,tauCr,shBuck,Zp,fNet,Inet,holeA,weld,proc,procButt,splicePrep,fat,det,dsig,sLive,camber,limSpan,limTip,
+    cur,e0,e1:e1_,tq,levels,loc,wi,ltb,tauCap,tauCr,shBuck,Zp,fNet,Inet,holeA,weld,proc,procButt,splicePrep,fat,det,dsig,sLive,camber,limSpan,limTip,
     rhoTop,rhoBot,eps,Av,x1,x2,L,n,tmaxThk:tmax,thFor,warn,evalAt,comb,mid,
     liveKgBeam:P.payload+P.eq1+P.eq2,totalKg:(P.payload+P.eq1+P.eq2)+mass0*L/1000*n+P.deadExtra,Cv,Cu};
   if(P.loss>0)R.warn.push('Kalınlık kaybı %'+nf(P.loss,0)+' uygulandı: tüm dayanım kontrolleri hasarlı (inceltilmiş) kesitle yapıldı.');
+  if(P.type==='custom')R.warn.push('Özel kesitte kayma merkezi ve kaçık yük burulması hesaplanmaz.');
+  if(P.type==='chan'||P.type==='chan2')R.warn.push('U kesitlerde yanal devrilme (yanal burulmalı burkulma) bu programda hesaplanmaz; travers aralığını ayrıca kontrol et.');
+  if(tq&&cur.tors>1&&cur.bend<=1)R.warn.push('Yalnız eğilme uygun, ama yükün kayma merkezine '+nf(Math.abs(tq.eL),0)+' mm kaçıklığından gelen burulma eklenince kiriş YETERSİZ.');
+  if(tq&&cur.rot>5)R.warn.push('Kaçık yükten dönme '+nf(cur.rot,1)+'°: 5° üstünde küçük açı varsayımı geçerliliğini yitirir. Traversleri sıklaştır, yükü kayma merkezine yaklaştır veya kapalı kesit / çift U kullan.');
   if(shBuck)R.warn.push('Gövde narinliği hw/tw = '+nf(wi.hw/wi.tw,0)+' > 60ε = '+nf(60*eps,0)+': gövde kayma burkulmasına yatkın; düşey rijitlik levhası (kaburga) ekle.');
   if(loc){[['üst flanş',loc.top],['alt flanş',loc.bot]].forEach(([nm,f])=>{if(f&&f.r>f.lim3)R.warn.push(nm+' c/t = '+nf(f.r,1)+' > '+nf(f.lim3,1)+' (sınıf 3 sınırı): sınıf 4, yerel burkulma etkili.')});
     if(loc.web.r>loc.web.lim3)R.warn.push('Gövde d/tw = '+nf(loc.web.r,0)+' > '+nf(loc.web.lim3,0)+': gövde sınıf 4 (eğilmede yerel burkulma).')}
@@ -1283,7 +1361,7 @@ function libHTML(pre){
 function wireLib(pre,onDims){
   const gs=$(pre+'_lib'),it=$(pre+'_libItem');
   gs.addEventListener('change',()=>{it.innerHTML='<option value="">—</option>'+(LIB[gs.value]?Object.keys(LIB[gs.value].r).map(k=>`<option>${k}</option>`).join(''):'');});
-  it.addEventListener('change',()=>{const r=libFill(gs.value,it.value);if(!r)return;$(pre+'_sec').value=r.type;onDims(r.type,r.dims);});
+  it.addEventListener('change',()=>{const r=libFill(gs.value,it.value);if(!r)return;if(r.type==='chan'&&$(pre+'_sec').value==='chan2')r.type='chan2';$(pre+'_sec').value=r.type;onDims(r.type,r.dims);});
 }
 function matFromInputs(pre){
   const id=$(pre+'_mat').value;
@@ -1313,11 +1391,12 @@ function t1Panel(){
     <div class="row3">${fld('a_q','Yayılı yük toplam (kN)',20)}${fld('a_qa','Başlangıç x (mm)',0)}${fld('a_qb','Bitiş x (mm)',3000)}</div>
     <div class="row2">${fld('a_P1','Tekil yük 1 (kN)',0)}${fld('a_P1x','Konum x (mm)',1500)}</div>
     <div class="row2">${fld('a_P2','Tekil yük 2 (kN)',0)}${fld('a_P2x','Konum x (mm)',2200)}</div>
+    ${fld('a_ex','Yükün yatay konumu (mm)',0,{hint:EX_HINT})}
     ${fld('a_dl','Sehim sınırı L / …',300,{min:1})}`,true)}
   ${acc('4 · Eğilme ekseni (açı)',`
     ${fld('a_theta','Yük doğrultusu / eğilme ekseni açısı θ (°)',0,{hint:'0° = düşey yük, x–x ekseni etrafında eğilme. 90° = y–y. 45° = eksenlerin açıortayı. İstediğin açıyı yaz.'})}
     <div class="btnrow"><button class="btn sec" data-th="0">0° (x–x)</button><button class="btn sec" data-th="45">45° açıortay</button><button class="btn sec" data-th="90">90° (y–y)</button><button class="btn sec" data-th="135">135°</button><button class="btn sec" id="a_thp">Asal eksen</button></div>
-    ${fld('a_tq','Burulma momenti T (kN·m, ops.)',0)}`,true)}
+    ${fld('a_tq','Ek burulma momenti T (kN·m, ops.)',0,{hint:'Kaçık yükten gelen burulma otomatik eklenir; buraya yalnızca başka bir kaynaktan gelen torku yaz.'})}`,true)}
   </div>`;
 }
 function t1Dims(type,vals){$('a_dims').innerHTML=dimsHTML('a',type,vals)}
@@ -1358,23 +1437,35 @@ function t1Html(){
   const inA=inertiaAt(p,theta);
   let tors='';const T=num('a_tq')*1e6;
   if(T>0){if(!sec.tors)tors='<div class="warnbox">Burulma bu kesit tipi için tanımlı değil.</div>';else{const ts=T/sec.tors.Wt;tors=`<div class="card"><h3>Burulma</h3>${tblH([['Yöntem',sec.tors.k],['St. Venant sabiti J',nf(sec.tors.J/1e4,2)+' cm⁴'],['Burulma gerilmesi τ',nf(ts,1)+' MPa'],['İzin verilen τ (0,577·fy/SF)',nf(tauA,1)+' MPa'],['Kullanım','%'+nf(ts/tauA*100,0)],['İzin verilen tork',nf(tauA*sec.tors.Wt/1e6,2)+' kN·m']])}</div>`}}
-  const mk=[{x:Mp>=Math.abs(Mn)?res.xMmax:res.xMmin,n:1,col:utilColor(util)}];
-  const utilFn=x=>{const i=clamp(Math.round(x/res.le),0,res.M.length-1);const mm=res.M[i];return Math.max(mm*ext.gmax,mm*ext.gmin,-mm*ext.gmax,-mm*ext.gmin)/sA};
+  /* kaçık yük burulması */
+  const sh=shearInfo(type,v),ex=num('a_ex')||0;let ec=null,uC=util;
+  if(sh&&sec.tors&&res.total>0){const e=(sh.ref+ex-sh.xs)*dc.c;
+    if(Math.abs(e)>1e-6){const G_=E/2.6,ts=solveTorsion({L,sup:res.sup,udl:res.udl.map(u=>({a:u.a,b:u.b,m:u.q*e})),pts:res.pts.map(k=>({x:k.x,T:k.F*e})),GJ:G_*sec.tors.J,EIw:E*sh.Iw});
+      ec={e,ts,T0:res.total*Math.abs(e),seq:0,q:[],x:0,tsv:0,sw:0,rot:deg(Math.max(...ts.phi.map(Math.abs)))};
+      ts.T.forEach((t,i)=>{const Vi=Math.max(Math.abs(res.V[Math.max(i-1,0)]),Math.abs(res.V[Math.min(i,res.V.length-1)]));
+        const tv=(Math.abs(t)+Math.abs(T))/sec.tors.Wt,tb=Math.max(Vi*Math.abs(dc.c)/Av.X,Vi*Math.abs(dc.s)/Av.Y),q=Math.hypot(warpSigma(sh,p,dc,res.M[i],ts.B[i]),Math.sqrt(3)*(tv+tb));
+        ec.q.push(q);ec.tsv=Math.max(ec.tsv,tv);ec.sw=Math.max(ec.sw,warpOnly(sh,ts.B[i]));if(q>ec.seq){ec.seq=q;ec.x=res.x[i]}});
+      uC=Math.max(util,ec.seq/sA)}}
+  const lamC=uC>0?1/uC:Infinity;
+  const mk=[{x:Mp>=Math.abs(Mn)?res.xMmax:res.xMmin,n:1,col:utilColor(uC)}];
+  const utilFn=x=>{const i=clamp(Math.round(x/res.le),0,res.M.length-1);const mm=res.M[i];return Math.max(ec?ec.q[i]/sA:0,Math.max(mm*ext.gmax,mm*ext.gmin,-mm*ext.gmax,-mm*ext.gmin)/sA)};
   const loads={udl:q>0?[{a:qa,b:qb,kg:q/1000}]:[],pts:[...(P1>0?[{x:num('a_P1x'),kg:P1/1000}]:[]),...(P2>0?[{x:num('a_P2x'),kg:P2/1000}]:[])]};
   const dims=kind==='ss'?[{x1:res.sup[0].x,x2:res.sup[1].x,label:'açıklık '+nf(res.sup[1].x-res.sup[0].x,0)+' mm'}]:[{x1:0,x2:L,label:'L = '+nf(L,0)+' mm'}];
   const figB=figBeam(res,{v:v_,util:utilFn,markers:mk,loadsKg:loads,reacKg:res.R.map(r=>({x:r.x,kg:Math.abs(r.R)/1000})),spanDims:dims,unit:'kN',title:'Yan görünüş – şekil değiştirmiş hali (renk = gerilme kullanımı)'});
   const figP=Math.abs(umax)>.01?figPlanBeam(res,u_):'';
-  const fig1=figSection(sec.parts,p,{dc,ext,phi:theta,showMap:true,Mmax:Mp,Mmin:Mn,sigA:sT,sigB:sC});
+  const fig1=figSection(sec.parts,p,{dc,ext,phi:theta,showMap:true,Mmax:Mp,Mmin:Mn,sigA:sT,sigB:sC,sc:ec?{x:sh.xs,y:sh.ys,lx:sh.ref+ex}:null});
   const xs=res.x;
   const panels=[{name:'Eğilme momenti M(x)',unit:'kN·m',xs,ys:res.M.map(x=>x/1e6),color:'#c0392b',fmt:x=>nf(x,2)+' kN·m'},
     {name:'Kesme kuvveti V(x)',unit:'kN',xs:res.xm,ys:res.V.map(x=>x/1e3),color:'#2f78c4',fmt:x=>nf(x,2)+' kN'},
     {name:'Düşey yer değiştirme v(x)',unit:'mm',xs,ys:v_,color:'#1e8e4e',fmt:x=>nf(x,2)+' mm',limit:{y:-dlim,label:'sehim sınırı −'+nf(dlim,1)+' mm'}}];
   if(Math.abs(umax)>.01)panels.push({name:'Yanal yer değiştirme u(x)',unit:'mm',xs,ys:u_,color:'#7d3c98',fmt:x=>nf(x,2)+' mm'});
+  if(ec)panels.push({name:'Kaçık yükten dönme φ(x)',unit:'°',xs,ys:ec.ts.phi.map(deg),color:'#d98a00',fmt:x=>nf(x,2)+'°'});
   const figC=figCurves(L,panels);
   const figD=figDispVec(umax*(Math.abs(umax)>=Math.abs(u_[iv])?1:1),vmax,theta,'En büyük bileşenler ayrı noktalarda olabilir.');
   const tiles=tilesH([
-    {t:'En büyük gerilme',v:nf(sMax,0)+' MPa',s:'izin verilen '+nf(sA,0)+' MPa',c:sevCls(util)},
-    {t:'Gerilme kullanımı',v:'%'+nf(util*100,0),s:util>1?'YETERSİZ':'yük çarpanı '+nf(lam,2)+'× kadar artırılabilir',c:sevCls(util)},
+    {t:ec?'En büyük eşdeğer gerilme (burulma dahil)':'En büyük gerilme',v:nf(ec?uC*sA:sMax,0)+' MPa',s:(ec?'yalnız eğilme '+nf(sMax,0)+' · ':'')+'izin verilen '+nf(sA,0)+' MPa',c:sevCls(uC)},
+    {t:'Gerilme kullanımı',v:'%'+nf(uC*100,0),s:uC>1?'YETERSİZ':'yük çarpanı '+nf(lamC,2)+'× kadar artırılabilir',c:sevCls(uC)},
+    ...(ec?[{t:'Kaçık yükten dönme',v:nf(ec.rot,2)+'°',s:'yük, kayma merkezinden '+nf(Math.abs(ec.e),1)+' mm kaçık',c:ec.rot>5?'bad':''}]:[]),
     {t:'En büyük sehim',v:nf(Math.abs(vmax),1)+' mm',s:'sınır '+nf(dlim,1)+' mm (%'+nf(Math.abs(vmax)/dlim*100,0)+')',c:sevCls(Math.abs(vmax)/dlim)},
     {t:'Yanal yer değiştirme',v:nf(Math.abs(umax),1)+' mm',s:'bileşke '+nf(dres,1)+' mm'},
     {t:'En büyük moment',v:nf(Math.max(Math.abs(Mp),Math.abs(Mn))/1e6,2)+' kN·m',s:'x = '+nf(Mp>=Math.abs(Mn)?res.xMmax:res.xMmin,0)+' mm'},
@@ -1387,12 +1478,15 @@ function t1Html(){
     ['Kesme alanı (düşey / yatay)',nf(Av.X/100,2)+' / '+nf(Av.Y/100,2)+' cm²']]);
   const rt=res.R.map(r=>`${nf(Math.abs(r.R)/1000,2)} kN (x = ${nf(r.x,0)}${r.t==='fix'?', Mr = '+nf(Math.abs(r.Mr)/1e6,2)+' kN·m':''})`).join('<br>');
   let warn='';if(Math.abs(theta)>.01&&Math.abs(p.Ixy)>1e-6*p.Ix)warn+='<div class="warnbox">Kesit simetrik değil veya eksen asal eksenden farklı: iki eksenli eğilme oluşur, yer değiştirme yükün yönünden farklı olabilir (şekilde gösterilmiştir).</div>';
-  if(type==='custom'&&!sec.tors)warn+='';
+  if(type==='custom'&&!sec.tors)warn+='<div class="warnbox">Özel kesitte kayma merkezi ve kaçık yük burulması hesaplanmaz.</div>';
+  if(ec&&uC>1&&util<=1)warn+='<div class="badbox">Yalnız eğilme hesabı uygun görünüyor, ama yükün kaçıklığından gelen burulma eklenince kesit YETERSİZ.</div>';
+  if(ec&&ec.rot>5)warn+='<div class="warnbox">Dönme 5° değerini aşıyor: küçük açı varsayımı geçerliliğini yitirir. Yükü kayma merkezine yaklaştır, dönmeyi tut veya kapalı kesit / çift U kullan.</div>';
+  const ecH=ec?`<div class="card"><h3>Kaçık yük ve burulma (kayma merkezi)</h3>${tblH([['Kayma merkezinin gövde eksenine uzaklığı',nf(Math.abs(sh.xs-sh.ref),1)+' mm'+(sh.xs<sh.ref-1e-9?' (sırt tarafında)':'')],['Yükün kayma merkezine kaçıklığı',nf(Math.abs(ec.e),1)+' mm'],['Toplam burulma momenti (yük × kaçıklık)',nf(ec.T0/1e6,3)+' kN·m'],['Burulma sabiti J / çarpılma sabiti Iw',nf(sec.tors.J/1e4,2)+' cm⁴ / '+nf(sh.Iw/1e6,0)+' cm⁶'],['Serbest burulma kayma gerilmesi',nf(ec.tsv,1)+' MPa'],['Çarpılma normal gerilmesi',nf(ec.sw,1)+' MPa'],['Eşdeğer gerilme (eğilme + kesme + burulma)',nf(ec.seq,1)+' MPa (x = '+nf(ec.x,0)+' mm)'],['Kullanım','%'+nf(ec.seq/sA*100,0)],['En büyük dönme',nf(ec.rot,2)+'°']])}<div class="note" style="margin-top:6px">${TORS_NOTE}</div></div>`:'';
   return tiles+warn+`<div class="figs2"><div class="card"><h3>Kesit, eksenler ve gerilme</h3>${fig1}</div><div class="card"><h3>Kesit özellikleri</h3>${prop}<div style="margin-top:8px" class="note"><b>Mesnet tepkileri</b><br>${rt}</div></div></div>`+
     `<div class="card"><h3>Yük, tepki ve şekil değiştirme</h3>${figB}${figP}</div>`+
     `<div class="card"><h3>İç kuvvetler ve yer değiştirme</h3>${figC}</div>`+
-    `<div class="card"><h3>Yer değiştirme yönü</h3>${figD}</div>`+tors+
-    `<div class="card note">Elastik, doğrusal Euler–Bernoulli kiriş; kendi ağırlık hesaba katılmamıştır. Kök yarıçapları ve çarpılma (warping) ihmal edilir. Yanal burulmalı burkulma, yerel burkulma ve yorulma için <b>Treyler / Şasi</b> sekmesine bak.</div>`;
+    `<div class="card"><h3>Yer değiştirme yönü</h3>${figD}</div>`+ecH+tors+
+    `<div class="card note">Elastik, doğrusal Euler–Bernoulli kiriş; kendi ağırlık hesaba katılmamıştır. Kök yarıçapları ihmal edilir; elle girilen ek burulmada çarpılma (warping) da ihmal edilir. Yanal burulmalı burkulma, yerel burkulma ve yorulma için <b>Treyler / Şasi</b> sekmesine bak.</div>`;
 }
 /* ===== ui2.js ===== */
 /* =====================  SEKME 2: KAYNAK  ===================== */
@@ -1515,6 +1609,8 @@ function t3Panel(){
   ${acc('3 · Malzeme',`${matBlock('t')}${fld('t_sf','Güvenlik katsayısı SF',1.5,{min:1})}`,true)}
   ${acc('4 · Boy, mesnet ve yükler',`
     <div class="row3">${fld('t_L','Şasi boyu L (mm)',12000,{min:1})}${fld('t_x1','Ön mesnet x₁ (kingpin, mm)',1300,{min:0})}${fld('t_x2','Arka mesnet x₂ (aks grubu, mm)',10200,{min:0})}</div>
+    ${fld('t_ex','Yükün yatay konumu (mm)',0,{hint:EX_HINT+' Yük, ekipman ve ek ölü yük için geçerlidir.'})}
+    ${selh('t_tm','Kirişin dönmesini ne tutuyor?',[['trav','Traversler (aralık: Bölüm 5, Lb)'],['mesnet','Yalnız ön ve arka mesnet']],'trav')}
     <div class="row3">${fld('t_pay','Yük (kg)',24000,{min:0})}${fld('t_pa','Yük başlangıcı x (mm)',1500)}${fld('t_pb','Yük bitişi x (mm)',11500)}</div>
     <div class="row2">${fld('t_e1','Ekipman 1 (kg)',0,{min:0})}${fld('t_e1x','Konum x (mm)',6000)}</div>
     <div class="row2">${fld('t_e2','Ekipman 2 (kg)',0,{min:0})}${fld('t_e2x','Konum x (mm)',8000)}</div>
@@ -1555,7 +1651,7 @@ function t3Init(){
 function readP(){
   const type=$('t_sec').value,cmp={};['C','Mn','Cr','Mo','V','Ni','Cu'].forEach(k=>cmp[k]=num('t_c'+k)||0);
   const matId=$('t_mat').value;
-  return {type,v:readDims('t',type),customTxt:$('t_custom')?$('t_custom').value:'',n:num('t_n'),psi:num('t_psi'),loss:num('t_loss')||0,d0:num('t_d0')||0,nh:num('t_nh')||0,phi:num('t_phi')||0,
+  return {type,v:readDims('t',type),customTxt:$('t_custom')?$('t_custom').value:'',n:num('t_n'),psi:num('t_psi'),loss:num('t_loss')||0,d0:num('t_d0')||0,nh:num('t_nh')||0,phi:num('t_phi')||0,ex:num('t_ex')||0,tm:$('t_tm').value,
    mat:matId,cfy:num('t_cfy'),cfu:num('t_cfu'),cE:num('t_cE'),crho:num('t_crho'),SF:num('t_sf'),
    L:num('t_L'),x1:num('t_x1'),x2:num('t_x2'),payload:num('t_pay')||0,pa:num('t_pa'),pb:num('t_pb'),eq1:num('t_e1')||0,eq1x:num('t_e1x'),eq2:num('t_e2')||0,eq2x:num('t_e2x'),deadExtra:num('t_dead')||0,kdyn:num('t_kd'),
    dspan:num('t_dsp'),dcant:num('t_dcn'),Lb:num('t_Lb'),lb:num('t_lb'),as:num('t_as')||0,c1:1,
@@ -1589,8 +1685,8 @@ function t3Summary(R){
 function damageMarkers(R){
   const rowU=id=>{const r=R.rows.find(q=>q.id===id);return r?r.u:0},ro=id=>R.rows.find(q=>q.id===id);
   const mk=[],c=R.cur,sigA=R.sigA,ex=R.ext,gabs=Math.max(Math.abs(ex.gmax),Math.abs(ex.gmin));
-  const uMid=Math.max(rowU('bend'),rowU('net'),rowU('ltb'),rowU('haz'),rowU('local'));
-  const midIds=['bend','net','ltb','haz','local'].filter(i=>ro(i)).sort((a,b)=>rowU(b)-rowU(a));
+  const uMid=Math.max(rowU('bend'),rowU('tors'),rowU('net'),rowU('ltb'),rowU('haz'),rowU('local'));
+  const midIds=['bend','tors','net','ltb','haz','local'].filter(i=>ro(i)).sort((a,b)=>rowU(b)-rowU(a));
   mk.push({n:1,x:c.xMp,u:uMid,t:'Şasi ortası – en büyük eğilme bölgesi',w:'x = '+nf(c.xMp,0)+' mm',e:ro(midIds[0]).eff});
   const uH=Math.abs(c.Mn)*gabs/sigA;
   if(uH>.2)mk.push({n:mk.length+1,x:c.xMn,u:uH,t:'Çıkma / mesnet üstü – ters eğilme',w:'x = '+nf(c.xMn,0)+' mm',e:'Üst flanş çekmeye çalışır; burada dikiş ucu veya delik varsa çatlak başlar.'});
@@ -1616,7 +1712,7 @@ function mapHTML(R,lam){
   const evH=ev.length?`<div class="badbox"><b>Bu yük çarpanında (${nf(lam,2)}×) gerçekleşir:</b><ul style="margin:4px 0 0 18px">${ev.map(l=>`<li>${nf(l.lam,2)}× → ${esc(l.label)}</li>`).join('')}</ul></div>`:`<div class="okbox">Bu yük çarpanında (${nf(lam,2)}×) şasi elastik sınırlar içinde kalır.</div>`;
   return `<div class="card"><h3>Yer değiştirme ve hasar haritası</h3>
    <label>Yük çarpanı (mevcut tasarım yüküne göre): <b>${nf(lam,2)}×</b> <input type="range" id="t_lam" min="0.2" max="3" step="0.05" value="${lam}"></label>
-   ${figH(fig,'Renk: yeşil &lt; %50 · açık yeşil &lt; %80 · sarı &lt; %100 · kırmızı ≥ %100 gerilme kullanımı. Çizgi, kirişin şekil değiştirmiş halidir.')}${evH}
+   ${figH(fig,'Renk: yeşil &lt; %50 · açık yeşil &lt; %80 · sarı &lt; %100 · kırmızı ≥ %100 gerilme kullanımı. Çizgi, kirişin şekil değiştirmiş halidir.'+(R.tq?' Çizgi rengi yalnız eğilmeyi gösterir; kaçık yük burulması tabloda ve A bölümündedir.':''))}${evH}
    ${markerTable(mk)}</div>`;
 }
 function markerTable(mk){
@@ -1624,8 +1720,8 @@ function markerTable(mk){
 }
 /* ===== report.js ===== */
 /* =====================  RAPOR BÖLÜMLERİ  ===================== */
-const REF={bend:'EN 1993-1-1 §6.2.5',net:'EN 1993-1-1 §6.2.3',haz:'EN 1993-1-12 / üretici',shear:'EN 1993-1-1 §6.2.6; EN 1993-1-5 §5',crip:'EN 1993-1-5 §6',ltb:'EN 1993-1-1 §6.3.2',local:'EN 1993-1-1 §5.5; EN 1993-1-5 §4',defl:'Proje sınırı (EN 1993-1-1 NA)',weld:'EN 1993-1-8 §4.5',fat:'EN 1993-1-9'};
-const MODEFIG={bend:'yield',net:'net',haz:'haz',shear:'shear',crip:'crip',ltb:'ltb',local:'local',defl:'yield',weld:'weld',fat:'fatigue'};
+const REF={bend:'EN 1993-1-1 §6.2.5',tors:'EN 1993-1-1 §6.2.7',net:'EN 1993-1-1 §6.2.3',haz:'EN 1993-1-12 / üretici',shear:'EN 1993-1-1 §6.2.6; EN 1993-1-5 §5',crip:'EN 1993-1-5 §6',ltb:'EN 1993-1-1 §6.3.2',local:'EN 1993-1-1 §5.5; EN 1993-1-5 §4',defl:'Proje sınırı (EN 1993-1-1 NA)',weld:'EN 1993-1-8 §4.5',fat:'EN 1993-1-9'};
+const MODEFIG={bend:'yield',tors:'tors',net:'net',haz:'haz',shear:'shear',crip:'crip',ltb:'ltb',local:'local',defl:'yield',weld:'weld',fat:'fatigue'};
 const sec3=(t,inner)=>`<div class="card"><h3>${t}</h3>${inner}</div>`;
 const stChip=u=>`<span class="chip ${u<=.8?'ok':u<=1?'warn':'bad'}">${u<=.8?'UYGUN':u<=1?'SINIRDA':'YETERSİZ'}</span>`;
 
@@ -1641,12 +1737,14 @@ function engBody(R){
     `<div class="gal">${R.rows.map(r=>`<div><div style="font-weight:650;font-size:13px;color:${utilColor(r.u)}">${esc(r.n)}</div>${figMode(MODEFIG[r.id],utilColor(r.u))}<p><b>%${nf(r.u*100,0)}</b> · ${esc(r.sev)}</p><p>${esc(r.eff)}</p></div>`).join('')}</div>`);
   /* C. Kesit */
   const pr=R.prD;
-  h+=sec3('C · Kesit, atalet momenti ve gerilme dağılımı',`<div class="figs2">${figH(figSection(R.secD.parts,pr,{dc:R.dc,ext:R.ext,phi:P.phi,showMap:true,Mmax:R.cur.Mp,Mmin:R.cur.Mn,sigA:R.cur.sT,sigB:R.cur.sC}))}
+  h+=sec3('C · Kesit, atalet momenti ve gerilme dağılımı',`<div class="figs2">${figH(figSection(R.secD.parts,pr,{dc:R.dc,ext:R.ext,phi:P.phi,showMap:true,Mmax:R.cur.Mp,Mmin:R.cur.Mn,sigA:R.cur.sT,sigB:R.cur.sC,sc:R.tq?{x:R.tq.sh.xs,y:R.tq.sh.ys,lx:R.tq.sh.ref+(P.ex||0)}:null}))}
     <div>${tblH([['Alan A',nf(pr.A/100,2)+' cm²'],['Kiriş ağırlığı',nf(R.mass0,1)+' kg/m (kiriş başına)'],['Ix',nf(pr.Ix/1e4,0)+' cm⁴'],['Iy',nf(pr.Iy/1e4,0)+' cm⁴'],['Ixy',nf(pr.Ixy/1e4,0)+' cm⁴'],['Asal eksen açısı',nf(pr.thp,2)+'°'],
       ['Wx üst / alt',nf(pr.Ix/(pr.ymax-pr.yc)/1e3,0)+' / '+nf(pr.Ix/(pr.yc-pr.ymin)/1e3,0)+' cm³'],['Plastik mukavemet momenti Zp',nf(R.Zp/1e3,0)+' cm³'],['Kullanılan akma sınırı',nf(R.fy,0)+' MPa (t = '+nf(R.tmax,0)+' mm)'],['İzin verilen gerilme fy/SF',nf(R.sigA,0)+' MPa'],
-      ['En büyük çekme / basınç gerilmesi',nf(R.cur.sT,0)+' / '+nf(R.cur.sC,0)+' MPa'],['Çarpılma (warping) ve kök yarıçapı','ihmal edildi']])}
+      ['En büyük çekme / basınç gerilmesi',nf(R.cur.sT,0)+' / '+nf(R.cur.sC,0)+' MPa'],['Kök yarıçapı','ihmal edildi']])}
     ${P.nh>0?`<div class="warnbox">Delik: ${P.nh}×Ø${nf(P.d0,0)} mm → alt flanşta net kesit atalet kaybı %${nf((1-1/R.fNet)*100,0)}; net kesit gerilmesi %${nf(R.rows.find(r=>r.id==='net').u*100,0)} kullanım.</div>`:''}
     ${P.loss>0?`<div class="warnbox">Kesit daralması: kalınlıklar %${nf(P.loss,0)} azaltılmış kesitle hesaplandı (Ix kaybı %${nf((1-R.prD.Ix/R.pr0.Ix)*100,0)}).</div>`:''}</div></div>`);
+  if(R.tq){const q=R.tq,c=R.cur;h+=sec3('C2 · Kaçık yük ve burulma (kayma merkezi)',tblH([['Kayma merkezinin gövde eksenine uzaklığı',nf(Math.abs(q.sh.xs-q.sh.ref),1)+' mm'+(q.sh.xs<q.sh.ref-1e-9?' (sırt tarafında)':'')],['Yükün yatay konumu (gövde ekseninden)',nf(P.ex||0,1)+' mm'],['Yükün kayma merkezine kaçıklığı',nf(Math.abs(q.eL),1)+' mm'],['Dönmeyi tutan',P.tm==='mesnet'?'yalnız ön ve arka mesnet':'traversler, aralık '+nf(P.Lb,0)+' mm'],['Toplam burulma momenti, statik (1 kiriş)',nf(q.T0/1e6,2)+' kN·m'],['Serbest burulma kayma gerilmesi',nf(c.tsv,1)+' MPa'],['Çarpılma normal gerilmesi',nf(c.sw,1)+' MPa'],['Eşdeğer gerilme / izin verilen',nf(c.seq,0)+' / '+nf(R.sigA,0)+' MPa'],['En büyük dönme (servis yükü)',nf(c.rot,2)+'°']])+
+    `<div class="note" style="margin-top:6px">${TORS_NOTE} Güvenli tarafta kalmak için en büyük eğilme, kesme ve burulma aynı kesitte kabul edilir${P.tm==='mesnet'?'':'; ekipman iki traversin ortasında varsayılır'}.</div>`)}
   /* D. İç kuvvetler ve çökme */
   const comb=R.comb(1,true),cs=R.comb(1,false),xs=R.dead.x;
   const vTot=R.dead.w1.map((w,i)=>(w+R.live.w1[i])*R.Cv/R.E),uTot=R.dead.w1.map((w,i)=>-(w+R.live.w1[i])*R.Cu/R.E);
@@ -1689,7 +1787,7 @@ function engBody(R){
     ['Alın dikişi enine büzülme (tipik)','V ağızda ≈ 1–2 mm; X ağızda ≈ 1 mm (ek yeri boyuna pay bırak)'],['Köşe dikişi açısal çarpılma (tipik)','dikiş başına ≈ 1–2° (flanşta kemerlenme): ters yönde ön gerdirme/sıkma'],['Boyuna büzülme (tipik)','sürekli köşe dikişte ≈ 0,1 mm/m dikiş'],['Boyut toleransı','çizimde yoksa EN ISO 13920 (B–F sınıfı); doğrusallık ve gönye ölçümü zorunlu']])+
     `<div class="note">Büzülme ve çarpılma değerleri genel pratik kurallarıdır; seri imalatta ilk numune ölçümüyle düzeltilmelidir.</div>`);
   /* K. Standartlar */
-  h+=sec3('K · Dayanak standartlar ve sınırlamalar',`<ul class="note" style="margin:0 0 0 18px"><li>Dayanım: EN 1993-1-1, EN 1993-1-5, EN 1993-1-8, EN 1993-1-9 (bkz. Standartlar sekmesi; 2. nesil sürümler yayımlanmıştır, projede yürürlükteki sürüm ve Ulusal Ek esastır).</li><li>İmalat/kalite: EN 1090-2:2018+A1:2024, EN ISO 3834-2, EN ISO 5817:2023, EN ISO 15614-1, EN ISO 9606-1.</li><li>Elastik doğrusal analiz; çarpılma (warping), dinamik tepki spektrumu, burulma ve yanal yük etkileri sadeleştirilmiştir. Araç tip onayı (R 55, 2018/858 vb.) ayrıca gerekir.</li><li><b>Bu program ön boyutlandırma ve kontrol aracıdır; nihai tasarım ve üretim onayı yetkili mühendise aittir.</b></li></ul>`);
+  h+=sec3('K · Dayanak standartlar ve sınırlamalar',`<ul class="note" style="margin:0 0 0 18px"><li>Dayanım: EN 1993-1-1, EN 1993-1-5, EN 1993-1-8, EN 1993-1-9 (bkz. Standartlar sekmesi; 2. nesil sürümler yayımlanmıştır, projede yürürlükteki sürüm ve Ulusal Ek esastır).</li><li>İmalat/kalite: EN 1090-2:2018+A1:2024, EN ISO 3834-2, EN ISO 5817:2023, EN ISO 15614-1, EN ISO 9606-1.</li><li>Elastik doğrusal analiz; kaçık yük burulması, dinamik tepki spektrumu ve yanal yük etkileri sadeleştirilmiştir. Araç tip onayı (R 55, 2018/858 vb.) ayrıca gerekir.</li><li><b>Bu program ön boyutlandırma ve kontrol aracıdır; nihai tasarım ve üretim onayı yetkili mühendise aittir.</b></li></ul>`);
   return h;
 }
 /* Prosedür bölümü (treyler) */
@@ -1739,6 +1837,7 @@ function fieldReport(R){
    <tr><th>Arka/ön çıkma ucunun sarkması</th><td>${nf(R.e1.vTip,1)} mm &nbsp; (izin verilen en çok ${nf(R.limTip,1)} mm)</td></tr>
    <tr><th>Üretimde kirişe verilecek ön yay (kambur)</th><td><b>${nf(Math.ceil(R.camber/5)*5,0)} mm yukarı doğru</b> (boş şasi ortası uçlardan bu kadar yüksek olmalı)</td></tr></table>
    <h2>2) Dikkat edilecek yerler</h2>${markerTable(mk)}
+   ${R.tq?`<div class="${R.cur.tors>1?'badbox':'warnbox'}"><b>Kiriş dönmek ister:</b> yük, kayma merkezinden ${nf(Math.abs(R.tq.eL),0)} mm kaçık. ${P.tm==='mesnet'?'Hesap, arada dönmeyi tutan travers olmadığını kabul eder.':'Traversleri en çok '+nf(P.Lb,0)+' mm arayla, kirişin dönmesini tutacak şekilde bağla.'} Yükü hesaptaki yerinden daha dışarı asma.</div>`:''}
    <h2>3) Yük artarsa ne olur?</h2>${figH(ladder,'1× = şu anki yük. Sağdaki her işaret, yük o kata çıkarsa başlayan olayı gösterir. Önce esneme, sonra kalıcı eğilme, en son çökme/kopma gelir.')}
    <div class="${R.levels.some(l=>l.lam<1.25)?'warnbox':'okbox'}">${R.levels.some(l=>l.lam<1.25)?'<b>Dikkat:</b> yük %25 artınca bile bir sınıra ulaşılıyor. Fazla yükleme yapma.':'Yük %25 artsa da ani bir hasar beklenmez; yine de fazla yükleme yapma.'}</div>
    <h2 class="pgbrk">4) Kaynak talimatı</h2>
@@ -1764,7 +1863,7 @@ function engReport(R){
   const P=R.P,dateS=new Date().toLocaleDateString('tr-TR');
   return `<div class="report"><h1>Mühendislik Hesap Raporu</h1><div class="note">Kaynaklı şasi kirişi – mukavemet, kaynak, yorulma ve kalite planı</div>
    <table class="g" style="margin-top:8px"><tr><th>Proje</th><td>${esc(P.name)}</td><th>Rapor no</th><td>${esc(P.doc)}</td></tr><tr><th>Tarih</th><td>${dateS}</td><th>Hazırlayan</th><td>${esc(P.by)}</td></tr></table>
-   <h2>Girdi özeti</h2>${tblH([['Kesit',SECDEFS[P.type].name+' — '+Object.entries(P.v).map(([k,v])=>k+'='+nf(v,1)).join(', ')+' mm'],['Malzeme',R.m.nm+' ('+R.m.std+'), fy = '+nf(R.fy,0)+' MPa, fu ≥ '+nf(R.fu,0)+' MPa, E = '+nf(R.E,0)+' MPa'],['Boy / mesnetler','L = '+nf(P.L,0)+' mm; x₁ = '+nf(P.x1,0)+' mm; x₂ = '+nf(P.x2,0)+' mm'],['Yük','yük '+nf(P.payload,0)+' kg ['+nf(P.pa,0)+'–'+nf(P.pb,0)+' mm]; ekipman '+nf(P.eq1,0)+' + '+nf(P.eq2,0)+' kg; ek ölü '+nf(P.deadExtra,0)+' kg'],['Katsayılar','SF = '+P.SF+'; dinamik = '+P.kdyn+'; ψ = '+P.psi+'; kiriş sayısı = '+R.n+'; θ = '+P.phi+'°'],['Kalınlık kaybı / delik',nf(P.loss,0)+' % / '+P.nh+'×Ø'+nf(P.d0,0)+' mm']])}
+   <h2>Girdi özeti</h2>${tblH([['Kesit',SECDEFS[P.type].name+' — '+Object.entries(P.v).map(([k,v])=>k+'='+nf(v,1)).join(', ')+' mm'],['Malzeme',R.m.nm+' ('+R.m.std+'), fy = '+nf(R.fy,0)+' MPa, fu ≥ '+nf(R.fu,0)+' MPa, E = '+nf(R.E,0)+' MPa'],['Boy / mesnetler','L = '+nf(P.L,0)+' mm; x₁ = '+nf(P.x1,0)+' mm; x₂ = '+nf(P.x2,0)+' mm'],['Yük','yük '+nf(P.payload,0)+' kg ['+nf(P.pa,0)+'–'+nf(P.pb,0)+' mm]; ekipman '+nf(P.eq1,0)+' + '+nf(P.eq2,0)+' kg; ek ölü '+nf(P.deadExtra,0)+' kg'],['Katsayılar','SF = '+P.SF+'; dinamik = '+P.kdyn+'; ψ = '+P.psi+'; kiriş sayısı = '+R.n+'; θ = '+P.phi+'°; yükün yatay konumu = '+nf(P.ex||0,0)+' mm'],['Kalınlık kaybı / delik',nf(P.loss,0)+' % / '+P.nh+'×Ø'+nf(P.d0,0)+' mm']])}
    ${engBody(R)}
    <div class="sig"><div>Hazırlayan</div><div>Kontrol eden</div><div>Onaylayan</div><div>Tarih / mühür</div></div></div>`;
 }

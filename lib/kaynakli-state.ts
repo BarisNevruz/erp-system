@@ -111,6 +111,16 @@ export function restoreState(doc: Document, state: SavedState): { applied: numbe
   }
 
   let m = byId();
+  // Kayıttan sonra programa eklenen alanlar: önceki hesaptan kalan değer yerine varsayılana döner.
+  m.forEach((el, id) => {
+    if (id in state.fields || el.type === "button" || el.type === "file") return;
+    if (el.tagName === "SELECT") {
+      const opts = Array.from((el as HTMLSelectElement).options);
+      el.value = (opts.find((o) => o.defaultSelected) ?? opts[0])?.value ?? "";
+    } else if (el.type !== "checkbox" && el.type !== "radio") {
+      el.value = (el as HTMLInputElement).defaultValue;
+    }
+  });
   const missing: string[] = [];
   let applied = 0;
   state.order.forEach((id) => {
