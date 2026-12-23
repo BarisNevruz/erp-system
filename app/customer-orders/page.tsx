@@ -10,6 +10,14 @@ type CustomerOrder = {
   siparis_no?: string;
   is_emri_no?: string | null;
   toplam_kg?: number | string | null;
+  ulke?: string | null;
+  ms?: string | null;
+  sac_kesim_talep_tarihi?: string | null;
+  tedarik_termin_tarihi?: string | null;
+  proje_parca_kodu?: string | null;
+  plan_baslama_tarihi?: string | null;
+  plan_bitis_tarihi?: string | null;
+  kg_notu?: string | null;
   musteri: string;
   proje_adi?: string;
   urun_tipi?: string;
@@ -28,6 +36,8 @@ type SelectItem = {
 
 const emptyForm = {
   siparis_no: "",
+  ulke: "",
+  ms: "",
   musteri: "",
   proje_adi: "",
   urun_tipi: "",
@@ -128,6 +138,8 @@ export default function CustomerOrdersPage() {
     const payload = {
       siparis_no: form.siparis_no,
       musteri: form.musteri,
+      ulke: form.ulke.trim() || null,
+      ms: form.ms || null,
       proje_adi: form.proje_adi || "",
       urun_tipi: form.urun_tipi || "",
       adet: Number(form.adet) || 1,
@@ -163,6 +175,8 @@ export default function CustomerOrdersPage() {
     setForm({
       siparis_no: order.siparis_no || "",
       musteri: order.musteri || "",
+      ulke: order.ulke || "",
+      ms: order.ms || "",
       proje_adi: order.proje_adi || "",
       urun_tipi: order.urun_tipi || "",
       adet: Number(order.adet) || 1,
@@ -270,6 +284,7 @@ export default function CustomerOrdersPage() {
       ${order.siparis_no || ""}
       ${order.is_emri_no || ""}
       ${order.musteri || ""}
+      ${order.ulke || ""}
       ${order.proje_adi || ""}
       ${order.urun_tipi || ""}
       ${order.aciklama || ""}
@@ -286,12 +301,19 @@ export default function CustomerOrdersPage() {
       "Sipariş No": o.siparis_no || "",
       "İş Emri No": o.is_emri_no || "",
       Müşteri: o.musteri || "",
+      Ülke: o.ulke || "",
+      "M/S": o.ms || "",
       Proje: o.proje_adi || "",
       "Ürün Tipi": o.urun_tipi || "",
       Adet: o.adet || 1,
       "Toplam KG": o.toplam_kg ?? "",
       "Sipariş Tarihi": o.siparis_tarihi || "",
       Termin: o.termin_tarihi || "",
+      "Sac Kesim Talep": o.sac_kesim_talep_tarihi || "",
+      "Tedarik Termin": o.tedarik_termin_tarihi || "",
+      "Planlanan Başlama": o.plan_baslama_tarihi || "",
+      "Planlanan Bitiş": o.plan_bitis_tarihi || "",
+      "Proje Parça Kodu": o.proje_parca_kodu || "",
       Durum: o.durum || "",
       Açıklama: o.aciklama || "",
     }));
@@ -356,6 +378,23 @@ export default function CustomerOrdersPage() {
                     {c.name}
                   </option>
                 ))}
+              </select>
+
+              <input
+                value={form.ulke}
+                onChange={(e) => setForm({ ...form, ulke: e.target.value })}
+                placeholder="Ülke"
+                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
+              />
+
+              <select
+                value={form.ms}
+                onChange={(e) => setForm({ ...form, ms: e.target.value })}
+                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
+              >
+                <option value="">M/S (belirtilmedi)</option>
+                <option value="M">M (müşteri siparişi)</option>
+                <option value="S">S (stok)</option>
               </select>
 
               <input
@@ -485,12 +524,15 @@ export default function CustomerOrdersPage() {
                     <th className="px-2 py-1.5 text-left">Başlangıç No</th>
                     <th className="px-2 py-1.5 text-left">İş Emri No</th>
                     <th className="px-2 py-1.5 text-left">Müşteri</th>
+                    <th className="px-2 py-1.5 text-left">Ülke</th>
+                    <th className="px-2 py-1.5 text-left">M/S</th>
                     <th className="px-2 py-1.5 text-left">Proje</th>
                     <th className="px-2 py-1.5 text-left">Ürün Tipi</th>
                     <th className="px-2 py-1.5 text-left">Adet</th>
                     <th className="px-2 py-1.5 text-left">Toplam KG</th>
                     <th className="px-2 py-1.5 text-left">Sipariş Tarihi</th>
                     <th className="px-2 py-1.5 text-left">Termin</th>
+                    <th className="px-2 py-1.5 text-left">Planlama</th>
                     <th className="px-2 py-1.5 text-left">Durum</th>
                     <th className="px-2 py-1.5 text-left">Açıklama</th>
                     <th className="px-2 py-1.5 text-left">İşlem</th>
@@ -512,6 +554,8 @@ export default function CustomerOrdersPage() {
                       <td className="px-2 py-1.5 text-slate-700">
                         {order.musteri || "-"}
                       </td>
+                      <td className="px-2 py-1.5 text-slate-700">{order.ulke || "-"}</td>
+                      <td className="px-2 py-1.5 text-slate-700">{order.ms || "-"}</td>
                       <td className="px-2 py-1.5 text-slate-700">
                         {order.proje_adi || "-"}
                       </td>
@@ -531,6 +575,16 @@ export default function CustomerOrdersPage() {
                       </td>
                       <td className="px-2 py-1.5 text-slate-700">
                         {order.termin_tarihi || "-"}
+                      </td>
+                      <td className="px-2 py-1.5 text-slate-600 text-xs leading-snug whitespace-nowrap">
+                        {order.sac_kesim_talep_tarihi && <div>Sac talep: {order.sac_kesim_talep_tarihi}</div>}
+                        {order.tedarik_termin_tarihi && <div>Tedarik: {order.tedarik_termin_tarihi}</div>}
+                        {(order.plan_baslama_tarihi || order.plan_bitis_tarihi) && (
+                          <div>Plan: {order.plan_baslama_tarihi || "?"} → {order.plan_bitis_tarihi || "?"}</div>
+                        )}
+                        {order.proje_parca_kodu && <div>Parça: {order.proje_parca_kodu}</div>}
+                        {order.kg_notu && <div className="text-amber-700" title={order.kg_notu}>Kg notu var</div>}
+                        {!order.sac_kesim_talep_tarihi && !order.tedarik_termin_tarihi && !order.plan_baslama_tarihi && !order.plan_bitis_tarihi && !order.proje_parca_kodu && !order.kg_notu && "-"}
                       </td>
                       <td className="px-2 py-1.5">
                         <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">

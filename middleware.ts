@@ -47,6 +47,7 @@ export const config = {
     "/uretim/:path*",
     "/araclar/:path*",
     "/customer-orders/:path*",
+    "/sac-siparisleri/:path*",
     "/proje-siparis/:path*",
     "/proje-siparis-kayitlari/:path*",
     "/production-tracking/:path*",

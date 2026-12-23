@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import Sidebar from "@/components/Sidebar";
 import ImalatPanel from "./ImalatPanel";
+import AgirlikPanel from "./AgirlikPanel";
 import { supabase } from "@/lib/supabase";
 import {
   TARGETS,
@@ -13,6 +14,7 @@ import {
   dedupeKey,
   detectTarget,
   findHeaderRow,
+  imalatNumaralari,
   normalize,
 } from "@/lib/excel-import";
 
@@ -22,6 +24,8 @@ const SELECT_COLUMNS: Record<string, string> = {
   customer_orders: "siparis_no",
   project_orders: "proje_adi,urun_tipi,proje_siparis_tarihi",
   daily_activities: "activity_date,item_no,activity_text",
+  sac_siparisleri: "*",
+  ek_kesimler: "*",
 };
 
 function colLetter(i: number) {
@@ -102,6 +106,7 @@ export default function ExcelAktarPage() {
 
   const target = TARGETS.find((t) => t.key === targetKey) || TARGETS[0];
   const isImalat = target.special === "imalat";
+  const isAgirlik = target.special === "agirlik";
 
   const headers = useMemo(
     () => (rows[headerIdx] || []).map((c) => String(c ?? "").trim()),
@@ -167,7 +172,18 @@ export default function ExcelAktarPage() {
         return;
       }
       setSheets(all);
-      pickSheet(filled[0], all);
+      // Özet/rapor sayfaları yerine veri tablosuna en çok benzeyen sayfayı seç
+      let best = filled[0];
+      let bestScore = -Infinity;
+      for (const n of filled) {
+        const hs = (all[n][findHeaderRow(all[n])] || []).map((c) => String(c ?? "").trim());
+        const sc = detectTarget(hs)[0].score + Math.min(all[n].length, 50);
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = n;
+        }
+      }
+      pickSheet(best, all);
     } catch (err: any) {
       alert("Dosya okunamadı: " + (err?.message || err));
     }
@@ -196,6 +212,32 @@ export default function ExcelAktarPage() {
     try {
       const existing = await fetchAll(target.table, SELECT_COLUMNS[target.key]);
       const seen = new Set(existing.map((e) => dedupeKey(target, e)));
+      const byKey = new Map<string, any>();
+      if (target.updateExisting) existing.forEach((e) => byKey.set(dedupeKey(target, e), e));
+
+      // Mail kayıtlarını iş emrine bağlamak için: imalat numarası -> sipariş
+      const siparisBagi = new Map<string, { id: string; isEmri: string }>();
+      if (target.table === "sac_siparisleri") {
+        const [u, o] = await Promise.all([
+          fetchAll("production_tracking", "uretim_no,customer_order_id"),
+          fetchAll("customer_orders", "id,is_emri_no"),
+        ]);
+        const isEmriOf = new Map<string, string>(o.map((x: any) => [String(x.id), String(x.is_emri_no ?? "")]));
+        u.forEach((x: any) => {
+          const no = String(x.uretim_no ?? "").replace(/\D/g, "");
+          if (no && x.customer_order_id && !siparisBagi.has(no)) siparisBagi.set(no, { id: String(x.customer_order_id), isEmri: isEmriOf.get(String(x.customer_order_id)) || "" });
+        });
+      }
+      const bagla = (rec: Record<string, unknown>) => {
+        if (target.table !== "sac_siparisleri") return;
+        const hit = imalatNumaralari(rec.imalat_no).map((n) => siparisBagi.get(n)).find(Boolean);
+        if (hit) {
+          rec.customer_order_id = hit.id;
+          rec.is_emri_no = hit.isEmri || null;
+        }
+      };
+      const toUpdate: { id: string; patch: Record<string, unknown> }[] = [];
+      let unchanged = 0;
 
       const maxItem: Record<string, number> = {};
       if (target.key === "daily_activities") {
@@ -210,6 +252,26 @@ export default function ExcelAktarPage() {
 
       for (const r of valid) {
         const key = dedupeKey(target, r.record);
+        if (target.updateExisting && byKey.has(key)) {
+          const old = byKey.get(key);
+          const patch: Record<string, unknown> = {};
+          for (const f of target.fields) {
+            const nv = r.record[f.key];
+            if (nv === null || nv === "" || nv === undefined) continue; // boş hücre mevcut değeri silmez
+            const ov = old[f.key];
+            const same = f.type === "number" ? Math.abs(Number(ov) - Number(nv)) < 0.005 : String(ov ?? "") === String(nv);
+            if (!same) patch[f.key] = nv;
+          }
+          const birlesik: Record<string, unknown> = { ...old, ...patch };
+          bagla(birlesik);
+          if (birlesik.customer_order_id && String(old.customer_order_id ?? "") !== String(birlesik.customer_order_id)) {
+            patch.customer_order_id = birlesik.customer_order_id;
+            patch.is_emri_no = birlesik.is_emri_no;
+          }
+          if (Object.keys(patch).length) toUpdate.push({ id: String(old.id), patch });
+          else unchanged++;
+          continue;
+        }
         if (seen.has(key)) {
           duplicates++;
           continue;
@@ -223,6 +285,7 @@ export default function ExcelAktarPage() {
           rec.item_no = maxItem[d];
           rec.created_by = "Excel aktarımı";
         }
+        bagla(rec);
         toInsert.push(rec);
       }
 
@@ -244,9 +307,23 @@ export default function ExcelAktarPage() {
         inserted += chunk.length;
       }
 
+      let updated = 0;
+      for (let i = 0; i < toUpdate.length; i += 5) {
+        const res = await Promise.all(toUpdate.slice(i, i + 5).map((u) => supabase.from(target.table).update(u.patch).eq("id", u.id)));
+        const bad = res.find((x: any) => x.error);
+        if (bad) {
+          setResult({ ok: false, lines: [`Güncelleme hatası: ${(bad as any).error.message}`, `${inserted} kayıt eklendi, ${updated} kayıt güncellendi, geri kalanı yapılmadı. Aynı dosyayı tekrar yükleyebilirsiniz.`] });
+          setBusy(false);
+          return;
+        }
+        updated += res.length;
+      }
+
       saveMapping(target.key, mapping, headers);
 
       const lines = [`${inserted} kayıt eklendi.`];
+      if (updated) lines.push(`${updated} mevcut kayıt güncellendi.`);
+      if (unchanged) lines.push(`${unchanged} kayıt zaten aynı olduğu için değişmedi.`);
       if (duplicates) lines.push(`${duplicates} kayıt sistemde zaten olduğu için atlandı.`);
       if (invalid.length) lines.push(`${invalid.length} satır hatalı olduğu için eklenmedi.`);
       setResult({ ok: true, lines });
@@ -376,6 +453,13 @@ export default function ExcelAktarPage() {
                   missingRequired={missingRequired.length > 0}
                   onImported={() => saveMapping(target.key, mapping, headers)}
                 />
+              ) : isAgirlik ? (
+                <AgirlikPanel
+                  rows={rows}
+                  headerIdx={headerIdx}
+                  mapping={mapping}
+                  onImported={() => saveMapping(target.key, mapping, headers)}
+                />
               ) : (
               <>
               <h2 className="text-lg font-bold mt-8">Önizleme</h2>
@@ -386,7 +470,9 @@ export default function ExcelAktarPage() {
                     , <b className="text-red-700">{invalid.length}</b> satır hatalı (eklenmez)
                   </>
                 )}
-                . Sistemde zaten olan kayıtlar eklenirken atlanır.
+                . {target.updateExisting
+                  ? "Sistemde aynı kayıt varsa Excel'de dolu olan değerler üzerine yazılır, boş hücreler sistemdekini silmez."
+                  : "Sistemde zaten olan kayıtlar eklenirken atlanır."}
               </p>
 
               <div className="overflow-x-auto mt-3 border border-slate-200 rounded-xl">
