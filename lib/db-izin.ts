@@ -29,7 +29,7 @@ export const TABLOLAR = new Set([
   "production_area_entries", "production_assignments", "production_plan_tasks",
   "production_progress", "production_projects", "production_tracking", "production_workers",
   "profil_kesim_hesaplar", "profiles", "project_orders", "sac_siparisleri", "ek_kesimler",
-  "whatsapp_contacts", "whatsapp_groups",
+  "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi",
 ]);
 
 // uretim_yaz yetkisinin yazabildiği tablolar ve eylemler: günlük faaliyet, üretim aşama kaydı.
@@ -41,8 +41,12 @@ const URETIM_YAZAR: Record<string, readonly Eylem[]> = {
 
 export type Yetkiler = ReadonlySet<string>;
 
+// Değişiklik geçmişi: yalnız yönetici okur, tarayıcıdan hiç kimse yazamaz (kayıtları veritabanı tetikleyicisi tutar).
+export const DENETIMLI_TABLOLAR: readonly string[] = ["customer_orders", "production_tracking"];
+
 export function okuyabilirMi(y: Yetkiler, tablo: string): boolean {
   if (YASAK.has(tablo) || !TABLOLAR.has(tablo)) return false;
+  if (tablo === "degisiklik_gecmisi") return y.has("kullanici_yonet");
   if (ILETISIM.has(tablo)) {
     if (y.has("kisi_gor")) return true;
     return tablo === "whatsapp_groups" && y.has("uretim_yaz");
@@ -52,6 +56,7 @@ export function okuyabilirMi(y: Yetkiler, tablo: string): boolean {
 
 export function yazabilirMi(y: Yetkiler, tablo: string, eylem: Eylem): boolean {
   if (YASAK.has(tablo) || !TABLOLAR.has(tablo)) return false;
+  if (tablo === "degisiklik_gecmisi") return false;
   if (tablo === "profiles") return y.has("kullanici_yonet");
   if (KISI_YAZ.has(tablo)) return y.has("kisi_yaz");
   if (tablo === "meeting_decisions") return y.has("karar_yaz");

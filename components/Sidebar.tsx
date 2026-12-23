@@ -87,6 +87,7 @@ export default function Sidebar({
 
   const systemMenu: MenuItem[] = [
     { label: "Ayarlar", icon: "⚙️", path: "/settings", yetkiler: ["kullanici_yonet"] },
+    { label: "Değişiklik Geçmişi", icon: "🕘", path: "/degisiklik-gecmisi", yetkiler: ["kullanici_yonet"] },
     { label: "Mail Ayarları", icon: "✉️", path: "/mail-settings", yetkiler: ["kisi_gor"] },
   ];
 

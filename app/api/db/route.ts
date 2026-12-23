@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { adminClient } from "@/lib/supabase-admin";
 import { kimlikGetir } from "@/lib/yetki-sunucu";
-import { dogrula, type Cagri } from "@/lib/db-izin";
+import { dogrula, DENETIMLI_TABLOLAR, type Cagri } from "@/lib/db-izin";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -40,6 +40,15 @@ export async function POST(req: Request) {
   if (typeof sonuc === "string") return hata(sonuc, 403, "403");
 
   const cagrilar = govde.calls as Cagri[];
+
+  // Değişiklik geçmişinde "kim yaptı" bilgisi için: yazma işleminden hemen önce işlemi yapan kullanıcı not edilir.
+  if (sonuc.eylem !== "select" && DENETIMLI_TABLOLAR.includes(sonuc.tablo)) {
+    try {
+      await db.from("son_islem_kullanici").upsert({ id: 1, kullanici: email, zaman: new Date().toISOString() });
+    } catch {
+      /* geçmiş kaydı asıl işlemi engellemez */
+    }
+  }
   let q: any = db.from(sonuc.tablo);
   for (let i = 0; i < cagrilar.length; i++) {
     const [ad, arg] = cagrilar[i];
