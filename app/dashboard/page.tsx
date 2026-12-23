@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Sidebar from "@/components/Sidebar";
-import { exportXlsx, fileStamp, printPdf } from "@/lib/export";
+import { exportXlsx, fileStamp, printRapor, raporTablo } from "@/lib/export";
+import { htmlOlarak } from "@/lib/html-uret";
+import { sunumIndir } from "@/lib/pptx-sunum";
 import { materialTotals } from "@/lib/material-stats";
 import { isProductionDone } from "@/lib/production-status";
 
@@ -449,13 +451,46 @@ function mapDecision(r: any): Decision {
     ] as (string | number)[][];
   }
 
+  // Ekrandaki grafiklerin tek kaynağı: ekran, Excel, rapor ve sunum aynı listeyi kullanır.
+  function ekranGrafikleri() {
+    const TOP = 8;
+    const withKg = customerKgChart.filter((r) => r.value > 0);
+    const kgPie = withKg.slice(0, TOP).map((r) => ({ name: r.name, value: r.value }));
+    const rest = withKg.slice(TOP);
+    if (rest.length > 0) kgPie.push({ name: `Diğer (${rest.length} müşteri)`, value: rest.reduce((a, r) => a + r.value, 0) });
+    return [
+      { sayfa: "Müşteri Adet", baslik: "Müşteriye Göre Sipariş Adedi", tur: "pasta" as const, birim: "adet", ad: "Müşteri", deger: "Adet", veri: customerQtyChart },
+      { sayfa: "Ürün Adet", baslik: "Ürün Tipine Göre Adet", tur: "pasta" as const, birim: "adet", ad: "Ürün Tipi", deger: "Adet", veri: productQtyChart },
+      { sayfa: "Ürün KG", baslik: "Ürün Tipine Göre Toplam Ağırlık (KG)", tur: "pasta" as const, birim: "kg", ad: "Ürün Tipi", deger: "Toplam KG", veri: productKgPie },
+      { sayfa: "Malzeme KG", baslik: "Malzeme Çeşidine Göre Ağırlık (KG)", tur: "cubuk" as const, birim: "kg", ad: "Malzeme Çeşidi", deger: "KG", veri: materialChart },
+      { sayfa: "Malzeme Pasta", baslik: "Malzeme Çeşidine Göre Ağırlık Dağılımı", tur: "pasta" as const, birim: "kg", ad: "Malzeme Çeşidi", deger: "KG", veri: materialChart.filter((m) => m.value > 0) },
+      { sayfa: "Müşteri KG", baslik: "Müşteriye Göre Toplam Ağırlık (KG)", tur: "pasta" as const, birim: "kg", ad: "Müşteri", deger: "Toplam KG", veri: kgPie },
+    ];
+  }
+
+  function kpiGruplari() {
+    const k = dashboardKpiRows().slice(1);
+    const al = (a: number, b: number) => k.slice(a, b).map(([x, y]) => [String(x), y] as [string, string | number]);
+    return [
+      { baslik: "Kararlar", satirlar: al(0, 4) },
+      { baslik: "Müşteri Siparişleri", satirlar: al(4, 10) },
+      { baslik: "Üretim", satirlar: al(10, 15) },
+    ];
+  }
+
   async function downloadDashboardExcel() {
     const kpi = dashboardKpiRows().map(([k, v]) => ({ Gösterge: k, Değer: v }));
+    const grafikSayfalari = ekranGrafikleri().map((g) => ({
+      name: g.sayfa,
+      rows: g.veri.map((x) => ({ [g.ad]: x.name, [g.deger]: x.value })),
+      grafikler: [{ tur: g.tur, baslik: g.baslik, kategori: g.ad, deger: g.deger }],
+    }));
     await exportXlsx(
       [
         { name: "Özet", rows: kpi },
+        ...grafikSayfalari,
         {
-          name: "Müşteri KG",
+          name: "Müşteri KG (tümü)",
           rows: customerKgChart.map((c) => ({
             Müşteri: c.name,
             "Toplam KG": c.value,
@@ -464,14 +499,7 @@ function mapDecision(r: any): Decision {
           })),
         },
         {
-          name: "Malzeme KG",
-          rows: [
-            ...materialChart.map((m) => ({ "Malzeme Çeşidi": m.name, KG: m.value })),
-            { "Malzeme Çeşidi": "TOPLAM", KG: materialTotal },
-          ],
-        },
-        {
-          name: "Ürün KG",
+          name: "Ürün KG (tümü)",
           rows: productKgRows.map((r) => ({
             "Ürün Tipi": r.name,
             "Toplam KG": r.value,
@@ -479,8 +507,6 @@ function mapDecision(r: any): Decision {
             "KG Eksik Sipariş": r.missing,
           })),
         },
-        { name: "Müşteri Adet", rows: groupBy("musteri", (o) => Number(o.adet || 0), 1000).map((x) => ({ Müşteri: x.name, Adet: x.value })) },
-        { name: "Ürün Adet", rows: groupBy("urun_tipi", (o) => Number(o.adet || 0), 1000).map((x) => ({ "Ürün Tipi": x.name, Adet: x.value })) },
         {
           name: "Siparişler",
           rows: customerOrders.map((o) => ({
@@ -500,12 +526,44 @@ function mapDecision(r: any): Decision {
     );
   }
 
-  function downloadDashboardPdf() {
-    printPdf(
-      "ERP Dashboard Özeti",
-      ["Gösterge", "Değer"],
-      dashboardKpiRows(),
-      `Dönem: ${periodLabel}`
+  async function downloadDashboardPdf() {
+    const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const kpi = `<div class="kpi">${kpiGruplari()
+      .map(
+        (g) =>
+          `<div class="g"><h3>${esc(g.baslik)}</h3>${g.satirlar
+            .map(([k, v]) => `<div class="s"><span>${esc(k)}</span><b>${esc(typeof v === "number" ? v.toLocaleString("tr-TR") : v)}</b></div>`)
+            .join("")}</div>`
+      )
+      .join("")}</div>`;
+    const kartlar = ekranGrafikleri()
+      .map((g) => {
+        const toplam = g.veri.reduce((t, x) => t + x.value, 0);
+        const grafik =
+          g.tur === "pasta"
+            ? htmlOlarak(<HalkaGrafik veri={g.veri} birim={g.birim} renkler={PIE_COLORS} />)
+            : htmlOlarak(<YatayCubuk veri={g.veri} birim={g.birim} />);
+        const tablo = raporTablo(
+          [g.ad, g.deger],
+          g.veri.map((x) => [x.name, x.value.toLocaleString("tr-TR")])
+        );
+        return `<div class="kart"><h2>${esc(g.baslik)} · Toplam: ${Math.round(toplam).toLocaleString("tr-TR")} ${esc(g.birim)}</h2><div class="iki"><div>${grafik}</div><div>${tablo}</div></div></div>`;
+      })
+      .join("");
+    printRapor("ERP Dashboard Özeti", kpi + kartlar, `Dönem: ${periodLabel}`);
+  }
+
+  async function downloadDashboardPptx() {
+    const g = ekranGrafikleri();
+    await sunumIndir(
+      {
+        baslik: "ERP Dashboard Özeti",
+        donem: periodLabel,
+        kpiGruplari: kpiGruplari(),
+        pastalar: g.filter((x) => x.tur === "pasta").map((x) => ({ baslik: x.baslik, birim: x.birim, veri: x.veri })),
+        cubuklar: g.filter((x) => x.tur === "cubuk").map((x) => ({ baslik: x.baslik, birim: x.birim, veri: x.veri })),
+      },
+      `dashboard-sunum-${fileStamp()}`
     );
   }
 
@@ -819,6 +877,9 @@ function mapDecision(r: any): Decision {
             <button type="button" onClick={downloadDashboardPdf} className="bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-200 rounded-md px-3 py-1 text-sm font-semibold">
               PDF indir
             </button>
+            <button type="button" onClick={downloadDashboardPptx} className="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 rounded-md px-3 py-1 text-sm font-semibold">
+              PowerPoint indir
+            </button>
           </div>
         </div>
 
@@ -1015,7 +1076,7 @@ function mapDecision(r: any): Decision {
                       birim="kg"
                       renkler={PIE_COLORS}
                       icOran={0.58}
-                      aciklama={false}
+                      
                       boyut={280}
                       merkezBaslik="Genel toplam"
                       merkezDeger={kgTotal.toLocaleString("tr-TR")}

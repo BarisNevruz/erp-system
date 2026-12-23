@@ -4,8 +4,7 @@ import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { materialTotals, type MaterialRow } from "@/lib/material-stats";
-import * as XLSX from "xlsx";
-import { IMZA, imzaliSatirlar } from "@/lib/imza";
+import { exportXlsx } from "@/lib/export";
 import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
 
 type ProjectOrder = {
@@ -600,12 +599,17 @@ async function uretimeAktar(k: ProjectOrder) {
       "Kalan Gün": kalanGunHesapla(k.termin_tarihi),
     }));
 
-    const worksheet = XLSX.utils.aoa_to_sheet(imzaliSatirlar(excelData));
-    const workbook = XLSX.utils.book_new();
-    workbook.Props = { Author: IMZA, LastAuthor: IMZA, Company: IMZA };
-
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Proje Siparişleri");
-    XLSX.writeFile(workbook, "proje_siparis_kayitlari.xlsx");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tonaj = (liste: any[], ad: string) => liste.map((m) => ({ [ad]: m.name, "Toplam KG": Math.round(Number(m.kg) || 0) }));
+    void exportXlsx(
+      [
+        { name: "Proje Siparişleri", rows: excelData },
+        { name: "Malzeme Tonaj", rows: tonaj(malzemeTonajData, "Malzeme"), grafikler: [{ tur: "cubuk", baslik: "Malzeme Bazlı Tonaj (KG)", kategori: "Malzeme", deger: "Toplam KG" }] },
+        { name: "Müşteri Tonaj", rows: tonaj(musteriTonajData, "Müşteri"), grafikler: [{ tur: "pasta", baslik: "Müşteri Bazlı Tonaj (KG)", kategori: "Müşteri", deger: "Toplam KG" }] },
+        { name: "Ürün Tipi Tonaj", rows: tonaj(urunTipiTonajData, "Ürün Tipi"), grafikler: [{ tur: "cubuk", baslik: "Ürün Tipi Bazlı Tonaj (KG)", kategori: "Ürün Tipi", deger: "Toplam KG" }] },
+      ],
+      "proje_siparis_kayitlari"
+    );
   }
 
   async function gecikenSiparisMailiGonder() {

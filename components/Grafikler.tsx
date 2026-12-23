@@ -10,7 +10,6 @@ export const GRAFIK_RENKLERI = [
 ];
 
 const sayi = (v: number) => Number(v).toLocaleString("tr-TR");
-const yuzde = (pay: number) => (pay > 0 && pay < 0.005 ? "<1" : String(Math.round(pay * 100)));
 
 const KES: React.CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 };
 
@@ -33,135 +32,139 @@ export function dilimYolu(cx: number, cy: number, R: number, r: number, a0: numb
 
 type HalkaProps = {
   veri: GrafikVeri[];
-  /** "adet", "kg" gibi; değerin yanına yazılır */
+  /** "adet", "kg" gibi; imleç bilgisine yazılır */
   birim?: string;
   renkler?: string[];
-  /** 0 = tam pasta, 0.6 = halka */
+  /** Eski kullanım için korunur; grafik artık tam pasta çizilir */
   icOran?: number;
-  /** Halkanın ortasına yazılacak küçük başlık ve değer */
+  /** Grafiğin altına "Başlık: değer" olarak yazılır */
   merkezBaslik?: string;
   merkezDeger?: string;
-  /** false ise yalnız halka çizilir (açıklama listesini sayfa kendisi gösterir) */
+  /** true ise grafiğin yanına ayrıca liste de konur (varsayılan: kapalı; isimler zaten dilime çizgiyle bağlı) */
   aciklama?: boolean;
-  /** Halkanın en büyük genişliği (px) */
+  /** Eski kullanım için korunur */
   boyut?: number;
 };
+
+const kisalt = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+const yuzde2 = (pay: number) => (pay * 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Etiket konumları: her etiket kendi diliminden çizgiyle çıkar, aynı taraftaki etiketler birbirine binmez. */
+export function pastaEtiketleri(
+  pay: number[],
+  cx: number,
+  cy: number,
+  R: number,
+  yukseklik: number
+) {
+  let aci = 0;
+  const ham = pay.map((p) => {
+    const a0 = aci;
+    aci += p * Math.PI * 2;
+    const orta = (a0 + aci) / 2;
+    const sag = Math.sin(orta) >= 0;
+    return {
+      sag,
+      orta,
+      kx: cx + R * Math.sin(orta),
+      ky: cy - R * Math.cos(orta),
+      ex: cx + (R + 16) * Math.sin(orta),
+      ey: cy - (R + 16) * Math.cos(orta),
+      ty: cy - (R + 16) * Math.cos(orta),
+    };
+  });
+  const ARA = 17;
+  for (const taraf of [true, false]) {
+    const g = ham.filter((h) => h.sag === taraf).sort((a, b) => a.ty - b.ty);
+    for (let i = 1; i < g.length; i++) if (g[i].ty - g[i - 1].ty < ARA) g[i].ty = g[i - 1].ty + ARA;
+    const tasma = g.length ? g[g.length - 1].ty - (yukseklik - 10) : 0;
+    if (tasma > 0) g.forEach((h) => (h.ty -= tasma));
+    for (let i = g.length - 2; i >= 0; i--) if (g[i + 1].ty - g[i].ty < ARA) g[i].ty = g[i + 1].ty - ARA;
+    const ust = g.length ? 12 - g[0].ty : 0;
+    if (ust > 0) g.forEach((h) => (h.ty += ust));
+  }
+  return ham;
+}
 
 export function HalkaGrafik({
   veri,
   birim = "",
   renkler = GRAFIK_RENKLERI,
-  icOran = 0.58,
+  aciklama = false,
   merkezBaslik,
   merkezDeger,
-  aciklama = true,
-  boyut = 190,
 }: HalkaProps) {
   const dilimler = veri.filter((d) => Number(d.value) > 0);
   const toplam = dilimler.reduce((t, d) => t + Number(d.value), 0);
   const renk = (d: GrafikVeri, i: number) => d.color || renkler[i % renkler.length];
 
-  const cx = 100;
-  const cy = 100;
-  const R = 96;
-  const r = R * icOran;
-  const bosluk = dilimler.length > 1 ? 0.012 : 0;
-
-  let aci = 0;
-  const parcalar = dilimler.map((d, i) => {
-    const pay = Number(d.value) / toplam;
-    const a0 = aci;
-    const a1 = aci + pay * Math.PI * 2;
-    aci = a1;
-    return { d, i, pay, a0, a1 };
-  });
-
   if (toplam <= 0) {
     return <p style={{ padding: "24px 4px", fontSize: 13 }}>Gösterilecek veri yok.</p>;
   }
 
-  const ortaMetin = merkezDeger !== undefined ? merkezDeger : undefined;
+  const W = 720;
+  const H = 300;
+  const cx = W / 2;
+  const cy = H / 2;
+  const R = 96;
+  const bosluk = dilimler.length > 1 ? 0.012 : 0;
+  const paylar = dilimler.map((d) => Number(d.value) / toplam);
+  const et = pastaEtiketleri(paylar, cx, cy, R, H);
+  const xSag = cx + R + 34;
+  const xSol = cx - R - 34;
+
+  let aci = 0;
+  const parcalar = dilimler.map((d, i) => {
+    const a0 = aci;
+    aci += paylar[i] * Math.PI * 2;
+    return { d, i, pay: paylar[i], a0, a1: aci };
+  });
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, width: "100%", minWidth: 0 }}>
-      <div
-        style={{
-          position: "relative",
-          flex: "0 0 auto",
-          width: `min(100%, ${boyut}px)`,
-          aspectRatio: "1 / 1",
-          margin: "0 auto",
-        }}
-      >
-        <svg viewBox="0 0 200 200" width="100%" height="100%" role="img" style={{ display: "block", maxWidth: "100%" }}>
-          {parcalar.length === 1 ? (
-            <path
-              d={`${dilimYolu(cx, cy, R, r, 0, Math.PI - 0.0001)} ${dilimYolu(cx, cy, R, r, Math.PI + 0.0001, Math.PI * 2 - 0.0001)}`}
-              fill={renk(parcalar[0].d, 0)}
-              fillRule="evenodd"
-            >
-              <title>{`${parcalar[0].d.name}: ${sayi(parcalar[0].d.value)} ${birim} (%100)`}</title>
+    <div style={{ width: "100%", minWidth: 0 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" style={{ display: "block", maxWidth: W, margin: "0 auto", height: "auto" }}>
+        {parcalar.length === 1 ? (
+          <circle cx={cx} cy={cy} r={R} fill={renk(parcalar[0].d, 0)}>
+            <title>{`${parcalar[0].d.name}: ${sayi(parcalar[0].d.value)} ${birim} (%100)`}</title>
+          </circle>
+        ) : (
+          parcalar.map((p) => (
+            <path key={p.d.name + p.i} d={dilimYolu(cx, cy, R, 0, p.a0 + bosluk / 2, p.a1 - bosluk / 2)} fill={renk(p.d, p.i)}>
+              <title>{`${p.d.name}: ${sayi(p.d.value)} ${birim} (%${yuzde2(p.pay)})`}</title>
             </path>
-          ) : (
-            parcalar.map((p) => (
-              <path
-                key={p.d.name + p.i}
-                d={dilimYolu(cx, cy, R, r, p.a0 + bosluk / 2, p.a1 - bosluk / 2)}
-                fill={renk(p.d, p.i)}
-              >
-                <title>{`${p.d.name}: ${sayi(p.d.value)} ${birim} (%${yuzde(p.pay)})`}</title>
-              </path>
-            ))
-          )}
-        </svg>
-
-        {icOran > 0.3 && (merkezBaslik || ortaMetin) && (
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              pointerEvents: "none",
-              textAlign: "center",
-              padding: "0 22%",
-            }}
-          >
-            {merkezBaslik && <span style={{ fontSize: 11, lineHeight: 1.2, ...KES, maxWidth: "100%" }} className="text-slate-600">{merkezBaslik}</span>}
-            {ortaMetin && <span style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.2, ...KES, maxWidth: "100%" }} className="text-slate-900">{ortaMetin}</span>}
-          </div>
+          ))
         )}
-      </div>
-
+        {parcalar.map((p) => {
+          const e = et[p.i];
+          const bx = e.sag ? xSag : xSol;
+          const c = renk(p.d, p.i);
+          return (
+            <g key={"e" + p.d.name + p.i}>
+              <polyline
+                points={`${e.kx.toFixed(1)},${e.ky.toFixed(1)} ${e.ex.toFixed(1)},${e.ey.toFixed(1)} ${e.ex.toFixed(1)},${e.ty.toFixed(1)} ${bx - (e.sag ? 4 : -4)},${e.ty.toFixed(1)}`}
+                fill="none"
+                stroke={c}
+                strokeWidth={1.2}
+              />
+              <text x={e.sag ? bx : bx} y={e.ty + 4} textAnchor={e.sag ? "start" : "end"} fontSize={12} fill={c} style={{ fontFamily: "inherit", fontWeight: 600 }}>
+                {kisalt(p.d.name, 20)} {yuzde2(p.pay)}%
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      {merkezBaslik && merkezDeger !== undefined && (
+        <p style={{ margin: "2px 0 0", textAlign: "center", fontSize: 12 }} className="text-slate-600">
+          {merkezBaslik}: <b className="text-slate-900">{merkezDeger}</b> {birim}
+        </p>
+      )}
       {aciklama && (
-        <ul
-          style={{
-            flex: "1 1 170px",
-            minWidth: 0,
-            maxWidth: 460,
-            maxHeight: 220,
-            overflowY: "auto",
-            margin: 0,
-            padding: 0,
-            listStyle: "none",
-          }}
-        >
+        <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none", maxHeight: 220, overflowY: "auto" }}>
           {parcalar.map((p) => (
-            <li
-              key={p.d.name + p.i}
-              title={`${p.d.name}: ${sayi(p.d.value)} ${birim}`}
-              style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", fontSize: 12 }}
-            >
-              <span style={{ width: 10, height: 10, borderRadius: 2, flex: "0 0 10px", background: renk(p.d, p.i) }} />
+            <li key={p.d.name + p.i} style={{ display: "flex", gap: 8, padding: "2px 0", fontSize: 12 }}>
+              <span style={{ width: 10, height: 10, borderRadius: 2, flex: "0 0 10px", marginTop: 3, background: renk(p.d, p.i) }} />
               <span style={{ flex: "1 1 0", ...KES }} className="text-slate-800">{p.d.name}</span>
-              <b style={{ flex: "0 0 auto", whiteSpace: "nowrap" }} className="text-slate-900">
-                {sayi(p.d.value)} {birim}
-              </b>
-              <span style={{ flex: "0 0 34px", textAlign: "right", whiteSpace: "nowrap" }} className="text-slate-600">
-                %{yuzde(p.pay)}
-              </span>
+              <b style={{ whiteSpace: "nowrap" }} className="text-slate-900">{sayi(p.d.value)} {birim}</b>
             </li>
           ))}
         </ul>
