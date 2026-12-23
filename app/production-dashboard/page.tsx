@@ -9,6 +9,7 @@ type CustomerOrder = {
   id: string;
   siparis_no?: string;
   musteri?: string;
+  ulke?: string | null;
   proje_adi?: string;
   urun_tipi?: string;
   termin_tarihi?: string;
@@ -174,6 +175,7 @@ export default function ProductionDashboardPage() {
                   <tr>
                     <th className="px-3 py-2 text-left">Üretim No</th>
                     <th className="px-3 py-2 text-left">Müşteri</th>
+                    <th className="px-3 py-2 text-left">Ülke</th>
                     <th className="px-3 py-2 text-left">Proje</th>
                     <th className="px-3 py-2 text-left">Ürün</th>
                     <th className="px-3 py-2 text-left">Termin</th>
@@ -193,6 +195,7 @@ export default function ProductionDashboardPage() {
                       <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50">
                         <td className="px-3 py-1.5 font-bold whitespace-nowrap">{p.uretim_no || "-"}</td>
                         <td className="px-3 py-1.5">{p.order?.musteri || "-"}</td>
+                        <td className="px-3 py-1.5">{p.order?.ulke || "-"}</td>
                         <td className="px-3 py-1.5">{p.order?.proje_adi || "-"}</td>
                         <td className="px-3 py-1.5">{p.order?.urun_tipi || "-"}</td>
                         <td className="px-3 py-1.5 whitespace-nowrap">{p.order?.termin_tarihi || "-"}</td>
@@ -224,7 +227,7 @@ export default function ProductionDashboardPage() {
 
                   {productions.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-3 py-6 text-center text-slate-500">
+                      <td colSpan={9} className="px-3 py-6 text-center text-slate-500">
                         Üretim kaydı bulunamadı.
                       </td>
                     </tr>
@@ -246,6 +249,7 @@ export default function ProductionDashboardPage() {
                     <tr>
                       <th className="px-3 py-2 text-left">Üretim No</th>
                       <th className="px-3 py-2 text-left">Müşteri</th>
+                      <th className="px-3 py-2 text-left">Ülke</th>
                       <th className="px-3 py-2 text-left">Termin</th>
                       <th className="px-3 py-2 text-left">Kalan</th>
                     </tr>
@@ -257,6 +261,7 @@ export default function ProductionDashboardPage() {
                         <tr key={p.id} className="border-t border-slate-100">
                           <td className="px-3 py-1.5 font-semibold whitespace-nowrap">{p.uretim_no || "-"}</td>
                           <td className="px-3 py-1.5">{p.order?.musteri || "-"}</td>
+                          <td className="px-3 py-1.5">{p.order?.ulke || "-"}</td>
                           <td className="px-3 py-1.5 whitespace-nowrap">{p.order?.termin_tarihi || "-"}</td>
                           <td
                             className={`px-3 py-1.5 whitespace-nowrap ${
@@ -271,7 +276,7 @@ export default function ProductionDashboardPage() {
 
                     {terminYaklasan.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="px-3 py-6 text-center text-slate-500">
+                        <td colSpan={5} className="px-3 py-6 text-center text-slate-500">
                           Yaklaşan veya geciken kayıt yok.
                         </td>
                       </tr>

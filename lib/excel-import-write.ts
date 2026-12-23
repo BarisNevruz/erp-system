@@ -4,7 +4,7 @@
  * Yazma sırası: yeni siparişler -> mevcut siparişlerin güncellemesi -> yeni üretim kayıtları -> mevcut üretim kayıtlarının güncellemesi.
  * Hata olursa ilk hatada durur. Aynı dosya tekrar yüklenirse yazılanlar eşleşir, kalanı devam eder.
  */
-import type { OrderRec, PlanOp, UnitRec } from "./excel-import";
+import type { AgirlikOp, OrderRec, PlanOp, UnitRec } from "./excel-import";
 
 export type Db = { from: (table: string) => any };
 
@@ -118,6 +118,14 @@ export async function applyImalat(
         aluminyum_kg: x.rec.aluminyum_kg,
         crni_kg: x.rec.crni_kg,
         talasli_imalat_kg: x.rec.talasli_imalat_kg,
+        diger_kg: x.rec.diger_kg,
+        ms: x.rec.ms || null,
+        ulke: x.rec.ulke || null,
+        sac_kesim_talep_tarihi: x.rec.sac_kesim_talep_tarihi,
+        tedarik_termin_tarihi: x.rec.tedarik_termin_tarihi,
+        proje_parca_kodu: x.rec.proje_parca_kodu || null,
+        plan_baslama_tarihi: x.rec.plan_baslama_tarihi,
+        plan_bitis_tarihi: x.rec.plan_bitis_tarihi,
         aciklama: "",
         durum: "Aktif",
       }));
@@ -193,4 +201,26 @@ export async function applyImalat(
       `Üretim kayıtları: ${counts.unitsNew} eklendi, ${counts.unitsUpdated} güncellendi.`,
     ],
   };
+}
+
+
+/** Ağırlık Detayı: yalnız mevcut siparişleri günceller. */
+export async function applyAgirlik(db: Db, ops: AgirlikOp[], onStep?: (text: string) => void): Promise<WriteReport> {
+  const counts = { ordersNew: 0, ordersUpdated: 0, unitsNew: 0, unitsUpdated: 0 };
+  const list = ops.filter((x) => x.op === "update" && x.existingId);
+  onStep?.(`Ağırlıklar güncelleniyor (${list.length})`);
+  const err = await inBatches(list, 5, async (x) => {
+    const { error } = await db.from("customer_orders").update(toPayload(x.changes)).eq("id", x.existingId);
+    if (error) return `Ağırlık güncellenemedi (${x.rec.is_emri_no}): ${error.message}`;
+    counts.ordersUpdated++;
+    return null;
+  });
+  if (err) {
+    return {
+      ok: false,
+      counts,
+      lines: [`Hata: ${err}`, `Durdurulduğunda ${counts.ordersUpdated} sipariş güncellenmişti. Aynı dosyayı tekrar yüklerseniz kalanı devam eder.`],
+    };
+  }
+  return { ok: true, counts, lines: [`Ağırlıklar: ${counts.ordersUpdated} sipariş güncellendi.`] };
 }

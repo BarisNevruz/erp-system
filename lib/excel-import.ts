@@ -29,7 +29,11 @@ export type TargetDef = {
   /** Tekrar kontrolünde kullanılan alanlar */
   dedupeKeys: string[];
   /** Özel akış (ör. iş emri -> sipariş + üretim kaydı) */
-  special?: "imalat";
+  special?: "imalat" | "agirlik";
+  /** Aynı anahtarlı kayıt varsa üzerine yaz (yoksa tekrar eden kayıt atlanır) */
+  updateExisting?: boolean;
+  /** Dosya türünü ayırt eden başlıklar: biri bulunursa o hedef öne çıkar */
+  hint?: string[];
 };
 
 export const TARGETS: TargetDef[] = [
@@ -193,7 +197,12 @@ export function autoMap(headers: string[], target: TargetDef): { mapping: Column
 
 /** Başlıklara göre en uygun hedef tabloyu sıralar */
 export function detectTarget(headers: string[]) {
-  return TARGETS.map((t) => ({ target: t, ...autoMap(headers, t) })).sort((a, b) => b.score - a.score);
+  const hs = headers.map((h) => squash(normalize(h)));
+  return TARGETS.map((t) => {
+    const m = autoMap(headers, t);
+    const bonus = (t.hint || []).some((k) => hs.includes(squash(normalize(k)))) ? 120 : 0;
+    return { target: t, ...m, score: m.score + bonus };
+  }).sort((a, b) => b.score - a.score);
 }
 
 /** Aynı başlıklara sahip dosyalar için kayıtlı eşleştirmeyi bulmak üzere anahtar */
@@ -389,6 +398,13 @@ export const IMALAT_TARGET: TargetDef = {
     { key: "bitis", label: "Proje Bitiş (Montaj Dahil)", type: "date", synonyms: ["proje bitis", "bitis tarihi", "uretim bitis", "fiili bitis"] },
     { key: "durum", label: "İmalat Durumu", type: "text", synonyms: ["uretim durumu", "durum", "statu"] },
     { key: "toplam_kg", label: "Toplam KG", type: "number", synonyms: ["toplam agirlik", "agirlik kg", "kg"] },
+    { key: "ms", label: "M/S", type: "text", strict: true, synonyms: ["m s", "mamul stok", "mamul/stok"] },
+    { key: "ulke", label: "Ülke", type: "text", strict: true, synonyms: ["ulke adi", "country", "sevk ulkesi"] },
+    { key: "sac_kesim_talep_tarihi", label: "Sac Kesim Talep Tarihi", type: "date", strict: true, synonyms: ["sac kesim talep"] },
+    { key: "tedarik_termin_tarihi", label: "Planlanan Tedarik Termin", type: "date", strict: true, synonyms: ["tedarik termin", "planlanan tedarik"] },
+    { key: "proje_parca_kodu", label: "Proje Parça Kodu", type: "text", strict: true, synonyms: ["parca kodu", "proje parca"] },
+    { key: "plan_baslama_tarihi", label: "Planlanan Proje Başlama", type: "date", strict: true, synonyms: ["planlanan baslama", "plan baslama"] },
+    { key: "plan_bitis_tarihi", label: "Planlanan Proje Bitiş", type: "date", strict: true, synonyms: ["planlanan bitis", "plan bitis"] },
     // Malzeme çeşidine göre ağırlık (isteğe bağlı; Excel'de bu sütunlar varsa yazılır, yoksa atlanır)
     { key: "siyah_sac_kg", label: "Siyah Sac (kg)", type: "number", strict: true, synonyms: ["siyah sac", "siyah sac kg", "sac kg", "st37", "s355"] },
     { key: "hardox_kg", label: "Hardox (kg)", type: "number", strict: true, synonyms: ["hardox", "hardox kg"] },
@@ -396,9 +412,79 @@ export const IMALAT_TARGET: TargetDef = {
     { key: "aluminyum_kg", label: "Alüminyum (kg)", type: "number", strict: true, synonyms: ["aluminyum", "aluminium", "alu", "aluminyum kg"] },
     { key: "crni_kg", label: "CrNi (kg)", type: "number", strict: true, synonyms: ["crni", "cr ni", "paslanmaz", "inox", "crni kg"] },
     { key: "talasli_imalat_kg", label: "Talaşlı İmalat (kg)", type: "number", strict: true, synonyms: ["talasli imalat", "talasli", "torna", "talasli imalat kg"] },
+    { key: "diger_kg", label: "Diğer Malzeme (kg)", type: "number", strict: true, synonyms: ["diger", "diger kg", "diger malzeme"] },
   ],
 };
+IMALAT_TARGET.hint = ["Kesinleşmiş Sipariş Tarihi", "Ürün Sipariş Kodu"];
 TARGETS.push(IMALAT_TARGET);
+
+/* =====================================================================
+ * AĞIRLIK DETAYI: iş emrine göre doğrulanmış (sipariş mailinden) malzeme ağırlıkları.
+ * Yalnız mevcut iş emirlerini günceller, yeni sipariş açmaz.
+ * ===================================================================== */
+export const AGIRLIK_TARGET: TargetDef = {
+  key: "agirlik_detay",
+  label: "Ağırlık Detayı (iş emrine göre malzeme kg, günceller)",
+  table: "customer_orders",
+  special: "agirlik",
+  dedupeKeys: ["is_emri_no"],
+  hint: ["ERP Toplam KG", "Fark kg (ERP - mail)"],
+  fields: [
+    { key: "is_emri_no", label: "İş Emri No", type: "text", required: true, synonyms: ["is emri", "isemri"] },
+    { key: "proje_adi", label: "Ürün Kodu", type: "text", strict: true, synonyms: ["urun siparis kodu", "proje kodu"] },
+    { key: "siyah_sac_kg", label: "Siyah sac kg", type: "number", strict: true, synonyms: ["siyah sac", "sac kg", "st37", "s355"] },
+    { key: "mc700_strenx_kg", label: "MC700 kg", type: "number", strict: true, synonyms: ["mc700", "strenx", "mc 700 strenx"] },
+    { key: "hardox_kg", label: "Hardox/NM450 kg", type: "number", strict: true, synonyms: ["hardox", "nm450", "hardox kg"] },
+    { key: "crni_kg", label: "Paslanmaz kg", type: "number", strict: true, synonyms: ["paslanmaz", "crni", "inox"] },
+    { key: "aluminyum_kg", label: "Alüminyum kg", type: "number", strict: true, synonyms: ["aluminyum", "alu"] },
+    { key: "diger_kg", label: "Diğer kg", type: "number", strict: true, synonyms: ["diger", "diger malzeme"] },
+    { key: "toplam_kg", label: "Toplam kg", type: "number", strict: true, synonyms: ["mail toplam kg", "toplam agirlik"] },
+    { key: "erp_kg", label: "ERP Toplam KG", type: "number", strict: true, synonyms: ["erp kg", "erp toplam"] },
+    { key: "durum", label: "Durum", type: "text", strict: true, synonyms: ["kontrol durumu", "agirlik durumu"] },
+    { key: "aciklama", label: "Açıklama", type: "text", strict: true, synonyms: ["not", "notlar"] },
+  ],
+};
+TARGETS.push(AGIRLIK_TARGET);
+
+/* Sac sipariş mailleri ve ağırlıksız ek kesimler: iş emrine bağlanabilen ama kendi başına liste olan kayıtlar */
+TARGETS.push({
+  key: "sac_siparisleri",
+  label: "Sac Sipariş Mailleri (malzeme kg)",
+  table: "sac_siparisleri",
+  updateExisting: true,
+  hint: ["Mail tarihi"],
+  dedupeKeys: ["mail_tarihi", "musteri", "siparis", "imalat_no"],
+  fields: [
+    { key: "mail_tarihi", label: "Mail tarihi", type: "date", required: true, synonyms: ["mail", "tarih", "siparis tarihi"] },
+    { key: "musteri", label: "Müşteri", type: "text", required: true, synonyms: ["musteri adi", "cari", "firma"] },
+    { key: "siparis", label: "Sipariş", type: "text", strict: true, synonyms: ["siparis aciklamasi", "urun", "konu"] },
+    { key: "arac_adedi", label: "Araç adedi", type: "number", strict: true, synonyms: ["arac adet", "adet", "takim"] },
+    { key: "imalat_no", label: "İmalat no", type: "text", strict: true, synonyms: ["imalat numarasi", "uretim no"] },
+    { key: "siyah_sac_kg", label: "Siyah sac kg", type: "number", strict: true, synonyms: ["siyah sac", "sac kg"] },
+    { key: "mc700_strenx_kg", label: "MC700 kg", type: "number", strict: true, synonyms: ["mc700", "strenx"] },
+    { key: "hardox_kg", label: "Hardox/NM450 kg", type: "number", strict: true, synonyms: ["hardox", "nm450"] },
+    { key: "crni_kg", label: "Paslanmaz kg", type: "number", strict: true, synonyms: ["paslanmaz", "crni"] },
+    { key: "aluminyum_kg", label: "Alüminyum kg", type: "number", strict: true, synonyms: ["aluminyum", "alu"] },
+    { key: "diger_kg", label: "Diğer kg", type: "number", strict: true, synonyms: ["diger"] },
+    { key: "toplam_kg", label: "Toplam kg", type: "number", strict: true, synonyms: ["toplam agirlik"] },
+    { key: "notlar", label: "Not", type: "text", strict: true, synonyms: ["notlar", "aciklama"] },
+  ],
+});
+TARGETS.push({
+  key: "ek_kesimler",
+  label: "Ağırlıksız Ek Kesimler",
+  table: "ek_kesimler",
+  updateExisting: true,
+  hint: ["Kalınlık / malzeme"],
+  dedupeKeys: ["mail_tarihi", "proje", "parca", "adet_metni"],
+  fields: [
+    { key: "mail_tarihi", label: "Mail tarihi", type: "date", required: true, synonyms: ["mail", "tarih"] },
+    { key: "proje", label: "Proje", type: "text", required: true, synonyms: ["proje adi", "musteri", "is"] },
+    { key: "parca", label: "Parça", type: "text", strict: true, synonyms: ["parca adi", "parca kodu"] },
+    { key: "adet_metni", label: "Adet", type: "text", strict: true, synonyms: ["miktar", "adedi"] },
+    { key: "kalinlik_malzeme", label: "Kalınlık / malzeme", type: "text", strict: true, synonyms: ["kalinlik", "malzeme"] },
+  ],
+});
 
 /** Excel'deki İmalat Durumu -> uygulamadaki üretim durumu. Ekranda kullanıcı değiştirebilir. */
 export type StatusRule = { durum: string; yuzde: number | null };
@@ -418,6 +504,8 @@ export type ImalatOpts = {
   /** Uyarılı satırlar da aktarılsın */
   includeHeld: boolean;
   statusMap: Record<string, StatusRule>;
+  /** false ise Toplam KG yazılmaz (ağırlıklar Ağırlık Detayı sayfasından alınacaksa) */
+  kgYaz?: boolean;
 };
 
 export type Msg = { lvl: "block" | "hold" | "info"; text: string };
@@ -439,8 +527,18 @@ export type OrderRec = {
   aluminyum_kg: number | null;
   crni_kg: number | null;
   talasli_imalat_kg: number | null;
+  diger_kg: number | null;
+  ms: string;
+  ulke: string;
+  sac_kesim_talep_tarihi: string | null;
+  tedarik_termin_tarihi: string | null;
+  proje_parca_kodu: string;
+  plan_baslama_tarihi: string | null;
+  plan_bitis_tarihi: string | null;
 };
-export const MATERIAL_FIELDS = ["siyah_sac_kg", "hardox_kg", "mc700_strenx_kg", "aluminyum_kg", "crni_kg", "talasli_imalat_kg"] as const;
+export const MATERIAL_FIELDS = ["siyah_sac_kg", "hardox_kg", "mc700_strenx_kg", "aluminyum_kg", "crni_kg", "talasli_imalat_kg", "diger_kg"] as const;
+/** Excel'de doluysa mevcut kaydın üzerine yazılan ek sipariş alanları */
+export const EK_ALANLAR = ["ms", "ulke", "sac_kesim_talep_tarihi", "tedarik_termin_tarihi", "proje_parca_kodu", "plan_baslama_tarihi", "plan_bitis_tarihi"] as const;
 export type UnitRec = {
   uretim_no: string;
   orderRef: string; // is_emri_no|siparis_no
@@ -506,7 +604,7 @@ export function buildImalat(rows: unknown[][], headerIdx: number, mapping: Colum
     const rule = rawStatus ? opts.statusMap[normalize(rawStatus)] : undefined;
     if (rawStatus) excelStatuses.add(rawStatus);
     if (!rawStatus) msgs.push({ lvl: "block", text: "İmalat Durumu boş" });
-    else if (!rule) msgs.push({ lvl: "block", text: `Bilinmeyen İmalat Durumu: "${rawStatus}"` });
+    else if (!rule) msgs.push({ lvl: "info", text: `İmalat Durumu tanınmadı ("${rawStatus}"): sipariş güncellenir, üretim kayıtlarının durumu değişmez. Doğrusunu kontrol edin` });
 
     const takim = c.takim === null || c.takim === "" ? null : Number(c.takim);
     if (ex.kind === "ok" && takim !== null && ex.units.length !== takim)
@@ -523,6 +621,14 @@ export function buildImalat(rows: unknown[][], headerIdx: number, mapping: Colum
     const kgSuspect = !!medianKg && kg > medianKg * 50;
     if (kgSuspect) msgs.push({ lvl: "info", text: `Toplam KG şüpheli (${kg}, ortanca ${medianKg}); bu değer yazılmaz, kaynağı kontrol edin` });
     if (rule && rule.durum === "İptal") msgs.push({ lvl: "info", text: "İptal edilmiş iş emri: üretim kayıtları İptal olarak işaretlenir" });
+    {
+      const bugun = new Date();
+      const limitGun = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() + 7).toISOString().slice(0, 10);
+      if (typeof c.siparis_tarihi === "string" && c.siparis_tarihi > limitGun)
+        msgs.push({ lvl: "info", text: `Sipariş tarihi ileri bir tarih (${c.siparis_tarihi}): kontrol edin` });
+      if (typeof c.siparis_tarihi === "string" && typeof c.termin_tarihi === "string" && c.termin_tarihi < c.siparis_tarihi)
+        msgs.push({ lvl: "info", text: `Teslim tarihi (${c.termin_tarihi}) sipariş tarihinden (${c.siparis_tarihi}) önce: kontrol edin` });
+    }
 
     const siparisNo = ex.kind === "ok" ? unitKey(ex.units[0], opts.stripPrefix) : isEmri;
     const orderRef = isEmri + "|" + siparisNo;
@@ -557,13 +663,21 @@ export function buildImalat(rows: unknown[][], headerIdx: number, mapping: Colum
         adet: takim,
         siparis_tarihi: (c.siparis_tarihi as string) || null,
         termin_tarihi: (c.termin_tarihi as string) || null,
-        toplam_kg: Number.isFinite(kg) && kg > 0 && !kgSuspect ? kg : null,
+        toplam_kg: opts.kgYaz !== false && Number.isFinite(kg) && kg > 0 && !kgSuspect ? kg : null,
         siyah_sac_kg: matKg(c.siyah_sac_kg),
         hardox_kg: matKg(c.hardox_kg),
         mc700_strenx_kg: matKg(c.mc700_strenx_kg),
         aluminyum_kg: matKg(c.aluminyum_kg),
         crni_kg: matKg(c.crni_kg),
         talasli_imalat_kg: matKg(c.talasli_imalat_kg),
+        diger_kg: matKg(c.diger_kg),
+        ms: String(c.ms ?? "").trim(),
+        ulke: String(c.ulke ?? "").trim(),
+        sac_kesim_talep_tarihi: (c.sac_kesim_talep_tarihi as string) || null,
+        tedarik_termin_tarihi: (c.tedarik_termin_tarihi as string) || null,
+        proje_parca_kodu: String(c.proje_parca_kodu ?? "").trim(),
+        plan_baslama_tarihi: (c.plan_baslama_tarihi as string) || null,
+        plan_bitis_tarihi: (c.plan_bitis_tarihi as string) || null,
       },
     });
     if (ex.kind === "ok" && rule) {
@@ -619,7 +733,7 @@ export function planUpsert(
     if (!hit) return { op: "new", rec: o.rec, excelRow: o.excelRow, held: o.held, changes: [] };
     const changes: Change[] = [];
     if (!hit.is_emri_no) changes.push({ field: "is_emri_no", from: "", to: o.rec.is_emri_no });
-    (["musteri", "urun_tipi", "proje_adi", "adet", "siparis_tarihi", "termin_tarihi", "toplam_kg", ...MATERIAL_FIELDS] as const).forEach((f) => {
+    (["musteri", "urun_tipi", "proje_adi", "adet", "siparis_tarihi", "termin_tarihi", "toplam_kg", ...MATERIAL_FIELDS, ...EK_ALANLAR] as const).forEach((f) => {
       const nv = o.rec[f];
       if (nv === null || nv === "" || nv === undefined) return;
       if (!eqv(hit[f], nv)) changes.push({ field: f, from: hit[f] ?? "", to: nv });
@@ -648,4 +762,128 @@ export function planUpsert(
   });
 
   return { orderOps, unitOps };
+}
+
+
+/* =====================================================================
+ * AĞIRLIK DETAYI planı
+ * Kurallar:
+ *  - Durum "Uyumlu", "Dolduruldu" ya da "Uyuşmuyor" ve mail Toplam kg > 0: doğrulanmış mail ağırlığı yazılır
+ *    ("Uyumlu"da sistemdeki dolu Toplam KG korunur; Toplam KG ve malzeme kırılımı; mailde olmayan malzeme alanı boşaltılır ki toplam tutsun). Talaşlı imalat kg'a dokunulmaz.
+ *    "Uyuşmuyor" ise ERP ile mail farkı Kg Notu alanına yazılır.
+ *  - Durum "Yalnız ERP": sistemde Toplam KG boşsa ERP değeri yazılır, doluysa dokunulmaz.
+ *  - Durum "Ağırlık yok" ya da başka: dokunulmaz.
+ * ===================================================================== */
+export const MAIL_MALZEME = ["siyah_sac_kg", "mc700_strenx_kg", "hardox_kg", "crni_kg", "aluminyum_kg", "diger_kg"] as const;
+
+export type AgirlikRec = {
+  is_emri_no: string;
+  proje_adi: string;
+  mode: "mail" | "erp" | "yok";
+  durum: string;
+  toplam_kg: number | null;
+  erp_kg: number | null;
+  malzeme: Record<(typeof MAIL_MALZEME)[number], number | null>;
+  kg_notu: string;
+};
+
+export function buildAgirlik(rows: unknown[][], headerIdx: number, mapping: ColumnMapping) {
+  const recs = buildRecords(AGIRLIK_TARGET, rows, headerIdx, mapping);
+  const out: { rec: AgirlikRec; excelRow: number }[] = [];
+  const reports: RowReport[] = [];
+  for (const r of recs) {
+    const c = r.record;
+    const msgs: Msg[] = [];
+    r.problems.forEach((t) => msgs.push({ lvl: "block", text: t }));
+    const isEmri = String(c.is_emri_no ?? "").replace(/\s+/g, " ").trim();
+    const durum = normalize(c.durum);
+    const mail = matKg(c.toplam_kg);
+    const erp = matKg(c.erp_kg);
+    let mode: AgirlikRec["mode"] = "yok";
+    if (["uyumlu", "dolduruldu", "uyusmuyor"].includes(durum) && mail) mode = "mail";
+    else if (durum === "yalniz erp" && erp) mode = "erp";
+    else if (durum && !["agirlik yok", "uyumlu", "dolduruldu", "uyusmuyor", "yalniz erp"].includes(durum))
+      msgs.push({ lvl: "info", text: `Durum tanınmadı ("${String(c.durum)}"): bu satıra dokunulmaz` });
+    const malzeme = {} as AgirlikRec["malzeme"];
+    MAIL_MALZEME.forEach((k) => (malzeme[k] = matKg(c[k])));
+    if (mode === "mail") {
+      const sum = MAIL_MALZEME.reduce((t, k) => t + (malzeme[k] ?? 0), 0);
+      if (sum > 0 && Math.abs(sum - (mail as number)) > Math.max(1, (mail as number) * 0.01))
+        msgs.push({ lvl: "info", text: `Malzeme toplamı (${Math.round(sum)}) ile Toplam kg (${Math.round(mail as number)}) uyuşmuyor` });
+    }
+    let kg_notu = "";
+    if (durum === "uyusmuyor" && mail) {
+      kg_notu = `Mail ${mail} kg, ERP ${erp ?? "boş"} kg. ${String(c.aciklama ?? "").trim()}`.trim().slice(0, 400);
+    }
+    const blocked = msgs.some((m) => m.lvl === "block");
+    reports.push({ excelRow: r.excelRow, isEmri, status: blocked ? "block" : "ok", msgs });
+    if (blocked) continue;
+    out.push({
+      excelRow: r.excelRow,
+      rec: { is_emri_no: isEmri, proje_adi: String(c.proje_adi ?? "").trim(), mode, durum: String(c.durum ?? ""), toplam_kg: mail, erp_kg: erp, malzeme, kg_notu },
+    });
+  }
+  return { rows: out, reports };
+}
+
+export type AgirlikOp = { op: "update" | "same" | "missing" | "skip"; rec: AgirlikRec; excelRow: number; existingId?: string; changes: Change[] };
+
+export function planAgirlik(built: ReturnType<typeof buildAgirlik>, existing: ExistingOrder[]): AgirlikOp[] {
+  const ops: AgirlikOp[] = [];
+  for (const x of built.rows) {
+    if (x.rec.mode === "yok") {
+      ops.push({ op: "skip", rec: x.rec, excelRow: x.excelRow, changes: [] });
+      continue;
+    }
+    let hits = existing.filter((e) => eqv(e.is_emri_no, x.rec.is_emri_no));
+    if (hits.length > 1 && x.rec.proje_adi) {
+      const narrow = hits.filter((e) => eqv(e.proje_adi, x.rec.proje_adi));
+      if (narrow.length) hits = narrow;
+    }
+    if (!hits.length) {
+      ops.push({ op: "missing", rec: x.rec, excelRow: x.excelRow, changes: [] });
+      continue;
+    }
+    for (const hit of hits) {
+      const changes: Change[] = [];
+      const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
+      const same = (a: unknown, b: unknown) => {
+        const A = num(a), B = num(b);
+        return A === null || B === null ? A === B : Math.abs(A - B) < 0.005;
+      };
+      if (x.rec.mode === "mail") {
+        // "Uyumlu" (fark en çok %2): sistemde dolu olan hassas toplam korunur; yalnız malzeme kırılımı eklenir
+        const koru = normalize(x.rec.durum) === "uyumlu" && Number(hit.toplam_kg) > 0;
+        if (!koru && !same(hit.toplam_kg, x.rec.toplam_kg)) changes.push({ field: "toplam_kg", from: hit.toplam_kg ?? "", to: x.rec.toplam_kg });
+        for (const k of MAIL_MALZEME) {
+          const nv = x.rec.malzeme[k];
+          if (!same(hit[k], nv)) changes.push({ field: k, from: hit[k] ?? "", to: nv });
+        }
+        if (x.rec.kg_notu && !eqv((hit as any).kg_notu, x.rec.kg_notu)) changes.push({ field: "kg_notu", from: (hit as any).kg_notu ?? "", to: x.rec.kg_notu });
+      } else if (x.rec.mode === "erp") {
+        if (hit.toplam_kg === null || hit.toplam_kg === undefined || (hit.toplam_kg as unknown) === "")
+          changes.push({ field: "toplam_kg", from: "", to: x.rec.erp_kg });
+      }
+      ops.push({ op: changes.length ? "update" : "same", rec: x.rec, excelRow: x.excelRow, existingId: hit.id, changes });
+    }
+  }
+  return ops;
+}
+
+
+/** "26060-26063 + stok", "250203-250204", "26043" -> ["26060","26061","26062","26063"]; yalnız rakamlar, öneksiz */
+export function imalatNumaralari(v: unknown): string[] {
+  const t = String(v ?? "");
+  const out: string[] = [];
+  const re = /(\d{4,7})\s*[-–]\s*(?:[A-Za-z]*)(\d{4,7})|(\d{4,7})/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(t))) {
+    if (m[3]) out.push(m[3]);
+    else {
+      const a = Number(m[1]), b = Number(m[2]);
+      if (b >= a && b - a < 500) for (let i = a; i <= b; i++) out.push(String(i).padStart(m[1].length, "0"));
+      else out.push(m[1], m[2]);
+    }
+  }
+  return out;
 }

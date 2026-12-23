@@ -10,6 +10,7 @@ type CustomerOrder = {
   id: string;
   siparis_no?: string;
   musteri?: string;
+  ulke?: string | null;
   proje_adi?: string;
   urun_tipi?: string;
   adet?: number;
@@ -194,6 +195,7 @@ export default function ProductionProjectsPage() {
     const exportRows = filteredRows.map((r) => ({
       "Üretim No": r.uretim_no || "",
       Müşteri: r.order?.musteri || "",
+      Ülke: r.order?.ulke || "",
       Proje: r.order?.proje_adi || "",
       Ürün: r.order?.urun_tipi || "",
       Termin: r.order?.termin_tarihi || "",
@@ -216,6 +218,7 @@ export default function ProductionProjectsPage() {
     const exportRows = filteredRows.map((r) => ({
       "Üretim No": r.uretim_no || "",
       Müşteri: r.order?.musteri || "",
+      Ülke: r.order?.ulke || "",
       Proje: r.order?.proje_adi || "",
       Ürün: r.order?.urun_tipi || "",
       Termin: r.order?.termin_tarihi || "",
@@ -230,6 +233,7 @@ export default function ProductionProjectsPage() {
     const text = `
       ${r.uretim_no || ""}
       ${r.order?.musteri || ""}
+      ${r.order?.ulke || ""}
       ${r.order?.proje_adi || ""}
       ${r.order?.urun_tipi || ""}
       ${r.uretim_durumu || ""}
@@ -418,6 +422,7 @@ export default function ProductionProjectsPage() {
                 <tr>
                   <th className="px-2 py-1.5 text-left">Üretim No</th>
                   <th className="px-2 py-1.5 text-left">Müşteri</th>
+                  <th className="px-2 py-1.5 text-left">Ülke</th>
                   <th className="px-2 py-1.5 text-left">Proje</th>
                   <th className="px-2 py-1.5 text-left">Ürün</th>
                   <th className="px-2 py-1.5 text-left">Termin</th>
@@ -440,6 +445,7 @@ export default function ProductionProjectsPage() {
                     <tr key={r.id} className="border-t border-slate-100 hover:bg-slate-50">
                       <td className="px-2 py-1 font-bold text-slate-900 whitespace-nowrap">{r.uretim_no || "-"}</td>
                       <td className="px-2 py-1 text-slate-800">{r.order?.musteri || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800">{r.order?.ulke || "-"}</td>
                       <td className="px-2 py-1 text-slate-800">{r.order?.proje_adi || "-"}</td>
                       <td className="px-2 py-1 text-slate-800">{r.order?.urun_tipi || "-"}</td>
                       <td className="px-2 py-1 text-slate-800 whitespace-nowrap">{r.order?.termin_tarihi || "-"}</td>
@@ -484,7 +490,7 @@ export default function ProductionProjectsPage() {
                 })}
                 {filteredRows.length === 0 && (
                   <tr>
-                    <td colSpan={11} className="px-3 py-6 text-center text-slate-600">
+                    <td colSpan={12} className="px-3 py-6 text-center text-slate-600">
                       Üretim kaydı bulunamadı. Üretim Takipte kayıt varsa Yenile butonuna basın.
                     </td>
                   </tr>

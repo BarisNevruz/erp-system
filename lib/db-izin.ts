@@ -28,7 +28,7 @@ export const TABLOLAR = new Set([
   "mail_contacts", "mail_groups", "mail_recipients", "meeting_decisions", "product_types",
   "production_area_entries", "production_assignments", "production_plan_tasks",
   "production_progress", "production_projects", "production_tracking", "production_workers",
-  "profil_kesim_hesaplar", "profiles", "project_orders",
+  "profil_kesim_hesaplar", "profiles", "project_orders", "sac_siparisleri", "ek_kesimler",
   "whatsapp_contacts", "whatsapp_groups",
 ]);
 
