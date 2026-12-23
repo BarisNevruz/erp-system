@@ -168,6 +168,21 @@ export default function ProductionProjectsPage() {
     // Yüzde elle girilmez: aşama diyagramından hesaplanır, burada değiştirilmez.
     const finalStatus = uretimDurumu;
 
+    // "Tamamlandı" / "Sevk Edildi" seçilirse tüm aşamalar da kapatılır; böylece durum, yüzde ve aşamalar birbirini tutar.
+    if (finalStatus === "Tamamlandı" || finalStatus === "Sevk Edildi") {
+      const secili = rows.find((r) => r.id === selectedProductionId);
+      if (!confirm(`${secili?.uretim_no || "Bu üretim"} için tüm aşamalar "Yapıldı" yapılacak ve üretim Tamamlandı (Sevk) olacak. Devam edilsin mi?`)) return;
+      const hata = await uretimiTamamla(selectedProductionId, secili?.uretim_no || "");
+      if (hata) {
+        alert(hata);
+        return;
+      }
+      setAsamaSurum((v) => v + 1);
+      alert("Üretim tamamlandı olarak işaretlendi.");
+      loadData();
+      return;
+    }
+
     const { error } = await supabase
       .from("production_tracking")
       .update({
@@ -584,7 +599,7 @@ export default function ProductionProjectsPage() {
                       <td className="px-2 py-1 text-slate-800">{r.order?.urun_tipi || "-"}</td>
                       <td className="px-2 py-1 text-slate-800 whitespace-nowrap">{r.order?.termin_tarihi || "-"}</td>
                       <td className="px-2 py-1 whitespace-nowrap text-slate-800">
-                        {r.uretim_durumu || "Planlandı"}
+                        {r.uretim_durumu || "Üretime Alındı"}
                         {gec && (
                           <span className="ml-1 rounded bg-red-100 text-red-700 px-1.5 py-0.5 text-xs font-semibold">
                             Geciken

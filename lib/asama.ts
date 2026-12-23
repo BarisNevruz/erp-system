@@ -124,7 +124,7 @@ export async function asamaDurumKaydet(
     if (d === "Yapıldı") sonYapilan = a;
   });
   const yuzde = Math.round((kapaliSayi / ASAMALAR.length) * 100);
-  const yeniDurum = yuzde >= 100 ? "Tamamlandı" : yuzde > 0 ? "Devam Ediyor" : "Planlandı";
+  const yeniDurum = yuzde >= 100 ? "Tamamlandı" : yuzde > 0 ? "Devam Ediyor" : "Üretime Alındı";
 
   const { error: uErr } = await supabase
     .from("production_tracking")
