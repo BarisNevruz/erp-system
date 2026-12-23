@@ -91,6 +91,8 @@ function DashboardContent() {
   const [decisionsAll, setDecisions] = useState<Decision[]>([]);
   // Proje Siparişleri yalnızca malzeme çeşidi grafiği için okunur (Proje Sipariş Kayıtları ile ortak veri).
   const [projectOrdersAll, setProjectOrders] = useState<ProjectOrder[]>([]);
+  // Sac mailinde olup hiçbir siparişe ait olmayan (stok vb.) kg: "ürünü belirli olmayan"
+  const [urunBelirsizKg, setUrunBelirsizKg] = useState(0);
   const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [statusErr, setStatusErr] = useState("");
   const [customerOrdersAll, setCustomerOrders] = useState<CustomerOrder[]>([]);
@@ -187,7 +189,7 @@ function DashboardContent() {
   }
 
   async function loadDashboardData() {
-    const [decisionRes, customerRes, productionRes, projectRes] =
+    const [decisionRes, customerRes, productionRes, projectRes, sacRes] =
       await Promise.all([
         supabase
           .from("meeting_decisions")
@@ -205,9 +207,14 @@ function DashboardContent() {
           .order("created_at", { ascending: true }),
 
         supabase.from("project_orders").select("*"),
+
+        supabase.from("sac_siparisleri").select("id,urun_belirsiz_kg"),
       ]);
 
     setProjectOrders((projectRes.data || []) as ProjectOrder[]);
+    setUrunBelirsizKg(
+      Math.round(((sacRes.data || []) as any[]).reduce((t, x) => t + Number(x.urun_belirsiz_kg || 0), 0))
+    );
 
     setDecisions((decisionRes.data || []).map(mapDecision));
     const orders: CustomerOrder[] = customerRes.data || [];
@@ -808,6 +815,7 @@ function mapDecision(r: any): Decision {
     ...materialClassified,
     { name: "Talaşlı İmalat", value: materialTalasli, color: "#fbbf24" },
     { name: "Malzeme belirtilmemiş", value: materialUnspecified, color: "#cbd5e1" },
+    { name: "Ürünü belirli olmayan", value: urunBelirsizKg, color: "#e2e8f0" },
   ];
   const materialTotal = materialChart.reduce((t, x) => t + x.value, 0);
   const materialRecordCount = customerOrders.filter((o) =>
@@ -1069,7 +1077,8 @@ function mapDecision(r: any): Decision {
             Müşteri siparişleri toplamı {Math.round(dashboard.customerKg).toLocaleString("tr-TR")} kg =
             malzemesi belirli {Math.round(materialClassifiedTotal).toLocaleString("tr-TR")} kg ({materialRecordCount} siparişte
             malzeme dağılımı girilmiş) + malzeme belirtilmemiş {materialUnspecified.toLocaleString("tr-TR")} kg.
-            Talaşlı imalat ({materialTalasli.toLocaleString("tr-TR")} kg) Proje Sipariş Kayıtlarından eklenir.
+            Talaşlı imalat ({materialTalasli.toLocaleString("tr-TR")} kg) Proje Sipariş Kayıtlarından eklenir.{" "}
+            Ürünü belirli olmayan {urunBelirsizKg.toLocaleString("tr-TR")} kg, sac mailinde olup hiçbir siparişe bağlanamayan (ör. stok) miktardır ve müşteri siparişleri toplamına dahil değildir.
           </p>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div>

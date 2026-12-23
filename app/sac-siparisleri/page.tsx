@@ -20,6 +20,7 @@ type SacSiparis = {
   aluminyum_kg: number | null;
   diger_kg: number | null;
   toplam_kg: number | null;
+  urun_belirsiz_kg?: number | null;
   notlar: string | null;
   is_emri_no: string | null;
 };
@@ -121,6 +122,7 @@ export default function SacSiparisleriPage() {
             "Alüminyum kg": s.aluminyum_kg ?? "",
             "Diğer kg": s.diger_kg ?? "",
             "Toplam kg": s.toplam_kg ?? "",
+            "Ürünü belirli olmayan kg": s.urun_belirsiz_kg ?? "",
             Not: s.notlar || "",
           })),
         },
@@ -214,7 +216,7 @@ export default function SacSiparisleriPage() {
               <table className="min-w-full text-sm">
                 <thead className="bg-slate-50 text-slate-700">
                   <tr>
-                    {["Mail tarihi", "Müşteri", "Sipariş", "Araç", "İmalat no", "İş emri", "Siyah sac", "MC700", "Hardox", "Paslanmaz", "Alüminyum", "Diğer", "Toplam kg", "Not"].map((h) => (
+                    {["Mail tarihi", "Müşteri", "Sipariş", "Araç", "İmalat no", "İş emri", "Siyah sac", "MC700", "Hardox", "Paslanmaz", "Alüminyum", "Diğer", "Toplam kg", "Ürünü belirli olmayan kg", "Not"].map((h) => (
                       <th key={h} className="px-2 py-1.5 text-left whitespace-nowrap">
                         {h}
                       </th>
@@ -237,12 +239,13 @@ export default function SacSiparisleriPage() {
                       <td className="px-2 py-1.5 text-right">{kg(s.aluminyum_kg)}</td>
                       <td className="px-2 py-1.5 text-right">{kg(s.diger_kg)}</td>
                       <td className="px-2 py-1.5 text-right font-semibold">{kg(s.toplam_kg)}</td>
+                      <td className="px-2 py-1.5 text-right text-slate-600">{s.urun_belirsiz_kg ? kg(s.urun_belirsiz_kg) : ""}</td>
                       <td className="px-2 py-1.5 min-w-[14rem] text-slate-600">{s.notlar || ""}</td>
                     </tr>
                   ))}
                   {siparisSuz.length === 0 && (
                     <tr>
-                      <td colSpan={14} className="px-3 py-8 text-center text-slate-500">
+                      <td colSpan={15} className="px-3 py-8 text-center text-slate-500">
                         Kayıt yok. Veri Girişi sayfasından sac sipariş maili Excel'ini yükleyin.
                       </td>
                     </tr>
