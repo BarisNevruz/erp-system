@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import KisiSecici from "@/components/KisiSecici";
 import { BIRIMLER, TOPLANTI_TURLERI, TOPLANTI_YERLERI, seceneklerle } from "@/lib/listeler";
 
+import { useYetki } from "@/lib/yetki-istemci";
 type Decision = {
   id: string;
   meetingNo: string;
@@ -75,6 +76,8 @@ const emptyForm = (): FormState => ({
 });
 
 export default function DecisionRecordsPage() {
+  const { var: izin } = useYetki();
+
   const [records, setRecords] = useState<Decision[]>([]);
   const [mailGroups, setMailGroups] = useState<MailGroup[]>([]);
   const [mailContacts, setMailContacts] = useState<any[]>([]);
@@ -751,7 +754,7 @@ export default function DecisionRecordsPage() {
       <Sidebar fullName="Barış Nevruz" role="Yönetici" />
 
       <section className="flex-1 min-w-0 p-4 overflow-x-hidden">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-4 text-slate-900">
+        <div data-yaz="karar_yaz" className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-4 text-slate-900">
           <h1 className="text-2xl font-bold text-slate-900">Karar Kayıtları</h1>
           <p className="text-slate-500 mt-1 text-sm">
             Toplantı no ve tarih filtresine göre kararları süzebilir, sadece seçili kararları mail/WhatsApp gönderebilirsiniz.
@@ -870,7 +873,7 @@ export default function DecisionRecordsPage() {
                   <option>İptal</option>
                 </select>
 
-                <button
+                <button data-yaz="karar_yaz"
                   onClick={saveDecision}
                   className="bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold px-4 py-2"
                 >
@@ -895,7 +898,7 @@ export default function DecisionRecordsPage() {
               </div>
 
               {editingId && (
-                <button
+                <button data-yaz="karar_yaz"
                   onClick={cancelEdit}
                   className="mt-3 bg-slate-500 hover:bg-slate-600 text-white rounded-xl font-semibold px-5 py-2"
                 >
@@ -987,22 +990,22 @@ export default function DecisionRecordsPage() {
               <button onClick={loadRecords} className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
                 Yenile
               </button>
-              <button onClick={createPdfReport} className="bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
+              <button data-yaz="disa_aktar" onClick={createPdfReport} className="bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
                 PDF
               </button>
-              <button onClick={exportExcel} className="bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
+              <button data-yaz="disa_aktar" onClick={exportExcel} className="bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
                 Excel
               </button>
-              <button onClick={prepareAllDecisionMail} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
+              <button data-yaz="mail_gonder" onClick={prepareAllDecisionMail} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
                 Karar Mail
               </button>
-              <button onClick={prepareLateTaskMail} className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
+              <button data-yaz="mail_gonder" onClick={prepareLateTaskMail} className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-semibold px-4 py-2 text-sm">
                 Geciken Mail
               </button>
-              <button onClick={sendWhatsappAll} className="bg-green-700 hover:bg-green-800 text-white rounded-xl font-semibold px-4 py-2 text-sm">
+              <button data-yaz="kisi_gor" onClick={sendWhatsappAll} className="bg-green-700 hover:bg-green-800 text-white rounded-xl font-semibold px-4 py-2 text-sm">
                 Karar WhatsApp
               </button>
-              <button onClick={sendWhatsappLate} className="bg-lime-700 hover:bg-lime-800 text-white rounded-xl font-semibold px-4 py-2 text-sm">
+              <button data-yaz="kisi_gor" onClick={sendWhatsappLate} className="bg-lime-700 hover:bg-lime-800 text-white rounded-xl font-semibold px-4 py-2 text-sm">
                 Geciken WhatsApp
               </button>
             </div>
@@ -1107,6 +1110,7 @@ export default function DecisionRecordsPage() {
                       <td className="border border-slate-300 p-2">
                         <select
                           value={r.status}
+                          disabled={!izin("karar_yaz")}
                           onChange={(e) => updateStatus(r.id, e.target.value)}
                           className={`w-full border rounded-lg px-1 py-1 text-xs ${getStatusClass(r.status, lateStatus)}`}
                         >
@@ -1120,7 +1124,8 @@ export default function DecisionRecordsPage() {
                       <td className="border border-slate-300 p-2 align-top">
                         <textarea
                           defaultValue={r.managerNote || ""}
-                          onBlur={(e) => updateManagerNote(r.id, e.target.value)}
+                          readOnly={!izin("karar_yaz")}
+                          onBlur={(e) => { if (izin("karar_yaz")) updateManagerNote(r.id, e.target.value); }}
                           rows={2}
                           className="bg-white border border-slate-300 text-slate-900 rounded-lg px-2 py-1 w-full min-w-0 text-xs resize-none"
                         />
@@ -1128,14 +1133,14 @@ export default function DecisionRecordsPage() {
 
                       <td className="border border-slate-300 p-2 text-center">
                         <div className="flex flex-col gap-1 items-center justify-center">
-                          <button
+                          <button data-yaz="karar_yaz"
                             onClick={() => startEdit(r)}
                             className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded-lg text-xs w-full"
                           >
                             Düzenle
                           </button>
 
-                          <button
+                          <button data-yaz="karar_yaz"
                             onClick={() => deleteRecord(r.id)}
                             className="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded-lg text-xs w-full"
                           >
@@ -1227,7 +1232,7 @@ export default function DecisionRecordsPage() {
                   Vazgeç
                 </button>
 
-                <button
+                <button data-yaz="mail_gonder"
                   onClick={sendMailDirect}
                   className="bg-blue-700 hover:bg-blue-800 text-white rounded-xl px-6 py-3 font-semibold"
                 >

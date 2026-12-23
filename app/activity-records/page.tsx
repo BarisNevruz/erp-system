@@ -352,7 +352,7 @@ export default function ActivityRecordsPage() {
               </select>
             </div>
 
-            <button
+            <button data-yaz="kisi_gor"
               onClick={kisiyeWhatsappGonder}
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold mt-8 px-4 py-3"
             >
@@ -386,7 +386,7 @@ export default function ActivityRecordsPage() {
               </select>
             </div>
 
-            <button
+            <button data-yaz="kisi_gor"
               onClick={grubaWhatsappGonder}
               className="bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold mt-8 px-4 py-3"
             >
@@ -424,7 +424,7 @@ export default function ActivityRecordsPage() {
               className="bg-white border border-slate-300 rounded-xl px-4 py-3"
             />
 
-            <button
+            <button data-yaz="disa_aktar"
               onClick={excelAktar}
               className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold px-4 py-3"
             >
@@ -483,7 +483,7 @@ export default function ActivityRecordsPage() {
 
                   <td className="border border-slate-300 p-2 text-center">
                     <div className="flex justify-center gap-2">
-                      <button
+                      <button data-yaz="uretim_yaz"
                         onClick={() =>
                           kayitGuncelle(kayit.id, kayit.activity_text)
                         }
@@ -492,7 +492,7 @@ export default function ActivityRecordsPage() {
                         Düzenle
                       </button>
 
-                      <button
+                      <button data-yaz="uretim_yaz"
                         onClick={() => kayitSil(kayit.id)}
                         className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg font-semibold"
                       >

@@ -168,7 +168,7 @@ export default function ProductionCapacityPage() {
 
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4 mt-8">
+          <div data-yaz="veri_yaz" className="grid md:grid-cols-3 gap-4 mt-8">
 
             <select
               value={projectId}
@@ -246,7 +246,7 @@ export default function ProductionCapacityPage() {
 
           </div>
 
-          <button
+          <button data-yaz="veri_yaz"
             onClick={kaydet}
             className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl"
           >
@@ -295,7 +295,7 @@ export default function ProductionCapacityPage() {
                     </td>
 
                     <td className="border p-3">
-                      <button
+                      <button data-yaz="veri_yaz"
                         onClick={() => sil(a.id)}
                         className="bg-red-600 text-white px-3 py-1 rounded-lg"
                       >

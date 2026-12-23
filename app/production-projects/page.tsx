@@ -286,7 +286,7 @@ export default function ProductionProjectsPage() {
             />
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div data-yaz="veri_yaz" className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
               Üretim İlerlemesi Gir
             </h2>
@@ -355,7 +355,7 @@ export default function ProductionProjectsPage() {
                 className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
               />
 
-              <button
+              <button data-yaz="veri_yaz"
                 onClick={saveProgress}
                 className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
@@ -397,13 +397,13 @@ export default function ProductionProjectsPage() {
                 Yenile
               </button>
 
-              <button
+              <button data-yaz="disa_aktar"
                 onClick={exportExcel}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
                 Excel'e Aktar
               </button>
-              <button
+              <button data-yaz="disa_aktar"
                 onClick={exportPdf}
                 className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
@@ -466,13 +466,13 @@ export default function ProductionProjectsPage() {
                       <td className="px-2 py-1 text-slate-800">{r.sorumlu || "-"}</td>
                       <td className="px-2 py-1 text-slate-700 max-w-[220px] truncate" title={r.notlar || ""}>{r.notlar || "-"}</td>
                       <td className="px-2 py-1 whitespace-nowrap">
-                        <button
+                        <button data-yaz="veri_yaz"
                           onClick={() => selectProduction(r.id)}
                           className="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 rounded-md px-2 py-0.5 text-xs font-semibold"
                         >
                           Düzenle
                         </button>{" "}
-                        <button
+                        <button data-yaz="veri_yaz"
                           onClick={() => deleteProduction(r.id)}
                           className="bg-red-100 hover:bg-red-200 text-red-800 rounded-md px-2 py-0.5 text-xs font-semibold"
                         >

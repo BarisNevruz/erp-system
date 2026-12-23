@@ -4,7 +4,6 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { getSession } from "next-auth/react";
 import Sidebar from "@/components/Sidebar";
 import { GomuluContext } from "@/components/GomuluContext";
-import { rolDuzelt, type Rol } from "@/lib/roller";
 
 export type Sekme = {
   /** Adres çubuğundaki #anahtar (yalnızca harf, rakam, tire) */
@@ -13,8 +12,8 @@ export type Sekme = {
   simge: string;
   /** Sayfa bileşenini yükler: () => import("@/app/.../page") */
   yukle: () => Promise<{ default: ComponentType }>;
-  /** Boşsa her rol görür. Dolu ise yalnızca bu roller. */
-  roller?: readonly Rol[];
+  /** Boşsa herkes görür. Dolu ise bu yetkilerden en az biri gerekir. */
+  yetkiler?: readonly string[];
 };
 
 // Bu süreden uzun gizli kalan sekme açılınca yeniden yüklenir (60 sn).
@@ -25,7 +24,7 @@ type Props = { baslik: string; aciklama: string; sekmeler: Sekme[] };
 // Mevcut sayfaları değiştirmeden sekmeler içinde gösterir. Sekmeler ilk açılışta yüklenir,
 // sonra gizlenir; böylece sekme değiştirince yarım kalan girişler silinmez.
 export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
-  const [rol, setRol] = useState<Rol | null>(null);
+  const [yetkiler, setYetkiler] = useState<string[] | null>(null);
   const [secili, setSecili] = useState("");
   const [acilmis, setAcilmis] = useState<string[]>([]);
   // Sekme uzun süre gizli kaldıysa verisi eskimiştir: geri dönünce yeniden yüklenir.
@@ -36,7 +35,7 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
   useEffect(() => {
     let iptal = false;
     getSession().then((s: any) => {
-      if (!iptal) setRol(rolDuzelt(s?.rol));
+      if (!iptal) setYetkiler(Array.isArray(s?.yetkiler) ? s.yetkiler : []);
     });
     return () => {
       iptal = true;
@@ -49,11 +48,12 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
     return m;
   }, [sekmeler]);
 
-  const izinli = rol ? sekmeler.filter((s) => !s.roller || s.roller.includes(rol)) : [];
+  const sekmeIzinli = (s: Sekme) => !s.yetkiler || s.yetkiler.some((k) => yetkiler?.includes(k));
+  const izinli = yetkiler ? sekmeler.filter(sekmeIzinli) : [];
 
   useEffect(() => {
-    if (!rol) return;
-    const liste = sekmeler.filter((s) => !s.roller || s.roller.includes(rol));
+    if (!yetkiler) return;
+    const liste = sekmeler.filter(sekmeIzinli);
     if (liste.length === 0) return;
     const oku = () => {
       let h = "";
@@ -78,7 +78,8 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
     oku();
     window.addEventListener("hashchange", oku);
     return () => window.removeEventListener("hashchange", oku);
-  }, [rol, sekmeler]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yetkiler, sekmeler]);
 
   function sec(anahtar: string) {
     if (window.location.hash === "#" + anahtar) return;
@@ -124,9 +125,9 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
           )}
         </div>
 
-        {!rol && <p className="p-6 text-slate-600">Yükleniyor...</p>}
+        {!yetkiler && <p className="p-6 text-slate-600">Yükleniyor...</p>}
 
-        {rol && izinli.length === 0 && (
+        {yetkiler && izinli.length === 0 && (
           <div className="m-6 bg-white border border-slate-200 rounded-2xl p-6 text-slate-900">
             Bu bölüm için yetkiniz bulunmuyor. Gerekirse yöneticinizden yetki isteyin.
           </div>

@@ -329,7 +329,7 @@ export default function CustomerOrdersPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div data-yaz="veri_yaz" className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
               {editingId ? "Müşteri Siparişi Düzenle" : "Yeni Müşteri Siparişi"}
             </h2>
@@ -423,7 +423,7 @@ export default function CustomerOrdersPage() {
               />
 
               <div className="flex gap-2">
-                <button
+                <button data-yaz="veri_yaz"
                   onClick={saveOrder}
                   className="flex-1 bg-green-600 hover:bg-green-700 text-white rounded-xl px-4 py-3 font-semibold"
                 >
@@ -431,7 +431,7 @@ export default function CustomerOrdersPage() {
                 </button>
 
                 {editingId && (
-                  <button
+                  <button data-yaz="veri_yaz"
                     onClick={cancelEdit}
                     className="flex-1 bg-slate-500 hover:bg-slate-600 text-white rounded-xl px-4 py-3 font-semibold"
                   >
@@ -465,7 +465,7 @@ export default function CustomerOrdersPage() {
                 Yenile
               </button>
 
-              <button
+              <button data-yaz="disa_aktar"
                 onClick={exportExcel}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
@@ -542,19 +542,19 @@ export default function CustomerOrdersPage() {
                       </td>
                       <td className="px-2 py-1.5">
                         <div className="flex gap-1 whitespace-nowrap">
-                          <button
+                          <button data-yaz="veri_yaz"
                             onClick={() => startEdit(order)}
                             className="bg-amber-500 hover:bg-amber-600 text-white rounded-md px-2 py-1 text-xs font-semibold"
                           >
                             Düzenle
                           </button>
-                          <button
+                          <button data-yaz="veri_yaz"
                             onClick={() => transferToProduction(order)}
                             className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-md px-2 py-1 text-xs font-semibold"
                           >
                             Üretime Aktar
                           </button>
-                          <button
+                          <button data-yaz="veri_yaz"
                             onClick={() => deleteOrder(order.id)}
                             className="bg-red-600 hover:bg-red-700 text-white rounded-md px-2 py-1 text-xs font-semibold"
                           >

@@ -3,7 +3,7 @@ import AzureADProvider from "next-auth/providers/azure-ad";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { profilGetir, sifreyleGiris } from "@/lib/giris";
 
-const ROL_YENILEME_MS = 5 * 60 * 1000;
+const ROL_YENILEME_MS = 60 * 1000;
 
 export const authOptions: any = {
   providers: [
@@ -52,10 +52,11 @@ export const authOptions: any = {
       // Rol ve ad: girişte ve en fazla 5 dakikada bir veritabanından yenilenir.
       // Böylece pasife alınan ya da rolü değişen kullanıcı kısa sürede etkilenir.
       const simdi = Date.now();
-      if (token.email && (!token.rolZamani || simdi - Number(token.rolZamani) > ROL_YENILEME_MS)) {
+      if (token.email && (!token.rolZamani || !Array.isArray(token.yetkiler) || simdi - Number(token.rolZamani) > ROL_YENILEME_MS)) {
         try {
           const p = await profilGetir(String(token.email));
           token.rol = p && p.active ? p.role : "Görüntüleyici";
+          token.yetkiler = p && p.active ? p.yetkiler : [];
           token.adSoyad = p?.full_name || token.name || token.email;
           token.aktif = p ? p.active : true;
           token.rolZamani = simdi;
@@ -75,6 +76,7 @@ export const authOptions: any = {
         // Mail göndermek için Microsoft hesabının bağlı olup olmadığı (şifreyle girişte false).
         microsoftBagli: !!token.accessToken,
         rol: token.rol ?? "Görüntüleyici",
+        yetkiler: Array.isArray(token.yetkiler) ? token.yetkiler : [],
         adSoyad: token.adSoyad ?? session?.user?.name ?? "",
       };
     },

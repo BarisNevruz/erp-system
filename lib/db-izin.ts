@@ -1,5 +1,4 @@
 // Veritabanı proxy'sinin yetki kuralları. Saf fonksiyonlar: sunucuda /api/db kullanır, testle doğrulanır.
-import type { Rol } from "@/lib/roller";
 
 export type Eylem = "select" | "insert" | "update" | "delete" | "upsert";
 export type Cagri = [string, unknown[]];
@@ -13,17 +12,15 @@ export const FILTRELER: readonly string[] = [
 ];
 export const DUZENLEYICILER: readonly string[] = ["order", "limit", "range", "single", "maybeSingle"];
 
-// Tarayıcıdan hiçbir rolün erişemeyeceği tablolar.
+// Tarayıcıdan hiçbir kullanıcının erişemeyeceği tablolar.
 const YASAK = new Set(["kullanici_sifreleri"]);
 
-// Sadece Yönetici'nin yazabildiği tablolar.
-const SADECE_YONETICI_YAZAR = new Set(["profiles"]);
-
-// Sadece Yönetici'nin okuyabildiği tablolar.
-const SADECE_YONETICI_OKUR = new Set<string>();
-
-// İletişim bilgisi içeren tablolar: Görüntüleyici ve Kalite okuyamaz, Operatör yalnız WhatsApp gruplarını okur.
+// İletişim bilgisi içeren tablolar: okumak için kisi_gor, yazmak için kisi_yaz gerekir.
+// Üretim yazma yetkisi olan kullanıcı (Operatör) yalnız WhatsApp gruplarını okuyabilir.
 const ILETISIM = new Set(["mail_contacts", "mail_groups", "mail_recipients", "whatsapp_contacts", "whatsapp_groups"]);
+
+// Kişi kayıtları: yazmak için kisi_yaz gerekir.
+const KISI_YAZ = new Set([...ILETISIM, "production_workers"]);
 
 // Uygulamanın kullandığı tüm tablolar. Listede olmayan tabloya hiç erişilmez.
 export const TABLOLAR = new Set([
@@ -35,32 +32,32 @@ export const TABLOLAR = new Set([
   "whatsapp_contacts", "whatsapp_groups",
 ]);
 
-// Operatör'ün yazabildiği tablolar ve eylemler: üretim ilerlemesi, günlük faaliyet, üretim aşama kaydı.
-const OPERATOR_YAZAR: Record<string, readonly Eylem[]> = {
+// uretim_yaz yetkisinin yazabildiği tablolar ve eylemler: günlük faaliyet, üretim aşama kaydı.
+const URETIM_YAZAR: Record<string, readonly Eylem[]> = {
   daily_activities: ["insert", "update"],
   production_tracking: ["update"],
   production_plan_tasks: ["insert", "update"],
 };
 
-export function okuyabilirMi(rol: Rol, tablo: string): boolean {
+export type Yetkiler = ReadonlySet<string>;
+
+export function okuyabilirMi(y: Yetkiler, tablo: string): boolean {
   if (YASAK.has(tablo) || !TABLOLAR.has(tablo)) return false;
-  if (rol === "Yönetici") return true;
-  if (SADECE_YONETICI_OKUR.has(tablo)) return false;
   if (ILETISIM.has(tablo)) {
-    if (rol === "Mühendis") return true;
-    if (rol === "Operatör") return tablo === "whatsapp_groups";
-    return false;
+    if (y.has("kisi_gor")) return true;
+    return tablo === "whatsapp_groups" && y.has("uretim_yaz");
   }
-  return true;
+  return true; // profiles: yönetici dışında yalnız kendi satırı (route'ta süzülür)
 }
 
-export function yazabilirMi(rol: Rol, tablo: string, eylem: Eylem): boolean {
+export function yazabilirMi(y: Yetkiler, tablo: string, eylem: Eylem): boolean {
   if (YASAK.has(tablo) || !TABLOLAR.has(tablo)) return false;
-  if (rol === "Yönetici") return true;
-  if (SADECE_YONETICI_YAZAR.has(tablo)) return false;
-  if (rol === "Mühendis") return true;
-  if (rol === "Operatör") return (OPERATOR_YAZAR[tablo] ?? []).includes(eylem);
-  return false; // Kalite ve Görüntüleyici yazamaz
+  if (tablo === "profiles") return y.has("kullanici_yonet");
+  if (KISI_YAZ.has(tablo)) return y.has("kisi_yaz");
+  if (tablo === "meeting_decisions") return y.has("karar_yaz");
+  if (y.has("veri_yaz")) return true;
+  if (y.has("uretim_yaz") && (URETIM_YAZAR[tablo] ?? []).includes(eylem)) return true;
+  return false;
 }
 
 /** select(...) içindeki gömülü tablo adlarını bulur: "a, b (x, y), c:tablo!fk (z)" -> ["b","tablo"] */
@@ -82,7 +79,7 @@ export type Dogrulanmis = {
 };
 
 /** İstek biçimini ve yetkiyi doğrular. Hata varsa metin döner. */
-export function dogrula(rol: Rol, tablo: unknown, cagrilar: unknown): Dogrulanmis | string {
+export function dogrula(y: Yetkiler, tablo: unknown, cagrilar: unknown): Dogrulanmis | string {
   if (typeof tablo !== "string" || !/^[a-z_][a-z0-9_]*$/.test(tablo)) return "Geçersiz tablo adı";
   if (!Array.isArray(cagrilar) || cagrilar.length < 1 || cagrilar.length > 40) return "Geçersiz sorgu";
 
@@ -97,8 +94,8 @@ export function dogrula(rol: Rol, tablo: unknown, cagrilar: unknown): Dogrulanmi
   const e = eylem as Eylem;
 
   if (e === "select") {
-    if (!okuyabilirMi(rol, tablo)) return "Bu tabloyu okuma yetkiniz yok";
-  } else if (!yazabilirMi(rol, tablo, e)) {
+    if (!okuyabilirMi(y, tablo)) return "Bu tabloyu okuma yetkiniz yok";
+  } else if (!yazabilirMi(y, tablo, e)) {
     return "Bu işlem için yetkiniz yok";
   }
 
@@ -110,7 +107,7 @@ export function dogrula(rol: Rol, tablo: unknown, cagrilar: unknown): Dogrulanmi
         const s = arg[0] ?? "*";
         if (typeof s !== "string" || !SUTUN_KARAKTER.test(s)) return "Geçersiz sütun listesi";
         for (const g of gomuluTablolar(s)) {
-          if (!okuyabilirMi(rol, g)) return "İlişkili tabloyu okuma yetkiniz yok";
+          if (!okuyabilirMi(y, g)) return "İlişkili tabloyu okuma yetkiniz yok";
         }
       } else if (e !== "delete") {
         const v = arg[0];
@@ -139,5 +136,5 @@ export function dogrula(rol: Rol, tablo: unknown, cagrilar: unknown): Dogrulanmi
     return "Filtresiz güncelleme veya silme yapılamaz";
   }
 
-  return { tablo, eylem: e, kendiSatiri: tablo === "profiles" && rol !== "Yönetici" };
+  return { tablo, eylem: e, kendiSatiri: tablo === "profiles" && !y.has("kullanici_yonet") };
 }

@@ -13,6 +13,7 @@ import { isProductionDone } from "@/lib/production-status";
 
 import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
 
+import { useYetki } from "@/lib/yetki-istemci";
 type Decision = {
   id: string;
   toplanti_no: string;
@@ -79,6 +80,8 @@ type ProductionTracking = {
 };
 
 function DashboardContent() {
+  const { var: izin } = useYetki();
+
   const { data: session } = useSession();
 
   const [role, setRole] = useState("Operatör");
@@ -427,7 +430,7 @@ function mapDecision(r: any): Decision {
     return isProductionDone(p.durum, p.uretim_yuzdesi);
   }
 
-  const canEdit = role === "Yönetici" || role === "Mühendis";
+  const canEdit = izin("karar_yaz");
 
   function dashboardKpiRows() {
     const d = dashboard;
@@ -543,11 +546,20 @@ function mapDecision(r: any): Decision {
           g.tur === "pasta"
             ? htmlOlarak(<HalkaGrafik veri={g.veri} birim={g.birim} renkler={PIE_COLORS} />)
             : htmlOlarak(<YatayCubuk veri={g.veri} birim={g.birim} />);
-        const tablo = raporTablo(
-          [g.ad, g.deger],
-          g.veri.map((x) => [x.name, x.value.toLocaleString("tr-TR")])
-        );
-        return `<div class="kart"><h2>${esc(g.baslik)} · Toplam: ${Math.round(toplam).toLocaleString("tr-TR")} ${esc(g.birim)}</h2><div class="iki"><div>${grafik}</div><div>${tablo}</div></div></div>`;
+        const pasta = g.tur === "pasta";
+        const baslikSat = pasta ? [g.ad, g.deger, "Pay %"] : [g.ad, g.deger];
+        const satirlar = g.veri.map((x) => {
+          const sayi = x.value.toLocaleString("tr-TR");
+          return pasta
+            ? [x.name, sayi, "%" + (toplam > 0 ? (x.value / toplam) * 100 : 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })]
+            : [x.name, sayi];
+        });
+        const yarim = Math.ceil(satirlar.length / 2);
+        const tablo =
+          satirlar.length > 8
+            ? `<div class="iki">${raporTablo(baslikSat, satirlar.slice(0, yarim))}${raporTablo(baslikSat, satirlar.slice(yarim))}</div>`
+            : raporTablo(baslikSat, satirlar);
+        return `<div class="kart"><h2>${esc(g.baslik)} · Toplam: ${Math.round(toplam).toLocaleString("tr-TR")} ${esc(g.birim)}</h2><div style="max-width:880px;margin:0 auto 10px">${grafik}</div>${tablo}</div>`;
       })
       .join("");
     printRapor("ERP Dashboard Özeti", kpi + kartlar, `Dönem: ${periodLabel}`);
@@ -871,13 +883,13 @@ function mapDecision(r: any): Decision {
             (kararlarda toplantı tarihi, üretimde bağlı siparişin tarihi).
           </p>
           <div className="flex gap-2" data-tf-noprint>
-            <button type="button" onClick={downloadDashboardExcel} className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-200 rounded-md px-3 py-1 text-sm font-semibold">
+            <button type="button" data-yaz="disa_aktar" onClick={downloadDashboardExcel} className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-200 rounded-md px-3 py-1 text-sm font-semibold">
               Excel indir
             </button>
-            <button type="button" onClick={downloadDashboardPdf} className="bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-200 rounded-md px-3 py-1 text-sm font-semibold">
+            <button type="button" data-yaz="disa_aktar" onClick={downloadDashboardPdf} className="bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-200 rounded-md px-3 py-1 text-sm font-semibold">
               PDF indir
             </button>
-            <button type="button" onClick={downloadDashboardPptx} className="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 rounded-md px-3 py-1 text-sm font-semibold">
+            <button type="button" data-yaz="disa_aktar" onClick={downloadDashboardPptx} className="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 rounded-md px-3 py-1 text-sm font-semibold">
               PowerPoint indir
             </button>
           </div>

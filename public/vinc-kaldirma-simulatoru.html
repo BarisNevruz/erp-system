@@ -845,4 +845,5 @@ $("bOpen").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const s=JSON.parse(await f.text());if(!s||typeof s!=="object")throw 0;D=clean(s);form();t=0;update()}catch(x){$("msg").innerHTML='<div class="note bad" role="alert">Dosya açılamadı. Bu programdan kaydedilmiş bir .json dosyası seçin.</div>'}};
 form();update();if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setPlay(true);
 </script>
+<script src="/yetki-kisit.js"></script>
 </body></html>

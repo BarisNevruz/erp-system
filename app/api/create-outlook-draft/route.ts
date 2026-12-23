@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth-options";
+import { kimlikGetir } from "@/lib/yetki-sunucu";
 
 export async function POST(req: Request) {
   try {
+    const oturum: any = await getServerSession(authOptions);
+    const kimlik = await kimlikGetir(String(oturum?.user?.email ?? ""));
+    if (!kimlik || !kimlik.yetkiler.has("mail_gonder")) {
+      return NextResponse.json({ error: "Mail taslağı oluşturmak için yetkiniz yok." }, { status: 403 });
+    }
+
     const token = await getToken({
       req: req as any,
       secret: process.env.NEXTAUTH_SECRET,

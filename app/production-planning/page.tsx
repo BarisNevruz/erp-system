@@ -549,14 +549,14 @@ export default function ProductionPlanningPage() {
               </h2>
 
               <div className="flex flex-wrap gap-2">
-                <button
+                <button data-yaz="disa_aktar"
                   onClick={exportExcel}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-2 font-semibold"
                 >
                   Excel'e Aktar
                 </button>
 
-                <button
+                <button data-yaz="disa_aktar"
                   onClick={exportPdf}
                   className="bg-red-600 hover:bg-red-700 text-white rounded-xl px-4 py-2 font-semibold"
                 >
@@ -579,7 +579,7 @@ export default function ProductionPlanningPage() {
                       const lastEntry = areaEntries[0];
 
                       return (
-                        <button
+                        <button data-yaz="veri_yaz"
                           key={area.name}
                           onClick={() => openArea(area)}
                           className={`min-h-[96px] hover:bg-blue-50 border rounded-xl p-2 text-left shadow-sm ${getAreaStatus(
@@ -609,7 +609,7 @@ export default function ProductionPlanningPage() {
           </div>
 
           {selectedArea && (
-            <div className="bg-white border border-blue-300 rounded-2xl p-4 shadow-sm">
+            <div data-yaz="veri_yaz" className="bg-white border border-blue-300 rounded-2xl p-4 shadow-sm">
               <h2 className="text-lg font-bold text-slate-900 mb-4">
                 {editingEntryId ? "Üretim Girişi Düzenle" : "Üretim Girişi"} -{" "}
                 {selectedArea.name}
@@ -658,7 +658,7 @@ export default function ProductionPlanningPage() {
                   className="border border-slate-300 rounded-xl px-3 py-3 text-slate-900"
                 />
 
-                <button
+                <button data-yaz="veri_yaz"
                   onClick={saveEntry}
                   className="bg-green-600 hover:bg-green-700 text-white rounded-xl px-4 py-3 font-semibold"
                 >
@@ -675,7 +675,7 @@ export default function ProductionPlanningPage() {
                       const personName = workerDisplayName(w);
 
                       return (
-                        <button
+                        <button data-yaz="veri_yaz"
                           key={w.id}
                           type="button"
                           onClick={() => toggleWorker(personName)}
@@ -700,7 +700,7 @@ export default function ProductionPlanningPage() {
                   className="md:col-span-2 xl:col-span-5 border border-slate-300 rounded-xl px-3 py-3 text-slate-900"
                 />
 
-                <button
+                <button data-yaz="veri_yaz"
                   onClick={cancelEdit}
                   className="md:col-span-2 xl:col-span-5 bg-slate-500 hover:bg-slate-600 text-white rounded-xl px-4 py-3 font-semibold"
                 >
@@ -775,14 +775,14 @@ export default function ProductionPlanningPage() {
 
                     <div className="col-span-2 px-3 py-3">
                       <div className="flex flex-wrap gap-2">
-                        <button
+                        <button data-yaz="veri_yaz"
                           onClick={() => startEdit(e)}
                           className="bg-amber-500 hover:bg-amber-600 text-white rounded-lg px-3 py-2 font-semibold"
                         >
                           Düzenle
                         </button>
 
-                        <button
+                        <button data-yaz="veri_yaz"
                           onClick={() => deleteEntry(e)}
                           className="bg-red-600 hover:bg-red-700 text-white rounded-lg px-3 py-2 font-semibold"
                         >

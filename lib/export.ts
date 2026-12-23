@@ -6,6 +6,7 @@
 
 import { IMZA, IMZA_CSS, IMZA_HTML } from "./imza";
 import type { GrafikTanimi } from "./xlsx-yaz";
+import { disaAktarmaIzni } from "./yetki-istemci";
 
 export type { GrafikTanimi };
 
@@ -48,6 +49,7 @@ export async function exportXlsx(
   sheets: { name: string; rows: ExportRow[]; grafikler?: GrafikTanimi[] }[],
   filename: string
 ) {
+  if (!disaAktarmaIzni()) return;
   const ad = filename.endsWith(".xlsx") ? filename : filename + ".xlsx";
   try {
     const { xlsxUret, blobIndir } = await import("./xlsx-yaz");
@@ -84,6 +86,7 @@ function esc(v: unknown) {
 
 /** Başlık ve satırlardan yazdırılabilir (PDF'e kaydedilebilir) bir sayfa açar. */
 export function printPdf(title: string, header: string[], rows: (string | number)[][], note?: string) {
+  if (!disaAktarmaIzni()) return;
   const win = window.open("", "_blank");
   if (!win) {
     alert("PDF penceresi açılamadı. Tarayıcınızın açılır pencere engelini bu site için kapatın.");
@@ -116,6 +119,7 @@ ${IMZA_HTML}
 
 /** ExportRow listesini PDF'e çevirir. */
 export function printRowsPdf(title: string, rows: ExportRow[], note?: string) {
+  if (!disaAktarmaIzni()) return;
   const header = Object.keys(rows[0] || {});
   printPdf(
     title,
@@ -130,6 +134,7 @@ export function printRowsPdf(title: string, rows: ExportRow[], note?: string) {
  * govde: hazır HTML (grafikler react-dom/server ile üretilir).
  */
 export function printRapor(title: string, govde: string, note?: string) {
+  if (!disaAktarmaIzni()) return;
   const win = window.open("", "_blank");
   if (!win) {
     alert("PDF penceresi açılamadı. Tarayıcınızın açılır pencere engelini bu site için kapatın.");
@@ -149,7 +154,7 @@ h1{font-size:20px;margin:0 0 2px}h2{font-size:14px;margin:0 0 8px;color:#1e293b}
 .kpi .s b{font-size:13px}
 .kart{border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:12px;break-inside:avoid;page-break-inside:avoid}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.text-slate-600{color:#475569}.text-slate-800{color:#1e293b}.text-slate-900{color:#0f172a}
+.text-slate-500{color:#64748b}.text-slate-600{color:#475569}.text-slate-800{color:#1e293b}.text-slate-900{color:#0f172a}
 table{width:100%;border-collapse:collapse;font-size:10px}
 th,td{border:1px solid #d1d5db;padding:3px 5px;text-align:left;vertical-align:top}
 th{background:#1c5fc4;color:#fff}

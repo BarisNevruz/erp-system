@@ -2,13 +2,16 @@ import { NextResponse } from "next/server";
 import { withAuth } from "next-auth/middleware";
 import { rolDuzelt } from "@/lib/roller";
 import { sayfaIzinliMi } from "@/lib/sayfa-yetki";
+import { etkinYetkiler } from "@/lib/yetki";
 
 export default withAuth(
   function middleware(req) {
-    const tokenRol = (req.nextauth?.token as any)?.rol;
-    // Rol bilgisi yoksa engelleme (veri erişimini zaten sunucu denetler).
-    const rol = rolDuzelt(tokenRol);
-    if (tokenRol && !sayfaIzinliMi(req.nextUrl.pathname, rol)) {
+    const token: any = req.nextauth?.token;
+    // Token'da yetki listesi yoksa (eski oturum) role göre varsayılan kullanılır; veri erişimini zaten sunucu denetler.
+    const yetkiler: string[] = Array.isArray(token?.yetkiler)
+      ? token.yetkiler
+      : etkinYetkiler(rolDuzelt(token?.rol), null);
+    if (token && !sayfaIzinliMi(req.nextUrl.pathname, yetkiler)) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
     return NextResponse.next();

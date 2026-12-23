@@ -98,7 +98,7 @@ export default function MailSettingsPage() {
           Mail Ayarları
         </h1>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+        <div data-yaz="kisi_yaz" className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -113,7 +113,7 @@ export default function MailSettingsPage() {
             className="border rounded-xl px-4 py-3"
           />
 
-          <button
+          <button data-yaz="kisi_yaz"
             onClick={addContact}
             className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
           >
@@ -141,14 +141,14 @@ export default function MailSettingsPage() {
                 </td>
                 <td className="p-3 text-center">
                   <div className="flex justify-center gap-2">
-                    <button
+                    <button data-yaz="kisi_yaz"
                       onClick={() => toggleActive(c)}
                       className="bg-yellow-500 px-3 py-1 rounded-lg"
                     >
                       Aktif/Pasif
                     </button>
 
-                    <button
+                    <button data-yaz="kisi_yaz"
                       onClick={() => deleteContact(c.id)}
                       className="bg-red-600 text-white px-3 py-1 rounded-lg"
                     >

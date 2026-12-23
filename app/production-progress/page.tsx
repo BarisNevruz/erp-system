@@ -394,7 +394,7 @@ export default function ProductionProjectsPage() {
             <Kpi title="Aktif Personel" value={workers.length} />
           </div>
 
-          <div ref={formRef} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm scroll-mt-16">
+          <div data-yaz="uretim_yaz" ref={formRef} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm scroll-mt-16">
             <h2 className="text-lg font-bold text-slate-900 mb-4">
               Üretim İlerlemesi Gir
             </h2>
@@ -515,13 +515,13 @@ export default function ProductionProjectsPage() {
                 Yenile
               </button>
 
-              <button
+              <button data-yaz="disa_aktar"
                 onClick={exportExcel}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
                 Excel'e Aktar
               </button>
-              <button
+              <button data-yaz="disa_aktar"
                 onClick={exportPdf}
                 className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-4 py-3 font-semibold"
               >

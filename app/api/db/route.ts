@@ -4,31 +4,12 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import { adminClient } from "@/lib/supabase-admin";
-import { rolDuzelt, type Rol } from "@/lib/roller";
+import { kimlikGetir } from "@/lib/yetki-sunucu";
 import { dogrula, type Cagri } from "@/lib/db-izin";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
-
-type RolKaydi = { rol: Rol | null; bitis: number };
-const onbellek = new Map<string, RolKaydi>();
-const ONBELLEK_MS = 30_000;
-
-// Rol her istekte oturumdan değil, kısa süreli önbellekle veritabanından okunur: pasif yapılan kullanıcı hemen etkisiz kalır.
-async function guncelRol(db: NonNullable<ReturnType<typeof adminClient>>, email: string): Promise<Rol | null> {
-  const simdi = Date.now();
-  const k = onbellek.get(email);
-  if (k && k.bitis > simdi) return k.rol;
-  const { data } = await db
-    .from("profiles")
-    .select("role, active")
-    .eq("email", email)
-    .maybeSingle();
-  const rol = data && data.active ? rolDuzelt(data.role) : null;
-  onbellek.set(email, { rol, bitis: simdi + ONBELLEK_MS });
-  return rol;
-}
 
 function hata(mesaj: string, status: number, kod: string) {
   return NextResponse.json(
@@ -52,10 +33,10 @@ export async function POST(req: Request) {
     return hata("Geçersiz istek", 400, "400");
   }
 
-  const rol = await guncelRol(db, email);
-  if (!rol) return hata("Hesabınız pasif veya tanımlı değil.", 403, "403");
+  const kimlik = await kimlikGetir(email);
+  if (!kimlik) return hata("Hesabınız pasif veya tanımlı değil.", 403, "403");
 
-  const sonuc = dogrula(rol, govde?.table, govde?.calls);
+  const sonuc = dogrula(kimlik.yetkiler, govde?.table, govde?.calls);
   if (typeof sonuc === "string") return hata(sonuc, 403, "403");
 
   const cagrilar = govde.calls as Cagri[];

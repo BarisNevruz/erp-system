@@ -7,6 +7,7 @@ import YakaIsareti from "@/components/YakaIsareti";
 import YakaSekmeleri from "@/components/YakaSekmeleri";
 import type { YakaFiltre } from "@/lib/kisi";
 
+import { useYetki } from "@/lib/yetki-istemci";
 type Worker = {
   id: string;
   full_name: string;
@@ -18,6 +19,8 @@ type Worker = {
 };
 
 export default function ProductionWorkersPage() {
+  const { var: izin } = useYetki();
+
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [fullName, setFullName] = useState("");
   const [department, setDepartment] = useState("");
@@ -167,6 +170,7 @@ export default function ProductionWorkersPage() {
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+            <div data-yaz="kisi_yaz" className="contents">
             <input
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -189,6 +193,7 @@ export default function ProductionWorkersPage() {
             >
               Personel Ekle
             </button>
+            </div>
 
             <input
               value={arama}
@@ -248,6 +253,7 @@ export default function ProductionWorkersPage() {
                         type="checkbox"
                         className="h-5 w-5 cursor-pointer accent-blue-600"
                         checked={!!w.beyaz_yaka}
+                        disabled={!izin("kisi_yaz")}
                         onChange={() => yakaDegistir(w, "beyaz_yaka")}
                         aria-label={`${w.full_name} beyaz yaka`}
                       />
@@ -257,6 +263,7 @@ export default function ProductionWorkersPage() {
                         type="checkbox"
                         className="h-5 w-5 cursor-pointer accent-blue-600"
                         checked={!!w.mavi_yaka}
+                        disabled={!izin("kisi_yaz")}
                         onChange={() => yakaDegistir(w, "mavi_yaka")}
                         aria-label={`${w.full_name} mavi yaka`}
                       />
@@ -275,14 +282,14 @@ export default function ProductionWorkersPage() {
 
                     <Td>
                       <div className="flex gap-2">
-                        <button
+                        <button data-yaz="kisi_yaz"
                           onClick={() => setEditing(w)}
                           className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg"
                         >
                           Düzenle
                         </button>
 
-                        <button
+                        <button data-yaz="kisi_yaz"
                           onClick={() => aktifPasifYap(w)}
                           className={
                             w.active
@@ -293,7 +300,7 @@ export default function ProductionWorkersPage() {
                           {w.active ? "Pasif Yap" : "Aktif Yap"}
                         </button>
 
-                        <button
+                        <button data-yaz="kisi_yaz"
                           onClick={() => personelSil(w.id)}
                           className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg"
                         >
@@ -365,14 +372,14 @@ export default function ProductionWorkersPage() {
               </div>
 
               <div className="flex justify-end gap-3 mt-6">
-                <button
+                <button data-yaz="kisi_yaz"
                   onClick={() => setEditing(null)}
                   className="bg-slate-200 hover:bg-slate-300 text-slate-900 px-5 py-3 rounded-xl"
                 >
                   Vazgeç
                 </button>
 
-                <button
+                <button data-yaz="kisi_yaz"
                   onClick={personelGuncelle}
                   className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-bold"
                 >

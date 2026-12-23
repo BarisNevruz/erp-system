@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions as ortakAuthOptions } from "@/lib/auth-options";
+import { kimlikGetir } from "@/lib/yetki-sunucu";
 import AzureADProvider from "next-auth/providers/azure-ad";
 
 const authOptions = {
@@ -107,8 +108,8 @@ export async function POST(req: Request) {
 
   // Okuma yetkili roller mail gönderemez.
   const ortak: any = await getServerSession(ortakAuthOptions);
-  const mailRol = String(ortak?.rol ?? "");
-  if (!["Yönetici", "Mühendis"].includes(mailRol)) {
+  const mailKimlik = await kimlikGetir(String(ortak?.user?.email ?? ""));
+  if (!mailKimlik || !mailKimlik.yetkiler.has("mail_gonder")) {
     return NextResponse.json({ error: "Mail göndermek için yetkiniz yok." }, { status: 403 });
   }
 

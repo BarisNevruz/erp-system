@@ -1,3 +1,4 @@
+import { disaAktarmaIzni } from "./yetki-istemci";
 /**
  * Ana sayfa özetini PowerPoint (.pptx) olarak üretir.
  * 16:9 geniş ekran, tek yazı tipi (Calibri), başlık 28 pt, gövde en az 14 pt, grafik etiketleri 12 pt.
@@ -5,6 +6,7 @@
  */
 import { pptxgenAl } from "./vendor-yukle";
 import { IMZA } from "./imza";
+import { kucukDilimleriBirlestir } from "../components/Grafikler";
 
 export type SunumVeri = {
   baslik: string;
@@ -23,6 +25,7 @@ const sayi = (v: number) => Number(v).toLocaleString("tr-TR", { maximumFractionD
 const kes = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 export async function sunumIndir(v: SunumVeri, dosyaAdi: string) {
+  if (!disaAktarmaIzni()) return;
   const Pptx = await pptxgenAl();
   const pres = new Pptx();
   pres.layout = "LAYOUT_WIDE"; // 13,33 x 7,5 inç
@@ -75,31 +78,40 @@ export async function sunumIndir(v: SunumVeri, dosyaAdi: string) {
     });
   }
 
-  // 3) Pasta grafikleri
+  // 3) Pasta grafikleri: küçük dilimler "Diğer"de toplanır; solda pasta, sağda renk kodlu tam liste.
   for (const p of v.pastalar) {
-    const veri = p.veri.filter((d) => d.value > 0);
+    const { dilimler: veri, birlesen } = kucukDilimleriBirlestir(p.veri);
     if (!veri.length) continue;
     const toplam = veri.reduce((t, d) => t + d.value, 0);
     const s = pres.addSlide({ masterName: "ERP" });
     baslikEkle(s, p.baslik, `Toplam: ${sayi(toplam)} ${p.birim}`);
+    const azDilim = false; // adlar sağdaki renk kodlu listede; dilimlerde yalnız yüzde (okunaklı)
     s.addChart(
       pres.charts.PIE,
       [{ name: p.baslik, labels: veri.map((d) => kes(d.name, 28)), values: veri.map((d) => d.value) }],
       {
-        x: 0.5, y: 1.5, w: 8.2, h: 5.3,
+        x: 0.4, y: 1.45, w: 6.6, h: 5.35,
         chartColors: veri.map((_, i) => RENK[i % RENK.length]),
-        showLegend: false, showLabel: true, showPercent: true, showValue: false,
-        dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00%", dataLabelFontSize: 12, dataLabelFontFace: FONT, dataLabelColor: KOYU,
-        showLeaderLines: true, dataBorder: { pt: 1, color: "FFFFFF" },
+        showLegend: false, showLabel: azDilim, showPercent: true, showValue: false,
+        dataLabelPosition: azDilim ? "outEnd" : "bestFit", dataLabelFormatCode: "0.0%", dataLabelFontSize: 13, dataLabelFontFace: FONT,
+        dataLabelColor: azDilim ? KOYU : "FFFFFF", dataLabelFontBold: true,
+        showLeaderLines: azDilim, dataBorder: { pt: 1.5, color: "FFFFFF" },
       }
     );
-    const satirlar = veri.slice(0, 10).map((d, i) => [
-      { text: "■", options: { color: RENK[i % RENK.length], fontFace: FONT, fontSize: 14, align: "center" } },
-      { text: kes(d.name, 26), options: { fontFace: FONT, fontSize: 12, color: KOYU } },
-      { text: `${sayi(d.value)} ${p.birim}`, options: { fontFace: FONT, fontSize: 12, bold: true, color: KOYU, align: "right" } },
+    const goster = veri.slice(0, 13);
+    const satirlar = goster.map((d, i) => [
+      { text: "", options: { fill: { color: RENK[i % RENK.length] } } },
+      { text: kes(d.name, 30), options: { fontFace: FONT, fontSize: 13, color: KOYU } },
+      { text: `${sayi(d.value)} ${p.birim}`, options: { fontFace: FONT, fontSize: 13, bold: true, color: KOYU, align: "right" } },
+      { text: `%${(d.value / toplam * 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, options: { fontFace: FONT, fontSize: 13, color: GRI, align: "right" } },
     ]);
-    s.addTable(satirlar, { x: 8.9, y: 1.7, w: 3.95, colW: [0.35, 2.0, 1.6], rowH: 0.38, border: { type: "solid", pt: 0.5, color: "E2E8F0" }, valign: "middle" });
-    if (veri.length > 10) s.addText(`İlk 10 kalem gösterildi (toplam ${veri.length}).`, { x: 8.9, y: 1.7 + 10 * 0.38 + 0.1, w: 3.95, h: 0.35, fontFace: FONT, fontSize: 11, color: GRI });
+    s.addTable(satirlar, { x: 7.2, y: 1.6, w: 5.7, colW: [0.28, 2.6, 1.5, 1.32], rowH: 0.36, border: { type: "solid", pt: 0.5, color: "E2E8F0" }, valign: "middle" });
+    let ny = 1.6 + goster.length * 0.36 + 0.12;
+    if (birlesen.length > 0) {
+      s.addText(`Diğer içinde (${birlesen.length}): ` + birlesen.slice(0, 6).map((d) => kes(d.name, 18)).join(", ") + (birlesen.length > 6 ? " …" : ""), { x: 7.2, y: ny, w: 5.7, h: 0.6, fontFace: FONT, fontSize: 12, color: GRI, valign: "top" });
+      ny += 0.6;
+    }
+    if (veri.length > 13) s.addText(`İlk 13 kalem gösterildi (toplam ${veri.length}).`, { x: 7.2, y: ny, w: 5.7, h: 0.35, fontFace: FONT, fontSize: 12, color: GRI });
   }
 
   // 4) Çubuk grafikleri

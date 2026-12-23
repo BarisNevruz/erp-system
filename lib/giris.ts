@@ -2,19 +2,21 @@
 import { adminClient } from "@/lib/supabase-admin";
 import { sifreDogrula } from "@/lib/sifre";
 import { rolDuzelt, type Rol } from "@/lib/roller";
+import { etkinYetkiler } from "@/lib/yetki";
 
-export type Profil = { full_name: string | null; role: Rol; active: boolean };
+export type Profil = { full_name: string | null; role: Rol; active: boolean; yetkiler: string[] };
 
 export async function profilGetir(email: string): Promise<Profil | null> {
   const db = adminClient();
   if (!db) return null;
   const { data } = await db
     .from("profiles")
-    .select("full_name, role, active")
+    .select("full_name, role, active, yetkiler")
     .eq("email", email.trim().toLowerCase())
     .maybeSingle();
   if (!data) return null;
-  return { full_name: data.full_name, role: rolDuzelt(data.role), active: !!data.active };
+  const rol = rolDuzelt(data.role);
+  return { full_name: data.full_name, role: rol, active: !!data.active, yetkiler: etkinYetkiler(rol, (data as any).yetkiler) };
 }
 
 const DENEME_LIMITI = 5;

@@ -953,14 +953,14 @@ async function uretimeAktar(k: ProjectOrder) {
                   ))}
               </select>
 
-              <button
+              <button data-yaz="kisi_gor"
                 onClick={gecikenSiparisWhatsappKisiyeGonder}
                 className="bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-xl font-bold"
               >
                 Geciken Kişiye
               </button>
 
-              <button
+              <button data-yaz="kisi_gor"
                 onClick={terminYaklasanWhatsappKisiyeGonder}
                 className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-3 rounded-xl font-bold"
               >
@@ -982,14 +982,14 @@ async function uretimeAktar(k: ProjectOrder) {
                   ))}
               </select>
 
-              <button
+              <button data-yaz="kisi_gor"
                 onClick={gecikenSiparisWhatsappGrubaGonder}
                 className="bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-xl font-bold"
               >
                 Geciken Gruba
               </button>
 
-              <button
+              <button data-yaz="kisi_gor"
                 onClick={terminYaklasanWhatsappGrubaGonder}
                 className="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-3 rounded-xl font-bold"
               >
@@ -999,21 +999,21 @@ async function uretimeAktar(k: ProjectOrder) {
           </div>
 
           <div className="flex flex-wrap justify-end gap-3 mt-4 mb-4">
-            <button
+            <button data-yaz="disa_aktar"
               onClick={excelAktar}
               className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold"
             >
               Excel&apos;e Aktar
             </button>
 
-            <button
+            <button data-yaz="mail_gonder"
               onClick={gecikenSiparisMailiGonder}
               className="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-xl font-bold"
             >
               Geciken Sipariş Maili Gönder
             </button>
 
-            <button
+            <button data-yaz="mail_gonder"
               onClick={terminYaklasanSiparisMailiGonder}
               className="bg-yellow-600 hover:bg-yellow-700 text-white px-6 py-3 rounded-xl font-bold"
             >
@@ -1177,20 +1177,20 @@ async function uretimeAktar(k: ProjectOrder) {
                   <tr key={k.id} className={satirRengi(k)}>
                     <td className="sticky left-0 z-20 bg-white border border-slate-300 p-2">
   <div className="flex gap-2">
-                        <button
+                        <button data-yaz="veri_yaz"
                           onClick={() => setDuzenlenen(k)}
                           className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg"
                         >
                           Düzenle
                         </button>
 
-                        <button
+                        <button data-yaz="veri_yaz"
                           onClick={() => sil(k.id)}
                           className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg"
                         >
                           Sil
                         </button>
-                        <button
+                        <button data-yaz="veri_yaz"
   onClick={() => uretimeAktar(k)}
   className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-lg"
 >
@@ -1253,14 +1253,14 @@ async function uretimeAktar(k: ProjectOrder) {
               </div>
 
               <div className="flex justify-end gap-3 mt-6">
-                <button
+                <button data-yaz="veri_yaz"
                   onClick={() => setDuzenlenen(null)}
                   className="px-6 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900"
                 >
                   Vazgeç
                 </button>
 
-                <button
+                <button data-yaz="veri_yaz"
                   onClick={guncelle}
                   className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white"
                 >

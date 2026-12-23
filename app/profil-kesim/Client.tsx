@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import { supabase } from "@/lib/supabase";
+import { disaAktarmaIzni } from "@/lib/yetki-istemci";
 import { imzaEkle } from "@/lib/imza";
 import { exportXlsx, fileStamp, slugName } from "@/lib/export";
 import {
@@ -137,6 +138,7 @@ function Icerik() {
     const win = pencere();
     if (!win || !hazir) return bildir("", "Program henüz yüklenmedi.");
     if (!sonucVarMi(win.document)) return bildir("", "Önce programda HESAPLA düğmesine basın.");
+    if (!disaAktarmaIzni()) return;
     win.focus();
     win.print();
   }
@@ -154,15 +156,15 @@ function Icerik() {
           className="border border-slate-300 rounded-md px-2 py-1 text-sm text-slate-900 w-64"
           maxLength={120}
         />
-        <button type="button" onClick={kaydet} disabled={!hazir || mesgul}
+        <button data-yaz="veri_yaz" type="button" onClick={kaydet} disabled={!hazir || mesgul}
           className={`${btn} bg-green-100 hover:bg-green-200 text-green-900 border-green-200 disabled:opacity-50`}>
           {mesgul ? "Kaydediliyor..." : "Hesabı Kaydet"}
         </button>
-        <button type="button" onClick={excelMevcut} disabled={!hazir}
+        <button data-yaz="disa_aktar" type="button" onClick={excelMevcut} disabled={!hazir}
           className={`${btn} bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-emerald-200 disabled:opacity-50`}>
           Excel
         </button>
-        <button type="button" onClick={pdfMevcut} disabled={!hazir}
+        <button data-yaz="disa_aktar" type="button" onClick={pdfMevcut} disabled={!hazir}
           className={`${btn} bg-rose-100 hover:bg-rose-200 text-rose-900 border-rose-200 disabled:opacity-50`}>
           PDF
         </button>
@@ -202,9 +204,9 @@ function Icerik() {
                   <td className="px-2 py-1 whitespace-nowrap">
                     <button type="button" onClick={() => ac(k)}
                       className="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 rounded-md px-2 py-0.5 text-xs font-semibold">Aç</button>{" "}
-                    <button type="button" onClick={() => excelAl(k.girdiler, k.sonuc, k.baslik)}
+                    <button data-yaz="disa_aktar" type="button" onClick={() => excelAl(k.girdiler, k.sonuc, k.baslik)}
                       className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded-md px-2 py-0.5 text-xs font-semibold">Excel</button>{" "}
-                    <button type="button" onClick={() => sil(k)}
+                    <button data-yaz="veri_yaz" type="button" onClick={() => sil(k)}
                       className="bg-red-100 hover:bg-red-200 text-red-800 rounded-md px-2 py-0.5 text-xs font-semibold">Sil</button>
                   </td>
                 </tr>

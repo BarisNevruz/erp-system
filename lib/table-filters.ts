@@ -25,6 +25,7 @@ const PAGE_SIZES = [15, 30, 60, 0]; // 0 = Tümü
 const AUTO_PAGE_MIN_ROWS = 30;
 
 import { exportXlsx, fileStamp, printPdf, slugName } from "@/lib/export";
+import { yetkiVarMi } from "@/lib/yetki-istemci";
 
 const states = new WeakMap<HTMLTableElement, TableState>();
 
@@ -358,6 +359,10 @@ function updateCaption(table: HTMLTableElement, shown: number, total: number) {
     cap.appendChild(mk("PDF", "#e11d48", () => downloadTablePdf(table)));
     table.insertBefore(cap, table.firstChild);
   }
+  const disa = yetkiVarMi("disa_aktar");
+  cap.querySelectorAll<HTMLElement>("[data-tf-export]").forEach((b) => {
+    b.style.display = disa ? "" : "none";
+  });
   const st = states.get(table);
   const filtered = !!st && st.values.some((v) => v);
   const span = cap.querySelector("[data-tf-count]") as HTMLElement;
@@ -392,8 +397,19 @@ function enhance(table: HTMLTableElement) {
   }
   if (st.values.length !== cols) st.values = new Array(cols).fill("");
 
-  // Az satırlı tablolarda yalnızca indirme düğmeleri gösterilir.
-  if (rows.length < MIN_ROWS && !frow) {
+  // Süzme yetkisi yoksa filtre satırı hiç kurulmaz (varsa kaldırılır); sayfalama ve başlık yine çalışır.
+  const suzebilir = yetkiVarMi("liste_suz");
+  if (!suzebilir) {
+    if (frow) {
+      frow.remove();
+      frow = null;
+    }
+    st.values = new Array(cols).fill("");
+    table.querySelectorAll("[data-tf-ctl]").forEach((c) => c.remove());
+  }
+
+  // Az satırlı tablolarda (ya da süzme yetkisi yoksa) yalnızca indirme düğmeleri gösterilir.
+  if ((rows.length < MIN_ROWS || !suzebilir) && !frow) {
     if (table.hasAttribute("data-tf-page")) applyFilters(table);
     else updateCaption(table, rows.length, rows.length);
     return;

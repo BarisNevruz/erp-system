@@ -240,13 +240,13 @@ export default function ProductionTrackingPage() {
                 Yenile
               </button>
 
-              <button
+              <button data-yaz="disa_aktar"
                 onClick={exportExcel}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
                 Excel'e Aktar
               </button>
-              <button
+              <button data-yaz="disa_aktar"
                 onClick={exportPdf}
                 className="bg-rose-600 hover:bg-rose-700 text-white rounded-xl px-4 py-3 font-semibold"
               >
@@ -329,7 +329,7 @@ export default function ProductionTrackingPage() {
                       <td className="px-2 py-1 text-slate-800 whitespace-nowrap">{row.bitis_tarihi || "-"}</td>
                       <td className="px-2 py-1 text-slate-700 max-w-[220px] truncate" title={row.notlar || ""}>{row.notlar || "-"}</td>
                       <td className="px-2 py-1 whitespace-nowrap">
-                        <button
+                        <button data-yaz="uretim_yaz"
                           onClick={() => markCompleted(row)}
                           disabled={isCompleted}
                           className={

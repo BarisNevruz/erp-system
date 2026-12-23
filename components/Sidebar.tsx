@@ -17,8 +17,8 @@ type MenuItem = {
   label: string;
   icon: string;
   path: string;
-  /** Boşsa her rol görür */
-  roller?: readonly Rol[];
+  /** Boşsa herkes görür; doluysa bu yetkilerden en az biri gerekir */
+  yetkiler?: readonly string[];
 };
 
 // Eski adresler açıldığında menüde bağlı oldukları ana bölüm vurgulanır.
@@ -54,17 +54,18 @@ export default function Sidebar({
 
   // Ad ve rol, giriş yapan kişinin oturumundan gelir (sayfalardan elle verilen değer kullanılmaz).
   // Oturum gelene kadar en kısıtlı menü gösterilir.
-  const [oturum, setOturum] = useState<{ ad: string; rol: string; ms: boolean } | null>(null);
+  const [oturum, setOturum] = useState<{ ad: string; rol: string; ms: boolean; yetkiler: string[] } | null>(null);
   useEffect(() => {
     let iptal = false;
     getSession().then((s: any) => {
-      if (!iptal && s) setOturum({ ad: s.adSoyad || s.user?.name || "", rol: s.rol || "Görüntüleyici", ms: !!s.microsoftBagli });
+      if (!iptal && s) setOturum({ ad: s.adSoyad || s.user?.name || "", rol: s.rol || "Görüntüleyici", ms: !!s.microsoftBagli, yetkiler: Array.isArray(s.yetkiler) ? s.yetkiler : [] });
     });
     return () => {
       iptal = true;
     };
   }, []);
   const role = rolDuzelt(oturum?.rol);
+  const yetkiVar = (liste?: readonly string[]) => !liste || liste.some((k) => oturum?.yetkiler.includes(k));
   const fullName = oturum?.ad || adProp || "Kullanıcı";
   const gomulu = useContext(GomuluContext);
   const bolum = BOLUM[pathname] ?? pathname;
@@ -77,19 +78,19 @@ export default function Sidebar({
 
   const mainMenu: MenuItem[] = [
     { label: "Ana Sayfa", icon: "🏠", path: "/dashboard" },
-    { label: "Veri Girişi", icon: "✍️", path: "/veri-girisi", roller: ["Yönetici", "Mühendis", "Operatör"] },
+    { label: "Veri Girişi", icon: "✍️", path: "/veri-girisi", yetkiler: ["veri_yaz", "uretim_yaz", "karar_yaz", "excel_yukle"] },
     { label: "Kayıtlar", icon: "📁", path: "/kayitlar" },
     { label: "Üretim", icon: "🏭", path: "/uretim" },
     { label: "Araçlar", icon: "🔩", path: "/araclar" },
   ];
 
   const systemMenu: MenuItem[] = [
-    { label: "Ayarlar", icon: "⚙️", path: "/settings" },
-    { label: "Mail Ayarları", icon: "✉️", path: "/mail-settings" },
+    { label: "Ayarlar", icon: "⚙️", path: "/settings", yetkiler: ["kullanici_yonet"] },
+    { label: "Mail Ayarları", icon: "✉️", path: "/mail-settings", yetkiler: ["kisi_gor"] },
   ];
 
   function MenuButton({ item }: { item: MenuItem }) {
-    if (item.roller && !item.roller.includes(role)) return null;
+    if (!yetkiVar(item.yetkiler)) return null;
 
     return (
       <Link
@@ -142,7 +143,7 @@ export default function Sidebar({
           <MenuButton key={item.path} item={item} />
         ))}
 
-        {role === "Yönetici" && (
+        {systemMenu.some((i) => yetkiVar(i.yetkiler)) && (
           <div className="pt-2 mt-2 border-t border-slate-800">
             {!collapsed && (
               <button
@@ -165,7 +166,7 @@ export default function Sidebar({
       </nav>
 
       <div className={`${collapsed ? "p-2" : "p-3"}`}>
-        {!collapsed && oturum && role !== "Görüntüleyici" && (
+        {!collapsed && oturum && yetkiVar(["mail_gonder"]) && (
           <button
             type="button"
             onClick={() => signIn("azure-ad", { callbackUrl: window.location.href })}

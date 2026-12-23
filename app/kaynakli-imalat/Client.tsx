@@ -143,7 +143,7 @@ function Icerik() {
           className="border border-slate-300 rounded-md px-2 py-1 text-sm text-slate-900 w-72"
           maxLength={120}
         />
-        <button
+        <button data-yaz="veri_yaz"
           type="button"
           onClick={kaydet}
           disabled={!hazir || mesgul}
@@ -208,7 +208,7 @@ function Icerik() {
                     >
                       Aç
                     </button>{" "}
-                    <button
+                    <button data-yaz="veri_yaz"
                       type="button"
                       onClick={() => sil(k)}
                       className="bg-red-100 hover:bg-red-200 text-red-800 rounded-md px-2 py-0.5 text-xs font-semibold"

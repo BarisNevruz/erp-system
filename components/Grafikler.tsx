@@ -49,7 +49,29 @@ type HalkaProps = {
 const kisalt = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 const yuzde2 = (pay: number) => (pay * 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Etiket konumları: her etiket kendi diliminden çizgiyle çıkar, aynı taraftaki etiketler birbirine binmez. */
+/** %2'nin altındaki küçük dilimleri tek "Diğer" diliminde toplar (en az 2 küçük dilim varsa). Ekran, rapor ve sunum aynı kuralı kullanır. */
+export const KUCUK_DILIM_ORANI = 0.02;
+export function kucukDilimleriBirlestir(veri: GrafikVeri[]): { dilimler: GrafikVeri[]; birlesen: GrafikVeri[] } {
+  const dilimler = veri.filter((d) => Number(d.value) > 0);
+  const toplam = dilimler.reduce((t, d) => t + Number(d.value), 0);
+  if (toplam <= 0) return { dilimler, birlesen: [] };
+  const kucuk = dilimler.filter((d) => Number(d.value) / toplam < KUCUK_DILIM_ORANI && !/^Diğer/i.test(d.name));
+  if (kucuk.length < 2) return { dilimler, birlesen: [] };
+  const kalan = dilimler.filter((d) => !kucuk.includes(d));
+  const kucukToplam = kucuk.reduce((t, d) => t + Number(d.value), 0);
+  const mevcut = kalan.findIndex((d) => /^Diğer/i.test(d.name));
+  if (mevcut >= 0) {
+    kalan[mevcut] = { ...kalan[mevcut], value: Number(kalan[mevcut].value) + kucukToplam };
+  } else {
+    kalan.push({ name: `Diğer (${kucuk.length})`, value: kucukToplam, color: "#94a3b8" });
+  }
+  return { dilimler: kalan, birlesen: kucuk };
+}
+
+/**
+ * Etiket konumları: her etiket kendi diliminin hizasına en yakın yere konur; aynı taraftaki etiketler
+ * karşılıklı itilerek birbirine binmez. Çizgiler dilimin dışından çıkıp etiket sütununa gider.
+ */
 export function pastaEtiketleri(
   pay: number[],
   cx: number,
@@ -62,26 +84,39 @@ export function pastaEtiketleri(
     const a0 = aci;
     aci += p * Math.PI * 2;
     const orta = (a0 + aci) / 2;
-    const sag = Math.sin(orta) >= 0;
     return {
-      sag,
+      sag: Math.sin(orta) >= 0,
       orta,
       kx: cx + R * Math.sin(orta),
       ky: cy - R * Math.cos(orta),
-      ex: cx + (R + 16) * Math.sin(orta),
-      ey: cy - (R + 16) * Math.cos(orta),
-      ty: cy - (R + 16) * Math.cos(orta),
+      ex: cx + (R + 12) * Math.sin(orta),
+      ey: cy - (R + 12) * Math.cos(orta),
+      ty: cy - (R + 12) * Math.cos(orta),
     };
   });
-  const ARA = 17;
+  const ARA = 19;
+  const UST = 14;
+  const ALT = yukseklik - 14;
   for (const taraf of [true, false]) {
     const g = ham.filter((h) => h.sag === taraf).sort((a, b) => a.ty - b.ty);
-    for (let i = 1; i < g.length; i++) if (g[i].ty - g[i - 1].ty < ARA) g[i].ty = g[i - 1].ty + ARA;
-    const tasma = g.length ? g[g.length - 1].ty - (yukseklik - 10) : 0;
-    if (tasma > 0) g.forEach((h) => (h.ty -= tasma));
-    for (let i = g.length - 2; i >= 0; i--) if (g[i + 1].ty - g[i].ty < ARA) g[i].ty = g[i + 1].ty - ARA;
-    const ust = g.length ? 12 - g[0].ty : 0;
-    if (ust > 0) g.forEach((h) => (h.ty += ust));
+    for (let tur = 0; tur < 400; tur++) {
+      let degisti = false;
+      for (let i = 1; i < g.length; i++) {
+        const acik = g[i].ty - g[i - 1].ty;
+        if (acik < ARA - 0.01) {
+          const it = (ARA - acik) / 2;
+          g[i - 1].ty -= it;
+          g[i].ty += it;
+          degisti = true;
+        }
+      }
+      if (g.length) {
+        if (g[0].ty < UST) { const d = UST - g[0].ty; g.forEach((h) => (h.ty += d)); degisti = true; }
+        const son = g[g.length - 1].ty;
+        if (son > ALT) { const d = son - ALT; g.forEach((h) => (h.ty -= d)); degisti = true; }
+      }
+      if (!degisti) break;
+    }
   }
   return ham;
 }
@@ -94,7 +129,7 @@ export function HalkaGrafik({
   merkezBaslik,
   merkezDeger,
 }: HalkaProps) {
-  const dilimler = veri.filter((d) => Number(d.value) > 0);
+  const { dilimler, birlesen } = kucukDilimleriBirlestir(veri);
   const toplam = dilimler.reduce((t, d) => t + Number(d.value), 0);
   const renk = (d: GrafikVeri, i: number) => d.color || renkler[i % renkler.length];
 
@@ -102,16 +137,16 @@ export function HalkaGrafik({
     return <p style={{ padding: "24px 4px", fontSize: 13 }}>Gösterilecek veri yok.</p>;
   }
 
-  const W = 720;
-  const H = 300;
+  const W = 780;
+  const H = Math.max(320, 120 + Math.ceil(dilimler.length / 2) * 22 + 120);
   const cx = W / 2;
   const cy = H / 2;
-  const R = 96;
+  const R = 104;
   const bosluk = dilimler.length > 1 ? 0.012 : 0;
   const paylar = dilimler.map((d) => Number(d.value) / toplam);
   const et = pastaEtiketleri(paylar, cx, cy, R, H);
-  const xSag = cx + R + 34;
-  const xSol = cx - R - 34;
+  const xSag = cx + R + 64;
+  const xSol = cx - R - 64;
 
   let aci = 0;
   const parcalar = dilimler.map((d, i) => {
@@ -138,21 +173,27 @@ export function HalkaGrafik({
           const e = et[p.i];
           const bx = e.sag ? xSag : xSol;
           const c = renk(p.d, p.i);
+          const yon = e.sag ? -1 : 1;
           return (
             <g key={"e" + p.d.name + p.i}>
               <polyline
-                points={`${e.kx.toFixed(1)},${e.ky.toFixed(1)} ${e.ex.toFixed(1)},${e.ey.toFixed(1)} ${e.ex.toFixed(1)},${e.ty.toFixed(1)} ${bx - (e.sag ? 4 : -4)},${e.ty.toFixed(1)}`}
+                points={`${e.kx.toFixed(1)},${e.ky.toFixed(1)} ${e.ex.toFixed(1)},${e.ey.toFixed(1)} ${(bx + yon * 18).toFixed(1)},${e.ty.toFixed(1)} ${(bx + yon * 4).toFixed(1)},${e.ty.toFixed(1)}`}
                 fill="none"
                 stroke={c}
                 strokeWidth={1.2}
               />
-              <text x={e.sag ? bx : bx} y={e.ty + 4} textAnchor={e.sag ? "start" : "end"} fontSize={12} fill={c} style={{ fontFamily: "inherit", fontWeight: 600 }}>
-                {kisalt(p.d.name, 20)} {yuzde2(p.pay)}%
+              <text x={bx} y={e.ty + 4.5} textAnchor={e.sag ? "start" : "end"} fontSize={13} fill={c} style={{ fontFamily: "inherit", fontWeight: 600 }}>
+                {kisalt(p.d.name, 22)} {yuzde2(p.pay)}%
               </text>
             </g>
           );
         })}
       </svg>
+      {birlesen.length > 0 && (
+        <p style={{ margin: "2px 0 0", textAlign: "center", fontSize: 11, lineHeight: 1.4 }} className="text-slate-500">
+          Diğer içinde ({birlesen.length}): {birlesen.map((d) => `${kisalt(d.name, 24)} %${yuzde2(Number(d.value) / (toplam || 1))}`).join(" · ")}
+        </p>
+      )}
       {merkezBaslik && merkezDeger !== undefined && (
         <p style={{ margin: "2px 0 0", textAlign: "center", fontSize: 12 }} className="text-slate-600">
           {merkezBaslik}: <b className="text-slate-900">{merkezDeger}</b> {birim}

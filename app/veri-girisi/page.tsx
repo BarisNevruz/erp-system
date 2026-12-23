@@ -3,13 +3,13 @@
 import SekmeliSayfa, { type Sekme } from "@/components/SekmeliSayfa";
 
 const SEKMELER: Sekme[] = [
-  { anahtar: "musteri-siparisi", baslik: "Müşteri Siparişi", simge: "📋", yukle: () => import("@/app/veri-girisi/MusteriSiparisSekme"), roller: ["Yönetici", "Mühendis"] },
-  { anahtar: "proje-siparisi", baslik: "Proje Siparişi", simge: "🛒", yukle: () => import("@/app/proje-siparis/page"), roller: ["Yönetici", "Mühendis"] },
-  { anahtar: "toplanti-karari", baslik: "Toplantı Kararı", simge: "📝", yukle: () => import("@/app/meeting/page"), roller: ["Yönetici", "Mühendis"] },
-  { anahtar: "gunluk-faaliyet", baslik: "Günlük Faaliyet", simge: "🗓️", yukle: () => import("@/app/daily/page"), roller: ["Yönetici", "Mühendis", "Operatör"] },
-  { anahtar: "uretim-ilerlemesi", baslik: "Üretim İlerlemesi", simge: "📈", yukle: () => import("@/app/production-progress/page"), roller: ["Yönetici", "Mühendis", "Operatör"] },
-  { anahtar: "uretim-asamalari", baslik: "Üretim Aşamaları", simge: "🔧", yukle: () => import("@/app/production-stages/page"), roller: ["Yönetici", "Mühendis", "Operatör"] },
-  { anahtar: "excel-aktarimi", baslik: "Excel Aktarımı", simge: "📥", yukle: () => import("@/app/excel-aktar/page"), roller: ["Yönetici", "Mühendis"] },
+  { anahtar: "musteri-siparisi", baslik: "Müşteri Siparişi", simge: "📋", yukle: () => import("@/app/veri-girisi/MusteriSiparisSekme"), yetkiler: ["veri_yaz"] },
+  { anahtar: "proje-siparisi", baslik: "Proje Siparişi", simge: "🛒", yukle: () => import("@/app/proje-siparis/page"), yetkiler: ["veri_yaz"] },
+  { anahtar: "toplanti-karari", baslik: "Toplantı Kararı", simge: "📝", yukle: () => import("@/app/meeting/page"), yetkiler: ["karar_yaz"] },
+  { anahtar: "gunluk-faaliyet", baslik: "Günlük Faaliyet", simge: "🗓️", yukle: () => import("@/app/daily/page"), yetkiler: ["uretim_yaz"] },
+  { anahtar: "uretim-ilerlemesi", baslik: "Üretim İlerlemesi", simge: "📈", yukle: () => import("@/app/production-progress/page"), yetkiler: ["uretim_yaz"] },
+  { anahtar: "uretim-asamalari", baslik: "Üretim Aşamaları", simge: "🔧", yukle: () => import("@/app/production-stages/page"), yetkiler: ["uretim_yaz"] },
+  { anahtar: "excel-aktarimi", baslik: "Excel Aktarımı", simge: "📥", yukle: () => import("@/app/excel-aktar/page"), yetkiler: ["excel_yukle"] },
 ];
 
 export default function VeriGirisiPage() {

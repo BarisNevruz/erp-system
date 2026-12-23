@@ -5,6 +5,7 @@ import YakaSekmeleri from "@/components/YakaSekmeleri";
 import type { YakaFiltre } from "@/lib/kisi";
 import Sidebar from "@/components/Sidebar";
 import SifreBelirle from "@/components/SifreBelirle";
+import YetkiDuzenle from "@/components/YetkiDuzenle";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -40,6 +41,7 @@ type UserProfile = {
   full_name: string;
   role: string;
   active: boolean;
+  yetkiler?: unknown;
 };
 
 type Person = {
@@ -426,7 +428,19 @@ export default function SettingsPage() {
     loadUsers();
   }
 
+  // Sistemde en az bir aktif Yönetici kalmalı; aksi halde kimse kullanıcı yönetemez.
+  function sonYoneticiMi(id: number) {
+    const hedef = users.find((u) => u.id === id);
+    if (!hedef || !hedef.active || hedef.role !== "Yönetici") return false;
+    return users.filter((u) => u.id !== id && u.active && u.role === "Yönetici").length === 0;
+  }
+
   async function updateUserRole(id: number, role: string) {
+    if (role !== "Yönetici" && sonYoneticiMi(id)) {
+      alert("Son aktif Yönetici'nin rolü değiştirilemez. Önce başka bir Yönetici atayın.");
+      loadUsers();
+      return;
+    }
     const { error } = await supabase
       .from("profiles")
       .update({ role })
@@ -441,6 +455,10 @@ export default function SettingsPage() {
   }
 
   async function toggleUserActive(id: number, active: boolean) {
+    if (active && sonYoneticiMi(id)) {
+      alert("Son aktif Yönetici pasif yapılamaz. Önce başka bir Yönetici atayın.");
+      return;
+    }
     const { error } = await supabase
       .from("profiles")
       .update({ active: !active })
@@ -912,6 +930,8 @@ export default function SettingsPage() {
             </Table>
 
             <SifreBelirle users={users} />
+
+            <YetkiDuzenle users={users} onSaved={loadUsers} />
           </Panel>
 
           <Panel title="Kişi Listesi">
