@@ -41,6 +41,7 @@ export const config = {
     "/treyler-piston-hesabi.html",
     "/civata-hesabi.html",
     "/yonetmelik-katalogu.html",
+    "/drone-tasarimi.html",
     "/sifre/:path*",
     "/veri-girisi/:path*",
     "/kayitlar/:path*",

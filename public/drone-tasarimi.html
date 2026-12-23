@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drone Tasarımı ve Simülasyonu</title><style>:root{color-scheme:light;--ink:#14252e;--mut:#4d626c;--line:#cbd6db;--bg:#edf1f3;--card:#fff;--acc:#0b6f6a;--acc2:#e1efee;--th:#cf2e2e;--air:#2f7fc1;--en:#a96505;--ok:#17734a;--warn:#96590a;--bad:#b92525;--f:"Segoe UI Variable Text","Segoe UI","Avenir Next",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-padding-top:110px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);font-variant-numeric:tabular-nums}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}h1{font-size:19px;letter-spacing:-.01em}h2{font-size:22px;letter-spacing:-.01em}h3{font-size:16px}
+p{margin:0 0 10px;max-width:72ch}button,input,select{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:#12303a;color:#fff}
+.bar{display:flex;gap:10px 18px;align-items:center;padding:10px 18px 6px;flex-wrap:wrap}.bar h1{margin-right:auto}
+.bar button,.bar label.b{background:transparent;border:1px solid #5f7f8a;color:#fff;border-radius:6px;padding:5px 11px;cursor:pointer;font-size:14px;white-space:nowrap}.bar button:hover,.bar label.b:hover{background:#1e4551}
+.bar label.b:focus-within{outline:2px solid #ffc46b}
+nav{display:flex;gap:2px;overflow-x:auto;padding:0 12px;scrollbar-width:none}nav button{background:none;border:0;border-bottom:3px solid transparent;color:#c9dade;padding:8px 10px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:#ffb547;font-weight:600}nav button:hover{color:#fff}
+:focus-visible{outline:2px solid #e08a00;outline-offset:2px}
+main{padding:16px 18px 60px;max-width:1500px;margin:auto}section[hidden]{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.des{display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-areas:"in sim" "in res";grid-template-rows:auto 1fr;gap:14px;align-items:start}
+.inp{grid-area:in;position:sticky;top:100px;max-height:calc(100vh - 112px);overflow:auto;padding:0}.simw{grid-area:sim;padding:0;overflow:hidden}.res{grid-area:res;display:grid;gap:14px;min-width:0}
+details.g{border-bottom:1px solid var(--line)}details.g>summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}details.g>summary::-webkit-details-marker{display:none}details.g>summary::after{content:"+";color:var(--mut);font-weight:400;font-size:19px;line-height:1.1}details.g[open]>summary::after{content:"–"}
+details.g>div{padding:0 14px 14px;display:grid;gap:13px}
+.f label{display:flex;justify-content:space-between;gap:8px;font-weight:500;align-items:baseline}.f .u{color:var(--mut);font-size:13px;font-weight:400;white-space:nowrap}
+.f .row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center;margin-top:3px}.f input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
+.f input[type=number],.f select,.t input{border:1px solid #9fb1b9;border-radius:5px;padding:5px 7px;background:#fff;width:100%}.f small{display:block;color:var(--mut);font-size:13px;line-height:1.4;margin-top:3px}
+.f:focus-within{box-shadow:-8px 0 0 -5px #e08a00}
+.btn{background:var(--acc);color:#fff;border:1px solid var(--acc);border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:600}.btn:hover{background:#095c58}.btn.s{background:#fff;color:var(--acc)}.btn.s:hover{background:var(--acc2)}.btn[aria-pressed=true]{background:var(--acc);color:#fff}.btn.d{background:#fff;color:var(--bad);border-color:var(--bad)}.btn.d:hover{background:#fbeaea}
+.sm{padding:5px 10px;font-size:14px}
+.cvw{position:relative;height:min(52vh,500px);min-height:300px}canvas#cv{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.state{position:absolute;left:50%;transform:translateX(-50%);top:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-weight:600;font-size:14px;max-width:calc(100% - 20px);text-align:center}.state.bad{color:#fff;background:var(--bad);border-color:var(--bad)}.state.warn{background:#fff1d6;color:#7a4500;border-color:#e2b566}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;padding:10px 14px;border-top:1px solid var(--line);align-items:center}.ctl label{display:flex;gap:7px;align-items:center;font-size:14px}.ctl select{border:1px solid #9fb1b9;border-radius:5px;padding:4px 6px;background:#fff}.ctl input[type=range]{width:110px;accent-color:var(--acc)}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));border-top:1px solid var(--line)}.hud div{padding:7px 12px;border-right:1px solid var(--line)}.hud span{display:block;font-size:12.5px;color:var(--mut)}.hud b{font-size:17px;font-weight:600;white-space:nowrap}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:14px 14px}.key span{display:block;color:var(--mut);font-size:13.5px}.key b{font-size:24px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}.key small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
+.ver{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.ver h2{flex:1 1 260px}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 24px}.ck{border-top:1px solid var(--line);padding:9px 0}.ck .h{display:flex;gap:8px;align-items:baseline}.ck .h b{font-weight:600;flex:1}.ck .v{white-space:nowrap;font-weight:600}.ck small{color:var(--mut);display:block;font-size:13px;line-height:1.42}.ck small.fix{color:var(--ink)}
+.dot{font-size:12.5px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}.dot.ok{background:#dff1e7;color:var(--ok)}.dot.warn{background:#fdebcb;color:var(--warn)}.dot.bad{background:#fbdcdc;color:var(--bad)}
+.en{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}.eq{font-size:16px;margin:6px 0 10px}.eq b{white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px}.stack{display:grid;gap:14px}.lead{color:var(--mut);margin-top:5px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600;font-size:13px;white-space:nowrap}td.n,th.n{text-align:right;white-space:nowrap}tr.sel td{background:var(--acc2)}tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.calc{border-top:1px solid var(--line);padding:12px 0}.calc:first-of-type{border-top:0}.calc p{margin:3px 0 6px;color:var(--mut)}.fx{font-family:Cambria,"Cambria Math",Georgia,serif;font-size:16.5px;background:#f3f6f7;border-radius:5px;padding:7px 11px;overflow-x:auto;white-space:nowrap}.fx b{color:var(--acc)}
+ol.st{list-style:none;padding:0;margin:0;counter-reset:s}ol.st>li{counter-increment:s;padding:13px 0 13px 46px;border-top:1px solid var(--line);position:relative}ol.st>li::before{content:counter(s);position:absolute;left:0;top:12px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}ol.st ul{margin:6px 0 0;padding-left:18px}ol.st li li{margin:3px 0;max-width:75ch}
+.tl{list-style:none;padding:0;margin:0}.tl li{border-top:1px solid var(--line)}.tl label{display:grid;grid-template-columns:24px 1fr;gap:8px;padding:9px 0;cursor:pointer}.tl input{width:18px;height:18px;margin-top:2px;accent-color:var(--acc)}.tl small{display:block;color:var(--mut);font-size:13.5px}.tl input:checked+span{color:var(--mut)}
+.warnb{border-left:0;background:#fff1d6;border:1px solid #e2b566;border-radius:8px;padding:12px 16px}.warnb p:last-child{margin:0}
+svg{max-width:100%;height:auto;display:block}svg text{font-family:var(--f)}.acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.goal{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}.gres{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}.gres>div{border:1px solid var(--line);border-radius:7px;padding:11px}.gres b{display:block}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:7px;z-index:50;max-width:92vw}#toast[hidden]{display:none}
+dl{margin:0;display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:8px 16px}dt{font-weight:600}dd{margin:0;color:var(--mut)}
+@media(max-width:900px){main{padding:10px 10px 50px}.des{display:flex;flex-direction:column;align-items:stretch}.simw{display:contents}.cvw{order:1;position:sticky;top:0;z-index:15;height:36vh;min-height:250px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.ctl,.hud{order:2;background:#fff;border:1px solid var(--line);border-radius:8px}.hud{order:3;grid-template-columns:repeat(4,1fr)}.hud div{padding:6px 8px}.hud span{font-size:12px}.hud b{font-size:14.5px}.inp{order:4;position:static;max-height:none}.res{order:5}.en{grid-template-columns:minmax(0,1fr)}.bar{padding:8px 12px 4px;gap:8px}.bar h1{flex-basis:100%}.top{position:static}html{scroll-padding-top:40vh}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:8px}}
+@media print{.top,.acts,.btn{display:none!important}body{background:#fff}.card{border:0;break-inside:avoid}}
+</style>
+<style id="imza-stil">
+.imza-koseler{display:none}
+@media print{
+  .imza-koseler{display:block}
+  .imza-koseler span{position:fixed;font:700 9px Arial,Helvetica,sans-serif;letter-spacing:.06em;color:#111;z-index:2147483647}
+  .imza-koseler .k1{top:3mm;left:5mm}
+  .imza-koseler .k2{top:3mm;right:5mm}
+  .imza-koseler .k3{bottom:3mm;left:5mm}
+  .imza-koseler .k4{bottom:3mm;right:5mm}
+}</style></head><body><header class="top"><div class="bar"><h1>Drone Atölyesi</h1><button data-a="save">Tasarımı kaydet</button><label class="b">Tasarım aç<input type="file" id="file" accept=".json" style="position:absolute;opacity:0;width:1px;height:1px"></label><button data-a="reset">Baştan başla</button></div>
+<nav aria-label="Bölümler"><button data-t="tasarim" aria-selected="true">Tasarım ve simülasyon</button><button data-t="hesap">Hesaplar</button><button data-t="malzeme">Malzeme</button><button data-t="uretim">Üretim</button><button data-t="test">Testler</button><button data-t="sabit">Sabitler ve kurallar</button><button data-t="kilavuz">Nasıl kullanılır?</button></nav></header>
+<main><section id="t-tasarim"><div class="des">
+<div class="card inp" id="inp"></div>
+<div class="card simw"><div class="cvw"><canvas id="cv" aria-label="Drone simülasyonu. Sürükleyerek döndürün."></canvas><div class="state" id="state" role="status"></div></div>
+<div class="ctl"><button class="btn sm" data-a="re">Baştan başlat</button><button class="btn s sm" id="land" data-a="land">İniş yap</button><button class="btn s sm" id="pause" data-a="pause">Duraklat</button><button class="btn d sm" data-a="fail">Bir motoru durdur</button>
+<label>İrtifa <input type="range" id="alt" min="0.3" max="10" step="0.1" value="1.5"><span id="altv">1,5 m</span></label>
+<label>Hareket <select id="move"><option value="hold">Asılı kal</option><option value="line">Sağa sola</option><option value="circle">Daire çiz</option></select></label>
+<label>Pil boşalması <select id="bat"><option value="1">Gerçek hız</option><option value="10">10 kat</option><option value="60">60 kat</option></select></label>
+<label>Bakış <span><button class="btn s sm" data-a="cam" data-v="p">Çapraz</button> <button class="btn s sm" data-a="cam" data-v="s">Yan</button> <button class="btn s sm" data-a="cam" data-v="t">Üst</button></span></label>
+<label>Yakınlık <input type="range" id="zoom" min="0.5" max="2.2" step="0.05" value="1"></label><label><input type="checkbox" id="lab" checked> Kuvvet değerleri</label></div>
+<div class="hud" id="hud"></div></div>
+<div class="res"><div class="card"><div class="ver" id="ver"></div><div class="key" id="key"></div></div>
+<div class="card"><h2>Hedeften başla</h2><p class="lead">Ne taşıyacağınızı ve ne kadar uçacağını yazın, program uygun parçaları bulsun.</p><div class="goal f" style="margin-top:10px;box-shadow:none"><div><label for="g-p">Yük, g</label><input id="g-p" type="number" value="500" min="0"></div><div><label for="g-t">Süre, dk</label><input id="g-t" type="number" value="15" min="1"></div><div><label for="g-s">En büyük boyut, mm</label><input id="g-s" type="number" value="1500" min="150"></div><div><label for="g-l">Yerleşim</label><select id="g-l"></select></div><button class="btn" data-a="find">Tasarım bul</button></div><div class="gres" id="gres"></div></div>
+<div class="card"><h2>Kontroller</h2><p class="lead" style="margin-bottom:8px">Kırmızıları mutlaka, sarıları mümkünse giderin.</p><div class="chk" id="chk"></div></div>
+<div class="card"><h2>Pildeki enerji nereye gidiyor?</h2><p class="lead">Drone asılı dururken yükselmez, bu yüzden üzerinde yapılan net iş artmaz. Enerji havaya ve ısıya gider.</p><p class="eq" id="eq"></p><div class="en"><div id="flow"></div><div id="strips"></div></div></div></div>
+</div></section><section id="t-hesap" hidden></section><section id="t-malzeme" hidden></section><section id="t-uretim" hidden></section><section id="t-test" hidden></section><section id="t-sabit" hidden></section><section id="t-kilavuz" hidden></section></main><div id="toast" role="status" hidden></div>
+<script>"use strict";
+/* ===== HESAP MOTORU (birimler: SI; girişlerde mm, g, inç, mAh) ===== */
+const G=9.80665, INCH=0.0254, RGAS=287.05;
+/* Motor sınıfları: temsili değerlerdir, marka/model değildir. R ohm (etkin: sargı + sürücü + doyma kaybı), I0 amper, m gram */
+const MOTORS=[
+ {id:'1404',name:'1404 · 3800 KV',kv:3800,R:.30,I0:.6,Imax:15,m:10,mount:'9×9 mm, M2',cells:[3,4],Dr:[2.5,3.5],props:[[3,1.8,2],[3,2.5,3]],cap:850,C:75,use:'Küçük hobi, iç mekân'},
+ {id:'2207',name:'2207 · 1750 KV',kv:1750,R:.13,I0:1.1,Imax:45,m:33,mount:'16×16 mm, M3',cells:[5,6],Dr:[4.5,5.5],props:[[5,4.3,3],[5,3,2]],cap:1500,C:150,use:'Hızlı 5 inç'},
+ {id:'2806',name:'2806.5 · 1300 KV',kv:1300,R:.13,I0:1.1,Imax:45,m:47,mount:'19×19 mm, M3',cells:[5,6],Dr:[6,8],props:[[7,3.5,2],[7,4,3]],cap:3000,C:75,use:'Uzun menzil 7 inç'},
+ {id:'2212',name:'2212 · 920 KV',kv:920,R:.30,I0:.5,Imax:20,m:54,mount:'16×19 mm, M3',cells:[3,4],Dr:[8,10],props:[[9.4,4.3,2],[10,4.5,2],[8,4.5,2]],cap:4000,C:35,use:'Eğitim, ilk drone'},
+ {id:'3508',name:'3508 · 380 KV',kv:380,R:.42,I0:.6,Imax:20,m:86,mount:'25×25 mm, M3',cells:[6,6],Dr:[11,14],props:[[12,4,2],[13,4.4,2],[14,4.8,2]],cap:6000,C:30,use:'Fotoğraf, haritalama'},
+ {id:'4006',name:'4006 · 380 KV',kv:380,R:.42,I0:.3,Imax:20,m:68,mount:'25×25 mm, M3',cells:[6,6],Dr:[13,16],props:[[14,4.8,2],[15,5,2],[16,5.4,2]],cap:10000,C:25,use:'Uzun süre havada kalma'},
+ {id:'5008',name:'5008 · 340 KV',kv:340,R:.17,I0:.8,Imax:40,m:130,mount:'25×25 mm, M3',cells:[6,6],Dr:[16,19],props:[[17,5.8,2],[18,6.1,2],[16,5.4,2]],cap:16000,C:25,use:'1–3 kg yük taşıma'},
+ {id:'6215',name:'6215 · 160 KV',kv:160,R:.25,I0:1,Imax:55,m:330,mount:'32×32 mm, M4',cells:[12,12],Dr:[21,25],props:[[22,7.2,2],[24,7.8,2]],cap:22000,C:25,use:'Tarım, 5 kg sınıfı yük'},
+ {id:'8318',name:'8318 · 100 KV',kv:100,R:.14,I0:1.4,Imax:90,m:640,mount:'40×40 mm, M4',cells:[12,14],Dr:[27,32],props:[[28,9.2,2],[30,10,2]],cap:30000,C:25,use:'Ağır yük'}
+];
+/* rho kg/m3, E Pa, s izin verilen eğilme dayanımı Pa */
+const MATS={
+ cf:{n:'Karbon fiber (epoksi)',rho:1550,E:70e9,s:400e6,note:'En hafif ve en sert seçenek. Kesim tozu zararlıdır, elektrik iletir, GPS antenini üstüne koyun.'},
+ al:{n:'Alüminyum 6061-T6',rho:2700,E:69e9,s:276e6,note:'Ucuz, kolay işlenir, ısıyı atar. Darbede kalıcı eğilir ve titreşimle yorulur.'},
+ fr4:{n:'Cam elyaf (FR4/G10)',rho:1850,E:22e9,s:300e6,note:'Elektriği iletmez, sinyali kesmez. Karbondan ağır ve esnektir.'},
+ pacf:{n:'Naylon + karbon (3B baskı)',rho:1180,E:5e9,s:55e6,note:'Baskı parçalarının en sağlamlarından. Nem alır, kurutularak basılmalı.'},
+ petg:{n:'PETG (3B baskı)',rho:1270,E:1.9e9,s:30e6,note:'Prototip ve bağlantı parçası için uygun. Yaklaşık 70 °C üstünde yumuşar.'},
+ pla:{n:'PLA (3B baskı)',rho:1240,E:3.0e9,s:35e6,note:'Deneme parçası için. Güneşte ve sıcak araçta (~55 °C) şekil bozar, kolda kullanmayın.'},
+ ply:{n:'Huş kontrplak',rho:680,E:9e9,s:40e6,note:'Ucuz ilk prototip. Neme karşı verniklenmeli.'}
+};
+const PMATS={ny:{n:'Naylon / plastik',fm:.96,mk:1},cf:{n:'Karbon fiber',fm:1,mk:.9},wd:{n:'Ahşap',fm:.98,mk:1.1}};
+const CHEM={
+ lipo:{n:'LiPo',vn:3.7,vf:4.2,r:12,wh:c=>Math.max(120,160-.3*c),ocv:[[0,3.3],[.05,3.55],[.1,3.65],[.2,3.73],[.4,3.79],[.6,3.87],[.8,4.0],[1,4.18]]},
+ lihv:{n:'LiHV',vn:3.8,vf:4.35,r:12,wh:c=>Math.max(125,168-.3*c),ocv:[[0,3.3],[.05,3.55],[.1,3.66],[.2,3.75],[.4,3.83],[.6,3.95],[.8,4.12],[1,4.33]]},
+ liion:{n:'Li-ion (21700)',vn:3.6,vf:4.2,r:75,wh:()=>212,ocv:[[0,2.9],[.1,3.2],[.2,3.4],[.4,3.6],[.6,3.77],[.8,3.97],[1,4.18]]}
+};
+const LAYOUTS={
+ X4:{n:'Quad X · 4 motor',arms:4,N:4,off:45},
+ X6:{n:'Hexa X · 6 motor',arms:6,N:6,off:30},
+ X8:{n:'Octo X · 8 motor',arms:8,N:8,off:22.5},
+ C8:{n:'Koaksiyel X8 · 4 kol, 8 motor',arms:4,N:8,off:45,coax:true}
+};
+const ESCS=[10,15,20,30,40,50,60,80,100,120,150,200];
+const TUBES=[[8,1],[10,1],[12,1],[14,1],[16,1],[18,1],[20,1.5],[22,1.5],[25,1.5],[28,1.5],[30,2],[35,2],[40,2],[50,2.5]];
+const FLATS=[[8,3],[10,4],[12,5],[14,6],[16,6],[18,8],[22,8]];
+const PLATES=[60,70,80,90,100,120,140,160,180,200,220,250,280,320,360,400];
+
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const interp=(t,x)=>{if(x<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(x<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return t[t.length-1][1]};
+const motorOf=id=>MOTORS.find(m=>m.id===id);
+
+function defaults(mid='2212'){const S={layout:'X4',chem:'lipo',
+  alt:100,temp:20,wind:3,payload:200,targetT:10,
+  mat:'cf',section:'tube',clear:12,plateMat:'cf',plateT:2,pmat:'ny',
+  ctCal:1,cpCal:1,twrMin:2,sfMin:2,dyn:1.5,dod:80,etaEsc:96,avW:6,battOv:0};
+  return applyMotor(S,mid)}
+/* Motor sınıfı seçilince uyumlu pervane, pil, ESC ve gövdeyi de kurar */
+function applyMotor(S,mid){const m=motorOf(mid);S.motor=mid;S.kv=m.kv;S.R=m.R*1000;S.I0=m.I0;S.Imax=m.Imax;S.mMotor=m.m;
+  [S.D,S.P,S.B]=m.props[0];S.cells=m.cells[m.cells.length-1];S.cap=m.cap;S.C=m.C;S.pmat=m.Dr[0]>=11?'cf':'ny';S.chem='lipo';S.battOv=0;S.ctCal=1;S.cpCal=1;
+  return autoFrame(S)}
+function autoFrame(S){const D=S.D;
+  S.avionics=D<=3.6?15:D<=5.6?35:D<=8?50:D<=10.5?90:D<=14.5?130:D<=19?180:300;
+  S.gear=D<=5.6?0:D<=8?15:D<=10.5?60:D<=14.5?120:D<=19?220:D<=25?450:800;
+  S.avW=D<=5.6?5:D<=10.5?6:10;
+  S.section=(D<=8&&(S.mat!=='al'))?'flat':'tube';
+  S.plateT=D<=5.6?2:D<=14.5?2:D<=19?2.5:3; if(!['cf','al','fr4'].includes(S.plateMat))S.plateT*=1.5;
+  S.clear=Math.max(S.clear||12,10);
+  const list=S.section==='tube'?TUBES:FLATS;
+  const aMin=S.section==='tube'?1.05*D:1.9*D,pMin=Math.min(280,14*D);
+  for(const [a,b] of list){if(a<aMin)continue;S.a=a;S.b=b;
+    let ok=false;for(const p of PLATES){if(p<pMin)continue;S.plate=p;if(plateGeom(S).gap>=2){ok=true;break}}
+    S.esc=200;let c=calc(S);S.esc=ESCS.find(e=>e>=c.full.I*1.25)||200;c=calc(S);
+    if(ok&&c.sf>=Math.max(2.5,S.sfMin)&&c.deflPct<=2&&(c.fArm>1.25*c.hov.n||c.fArm<.8*c.hov.n))break}
+  return S}
+
+/* --- Pervane katsayıları: hatve/çap oranından ampirik kestirim --- */
+function propCoef(S){const x=S.P/S.D;let ct=.03+.23*x-.10*x*x;
+  let fm=.64-.30*Math.max(0,x-.45)-.5*Math.max(0,.3-x);
+  fm*=clamp(.85+.015*(S.D-5),.8,1.08)*PMATS[S.pmat].fm;
+  ct*=Math.pow(S.B/2,.75);fm*=S.B===2?1:S.B===3?.95:.90;
+  let cp=Math.pow(ct,1.5)*Math.sqrt(2/Math.PI)/fm;
+  if(LAYOUTS[S.layout].coax){ct*=.93;cp*=1.08}
+  return{ct:ct*S.ctCal,cp:cp*S.cpCal,ct0:ct,cp0:cp,fm}}
+function plateGeom(S){const L=LAYOUTS[S.layout],A=L.arms,pr=S.plate/2,flat=S.section==='flat';
+  const big=S.a>=25&&!flat,h=big?4.3:3.2,t=flat?0:S.a/2+h/2+2.5;
+  const lim=pr-h/2-4, r1=Math.sqrt(Math.max(1,lim*lim-t*t)), r2=r1-(flat?Math.max(10,S.a*.8):Math.max(14,S.a*.9));
+  const fc=S.plate<100?20:30.5,holes=[];
+  for(const sx of[-1,1])for(const sy of[-1,1])holes.push({x:sx*fc/2,y:sy*fc/2,d:3.2,k:'fc'});
+  for(let i=0;i<A;i++){const th=(L.off+360/A*i)*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th);
+    for(const r of[r1,r2])for(const s of(flat?[0]:[-1,1]))holes.push({x:ux*r+uy*s*t,y:uy*r-ux*s*t,d:h,k:'arm'})}
+  let gap=1e9;for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){const p=holes[i],q=holes[j];gap=Math.min(gap,Math.hypot(p.x-q.x,p.y-q.y)-(p.d+q.d)/2)}
+  const rMin=S.a/2/Math.tan(Math.PI/A)+1; if(rMin>r2-h)gap=Math.min(gap,r2-h-rMin);
+  return{holes,r1,r2,rin:Math.max(rMin,r2-8),fc,h,bolt:big?'M4':'M3',gap,flat}}
+
+function calc(S){const L=LAYOUTS[S.layout],N=L.N,A=L.arms,c={N,A,L};
+  /* 1 hava */
+  c.p=101325*Math.pow(1-2.25577e-5*S.alt,5.25588);c.TK=S.temp+273.15;c.rho=c.p/(RGAS*c.TK);c.snd=Math.sqrt(1.4*RGAS*c.TK);
+  /* 2 pervane */
+  const pc=propCoef(S);Object.assign(c,pc);const Dm=S.D*INCH;c.Dm=Dm;c.disk=Math.PI*Dm*Dm/4;
+  const Kt=60/(2*Math.PI*S.kv),R=S.R/1000,eta=S.etaEsc/100;c.Kt=Kt;
+  c.op=n=>{const T=c.ct*c.rho*n*n*Dm**4,Ps=c.cp*c.rho*n**3*Dm**5,Q=n>0?Ps/(2*Math.PI*n):0,I=n>0?Q/Kt+S.I0:0,V=n*60/S.kv+I*R;return{n,rpm:n*60,T,Ps,Q,I,V,Pel:V*I}};
+  c.nOf=T=>Math.sqrt(Math.max(0,T)/(c.ct*c.rho*Dm**4));
+  /* 3 pil */
+  const ch=CHEM[S.chem],Ah=S.cap/1000;c.Ah=Ah;c.Vnom=ch.vn*S.cells;c.Vfull=ch.vf*S.cells;c.Wh=c.Vnom*Ah;
+  c.Rcell=ch.r/Ah*(S.chem==='liion'?1:Math.sqrt(45/S.C))/1000;c.Rpack=c.Rcell*S.cells+.003;
+  c.ocv=s=>interp(ch.ocv,s)*S.cells;c.Iav=S.C*Ah;
+  c.solveMax=(V0,Rp)=>{let lo=0,hi=S.kv*V0/60;for(let i=0;i<40;i++){const n=(lo+hi)/2,o=c.op(n);(o.V+Rp*N*o.I/eta<V0)?lo=n:hi=n}return c.op(lo)};
+  c.full=c.solveMax(c.ocv(1),c.Rpack);c.max=c.solveMax(c.ocv(.5),c.Rpack);
+  /* 4 kütle */
+  const ms=MATS[S.mat],mp=MATS[S.plateMat],pg=plateGeom(S);c.pg=pg;
+  c.r=Dm*(1+S.clear/100)/(2*Math.sin(Math.PI/A));
+  c.sec=S.section==='tube'?(()=>{const o=S.a/1000,i=Math.max(0,o-2*S.b/1000);return{A:Math.PI/4*(o*o-i*i),I:Math.PI/64*(o**4-i**4),y:o/2}})():{A:S.a*S.b/1e6,I:S.a*S.b**3/12/1e12,y:S.b/2000};
+  c.mountHalf=Math.max(.008,Dm*.045);c.armCut=c.r+c.mountHalf-pg.rin/1000;c.armFree=Math.max(.01,c.r-pg.r1/1000);
+  const mb=S.battOv>0?S.battOv/1000:c.Wh/ch.wh(S.C),mpr=.13*S.D**2*(S.B/2)*PMATS[S.pmat].mk/1000;
+  const M={motor:N*S.mMotor/1000,prop:N*mpr,esc:N*(3+.55*S.esc)/1000,batt:mb,arm:A*ms.rho*c.sec.A*c.armCut,plate:2*mp.rho*Math.PI/4*(S.plate/1000)**2*(S.plateT/1000),av:S.avionics/1000,gear:S.gear/1000,pay:S.payload/1000};
+  M.wire=.04*(M.motor+M.esc+M.batt);M.hw=A*(pg.flat?4:pg.bolt==='M4'?28:14)/1000+.008+.05*M.plate;c.M=M;c.mprop=mpr;
+  c.m=Object.values(M).reduce((a,b)=>a+b,0);c.W=c.m*G;
+  /* 5 asılı kalma */
+  c.hov=c.op(c.nOf(c.W/N));
+  c.pack=(P,s)=>{const V0=c.ocv(s),d=V0*V0-4*c.Rpack*P;const I=d>0?(V0-Math.sqrt(d))/(2*c.Rpack):V0/(2*c.Rpack);return{I,V:V0-I*c.Rpack,ok:d>0}};
+  c.Pdraw=N*c.hov.Pel/eta+S.avW;const pk=c.pack(c.Pdraw,.5);c.Ihov=pk.I;c.Vhov=pk.V;c.duty=c.hov.V/pk.V;
+  c.Phov=c.Pdraw+pk.I*pk.I*c.Rpack;c.Ttot=N*c.max.T;c.twr=c.Ttot/c.W;c.fly=c.twr>1.02;
+  c.tHov=c.fly?c.Wh*(S.dod/100)/c.Phov*60:0;c.tPlan=c.tHov*.85;c.gW=c.m*1000/c.Phov;
+  c.maxPay=(c.Ttot/(S.twrMin*G)-(c.m-M.pay));c.Imax=N*c.full.I/eta;
+  /* enerji paylaşımı */
+  c.split=(Ts,s)=>{let ind=0,sh=0,el=0;for(const T of Ts){if(T<=0)continue;const o=c.op(c.nOf(T));ind+=T**1.5/Math.sqrt(2*c.rho*c.disk);sh+=o.Ps;el+=o.Pel}
+    const esc=el/eta,p=c.pack(esc+S.avW,s);return{ind:Math.min(ind,sh),prof:Math.max(0,sh-ind),mot:esc-sh,bat:p.I*p.I*c.Rpack,av:S.avW,tot:esc+S.avW+p.I*p.I*c.Rpack,I:p.I,V:p.V}};
+  /* 6 yapı */
+  const F=c.max.T*(L.coax?2:1);c.Farm=c.full.T*(L.coax?2:1)*S.dyn;c.Mb=c.Farm*c.armFree;c.sig=c.Mb*c.sec.y/c.sec.I;c.sf=ms.s/c.sig;
+  c.defl=F*c.armFree**3/(3*ms.E*c.sec.I);c.deflPct=c.defl/c.armFree*100;
+  const mt=(S.mMotor/1000+mpr)*(L.coax?2:1);c.fArm=Math.sqrt(3*ms.E*c.sec.I/(c.armFree**3*(mt+.24*ms.rho*c.sec.A*c.armFree)))/(2*Math.PI);
+  /* 7 uç hızı, rüzgâr */
+  c.tip=Math.PI*Dm*c.full.n;c.mach=c.tip/c.snd;c.adj=2*c.r*Math.sin(Math.PI/A);c.tipGap=c.adj-Dm;
+  c.span=2*c.r+Dm;c.CdA=2*(S.plate/1000*.06+A*c.r*(S.section==='tube'?S.a:S.b)/1000*.6+N*.0006*S.D/5);
+  const Dw=Math.min(Math.tan(Math.PI/6)*c.W,Math.sqrt(Math.max(0,(.8*c.Ttot)**2-c.W**2)));
+  c.vMax=Math.min(Math.sqrt(2*Dw/(c.rho*c.CdA)),.75*S.P*INCH*c.max.n);c.vSafe=.6*c.vMax;
+  c.tilt=Math.atan(.5*c.rho*c.CdA*S.wind**2/c.W)*180/Math.PI;
+  /* 8 atalet */
+  const arm1=M.arm/A;c.Jz=N*(S.mMotor/1000+mpr)*c.r**2+A*arm1*c.r**2/3+(c.m-M.motor-M.prop-M.arm)*(S.plate/2000)**2/2;c.Jx=c.Jz/2+(c.m)*.0004;
+  return c}
+
+function motorLayout(S){const L=LAYOUTS[S.layout],o=[];for(let i=0;i<L.arms;i++){const th=(L.off+360/L.arms*i)*Math.PI/180;
+  const d=i%2?-1:1;o.push({i:o.length+1,arm:i,x:Math.sin(th),y:Math.cos(th),dir:d,lvl:0});}
+  if(L.coax)for(let i=0;i<L.arms;i++)o.push({...o[i],i:L.arms+i+1,dir:-o[i].dir,lvl:1});return o}
+
+/* Hedeften tasarım arama */
+function search(goal,base){const out=[];const caps=[450,850,1300,2200,3000,4000,5000,6000,8000,10000,12000,16000,20000,22000,30000];
+  for(const m of MOTORS)for(const lay of goal.layout==='any'?['X4','X6']:[goal.layout]){let best=null;
+    for(let pi=0;pi<m.props.length;pi++)for(const cells of new Set(m.cells)){
+      const S={...base,layout:lay,payload:goal.payload,targetT:goal.time};applyMotor(S,m.id);[S.D,S.P,S.B]=m.props[pi];S.cells=cells;
+      for(const chem of['lipo','liion'])for(const cap of caps){S.chem=chem;S.C=chem==='liion'?8:m.C;S.cap=cap;
+        const c=calc(S);if(c.twr<Math.max(S.twrMin,2)||c.duty>.62||c.full.I>S.Imax||c.Imax>.8*c.Iav||c.tPlan<goal.time||c.M.batt>.55*c.m||c.span>goal.span/1000)continue;
+        if(!best||c.m<best.m)best={m:c.m,S:{...S}}}}
+    if(best){const S=autoFrame({...best.S});const c=calc(S);if(c.twr>=S.twrMin&&c.tPlan>=goal.time*.95&&c.full.I<=S.Imax&&checks(S,c).every(k=>k.st!=='bad'))out.push({S,c})}}
+  return out.sort((a,b)=>a.c.m-b.c.m).slice(0,4)}
+
+function checks(S,c){const f=(x,d=1)=>x.toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:d});const m=motorOf(S.motor),r=[];
+  const add=(id,t,v,lim,st,why,fix)=>r.push({id,t,v,lim,st,why,fix});
+  const hi=(x,ok,w)=>x>=ok?'ok':x>=w?'warn':'bad',lo=(x,ok,w)=>x<=ok?'ok':x<=w?'warn':'bad';
+  add('twr','İtki / ağırlık oranı',f(c.twr,2),'en az '+f(S.twrMin,1),hi(c.twr,S.twrMin,Math.min(1.5,S.twrMin)),'Asılı kalmak için 1 yeter, ama manevra ve rüzgâr için yedek itki gerekir.','Yükü azaltın, pervane çapını veya motor sınıfını büyütün.');
+  add('duty','Asılı kalma gazı','%'+f(c.duty*100,0),'en çok %60',lo(c.duty,.6,.72),'Gaz zaten yüksekse uçuş kontrolcüsünün düzeltme yapacak payı kalmaz.','Hücre sayısını, KV değerini veya pervane çapını artırın.');
+  add('imot','Motor akımı (tam gaz)',f(c.full.I,1)+' A','en çok '+f(S.Imax,0)+' A',lo(c.full.I/S.Imax,1,1.12),'Sınır aşılırsa sargı ısınır, mıknatıs gücünü kaybeder.','Pervane çapını/hatvesini küçültün ya da hücre sayısını düşürün.');
+  add('esc','ESC akım payı','%'+f(c.full.I/S.esc*100,0),'en çok %80',lo(c.full.I/S.esc,.8,1),'ESC motorun en yüksek akımını sürekli taşıyabilmeli.','En az '+(ESCS.find(e=>e>=c.full.I*1.25)||200)+' A ESC seçin.');
+  add('ibat','Pil akımı (tam gaz)',f(c.Imax,0)+' A','en çok '+f(c.Iav*.8,0)+' A',lo(c.Imax/c.Iav,.8,1),'Etiketteki C değeri çoğu zaman iyimserdir, bu yüzden %80’i kullanılır.','Kapasiteyi veya C değerini artırın.');
+  add('cell','Motor–pil uyumu',S.cells+'S',m.cells[0]===m.cells[1]?m.cells[0]+'S':m.cells[0]+'–'+m.cells[1]+'S',S.cells>=m.cells[0]&&S.cells<=m.cells[1]?'ok':S.cells<m.cells[0]?'warn':'bad','Gerilim devri belirler. Fazlası motoru ve ESC’yi yakabilir.','Hücre sayısını motor sınıfının aralığına getirin.');
+  add('prop','Motor–pervane uyumu',f(S.D,1)+'″',f(m.Dr[0],1)+'–'+f(m.Dr[1],1)+'″',S.D>=m.Dr[0]&&S.D<=m.Dr[1]?'ok':'warn','Motor sınıfının verimli çalıştığı çap aralığı.','Çapı aralığa getirin veya başka motor sınıfı seçin.');
+  add('mach','Pervane ucu hızı',f(c.tip,0)+' m/s','en çok '+f(.6*c.snd,0)+' m/s',lo(c.mach,.6,.72),'Ses hızına yaklaştıkça verim düşer, gürültü ve kanat yükü artar.','KV’yi veya hücre sayısını düşürün.');
+  add('sf','Kol emniyet katsayısı',f(c.sf,1),'en az '+f(S.sfMin,1),hi(c.sf,S.sfMin,1.2),'Tam gazda kolun kırılmaya ne kadar uzak olduğunu gösterir.','Kol çapını/kalınlığını artırın veya malzemeyi değiştirin.');
+  add('defl','Kol esnemesi',f(c.defl*1000,2)+' mm','boyun en çok %2’si',lo(c.deflPct,2,3.5),'Esneyen kol motor eksenini kaydırır, uçuş kontrolcüsünü yanıltır.','Kol kesitini büyütün; çap en etkili değişkendir.');
+  const q=c.fArm/c.hov.n;add('res','Kol rezonansı',f(c.fArm,0)+' Hz','motor '+f(c.hov.n,0)+' Hz’den ±%20 uzak',Math.abs(q-1)>.2?'ok':'warn','Kolun doğal frekansı motor devrine denk gelirse titreşim büyür.','Kol kesitini veya boyunu değiştirin.');
+  add('gap','Pervaneler arası boşluk',f(c.tipGap*1000,0)+' mm','çapın en az %8’i',hi(S.clear,8,3),'Kanatlar birbirinin havasını bozar; yetersiz boşlukta çarpışır.','Pervane boşluğu değerini artırın.');
+  add('plate','Gövde plakası yerleşimi',f(c.pg.gap,1)+' mm','delikler arası en az 2 mm',hi(c.pg.gap,2,1),'Kol kelepçeleri ve kontrol kartı delikleri plakaya sığmalı.','Plaka çapını büyütün.');
+  add('time','Planlanan uçuş süresi',f(c.tPlan,1)+' dk','hedef '+f(S.targetT,0)+' dk',hi(c.tPlan/S.targetT,1,.8),'Manevra payı düşülmüş süre.','Pil kapasitesini artırın veya büyük, düşük hatveli pervaneye geçin.');
+  return r}
+if(typeof module!=='undefined')module.exports={MOTORS,defaults,applyMotor,autoFrame,calc,checks,search,motorLayout,MATS,plateGeom};
+/* ===== SİMÜLASYON: 6 serbestlik dereceli katı cisim ===== */
+const V3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(a[0],a[1],a[2]),
+ norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}};
+const RB=(R,v)=>[R[0]*v[0]+R[1]*v[1]+R[2]*v[2],R[3]*v[0]+R[4]*v[1]+R[5]*v[2],R[6]*v[0]+R[7]*v[1]+R[8]*v[2]];
+const RT=(R,v)=>[R[0]*v[0]+R[3]*v[1]+R[6]*v[2],R[1]*v[0]+R[4]*v[1]+R[7]*v[2],R[2]*v[0]+R[5]*v[1]+R[8]*v[2]];
+function solveN(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+  const d=A[i][i]||1e-9;for(let j=i+1;j<n;j++){const f=A[j][i]/d;if(!f)continue;for(let k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i]}}
+  const x=Array(n);for(let i=n-1;i>=0;i--){let s=b[i];for(let k=i+1;k<n;k++)s-=A[i][k]*x[k];x[i]=s/(A[i][i]||1e-9)}return x}
+/* İstenen toplam itki ve momentleri motorlara paylaştırır (sınırlı en küçük kareler) */
+function mix(rot,want,rArm,cq,tmax,dead,yawW){const n=rot.length,sc=want[0]||1;
+  const B=rot.map(r=>[1,r.y*2.5,-r.x*2.5,-r.dir*yawW]),v=[want[0],want[1]/rArm*2.5,want[2]/rArm*2.5,want[3]/cq*yawW];
+  const u=Array(n).fill(null);for(let i=0;i<n;i++)if(dead[i])u[i]=0;
+  for(let it=0;it<5;it++){const id=[];for(let i=0;i<n;i++)if(u[i]===null)id.push(i);if(!id.length)break;
+    const res=v.map((q,k)=>{let s=q;for(let i=0;i<n;i++)if(u[i]!==null)s-=B[i][k]*u[i];return s});
+    const A=id.map(i=>id.map(j=>B[i].reduce((s,q,k)=>s+q*B[j][k],0)+(i===j?1e-4:0))),b=id.map(i=>B[i].reduce((s,q,k)=>s+q*res[k],0));
+    const x=solveN(A,b);let hit=false;id.forEach((i,k)=>{if(x[k]<0){u[i]=0;hit=true}else if(x[k]>tmax){u[i]=tmax;hit=true}});
+    if(!hit){id.forEach((i,k)=>u[i]=x[k]);break}}
+  return u.map(q=>q===null?0:clamp(q,0,tmax))}
+
+function newSim(){return{pos:[0,0,0],vel:[0,0,0],R:[1,0,0,0,1,0,0,0,1],w:[0,0,0],T:[],ang:[],dead:[],soc:1,on:true,crash:null,t:0,zi:0,xi:0,yi:0,hist:[],eU:0,wk:0,low:false,I:0,V:0,sat:false}}
+function stepSim(s,S,c,rot,ctl,dt){const N=c.N;
+  if(s.T.length!==N){s.T=Array(N).fill(0);s.ang=Array(N).fill(0).map((_,i)=>i);s.dead=Array(N).fill(false)}
+  const tau=.03+.003*S.D,wn=Math.min(9,.42/tau),wp=wn/5.5;
+  const zb=[s.R[2],s.R[5],s.R[8]],grounded=s.pos[2]<=1e-4;
+  /* rüzgâr */
+  const gust=1+.3*Math.sin(s.t*1.3)+.15*Math.sin(s.t*3.1+1),wind=[S.wind*gust*clamp(s.pos[2]/.4,0,1),0,0];
+  const vr=V3.add(s.vel,V3.mul(wind,-1)),vm=V3.len(vr),Fd=V3.mul(vr,-(.5*c.rho*c.CdA*vm+.02*c.m));
+  /* itki sınırı: pilin anlık gerilimiyle */
+  if(!s.lim||s.t-s.limT>.1){s.lim=s.soc>.002?c.solveMax(c.ocv(s.soc),c.Rpack).T:0;s.limT=s.t}
+  let cmd=Array(N).fill(0);
+  if(s.on&&!s.crash&&s.lim>0){
+    let zt=ctl.land?-.3:ctl.alt,xt=0,yt=0,vx=0,vy=0;const sp=c.span,A=Math.max(1,1.5*sp),per=Math.max(5,2*Math.PI*A/Math.min(3,.45*c.vSafe)),om=2*Math.PI/per;
+    if(ctl.move==='line'){xt=A*Math.sin(om*s.t);vx=A*om*Math.cos(om*s.t)}else if(ctl.move==='circle'){xt=A*Math.sin(om*s.t);yt=A*Math.cos(om*s.t);vx=A*om*Math.cos(om*s.t);vy=-A*om*Math.sin(om*s.t)}
+    s.tgt=[xt,yt,Math.max(0,zt)];
+    const ex=xt-s.pos[0],ey=yt-s.pos[1],ez=clamp(zt-s.pos[2],-1,1);
+    if(!grounded){s.zi=clamp(s.zi+ez*dt*wp,-1.5,2.5);s.xi=clamp(s.xi+clamp(ex,-1,1)*dt*wp,-4,4);s.yi=clamp(s.yi+clamp(ey,-1,1)*dt*wp,-4,4)}
+    const vlim=ctl.land?.45:1.4,vzT=clamp(ez*1.6,-vlim,1.8);
+    const az=3.2*(vzT-s.vel[2])+s.zi;let ax=wp*wp*clamp(ex,-3,3)+1.8*wp*(vx-s.vel[0])+.6*s.xi,ay=wp*wp*clamp(ey,-3,3)+1.8*wp*(vy-s.vel[1])+.6*s.yi;
+    const h=Math.hypot(ax,ay),hm=G*.58;if(h>hm){ax*=hm/h;ay*=hm/h}
+    const F=[ax,ay,Math.max(.25*G,G+az)],zd=V3.norm(F),Tw=c.m*Math.max(0,V3.dot(F,zb));
+    let e=RT(s.R,V3.cross(zb,zd));if(V3.dot(zb,zd)<0)e=V3.mul(V3.norm(e),1);
+    const yaw=Math.atan2(s.R[3],s.R[0]);
+    const tx=c.Jx*(wn*wn*e[0]-1.7*wn*s.w[0]),ty=c.Jx*(wn*wn*e[1]-1.7*wn*s.w[1]),cq=c.hov.Q/c.hov.T;
+    const tz=clamp(c.Jz*(4*-yaw-3.5*s.w[2]),-.25*c.W*cq,.25*c.W*cq);
+    const nd=s.dead.filter(Boolean).length,re=nd&&N>=6;
+    cmd=mix(rot,[Tw,tx,ty,tz],c.r,cq,s.lim,re?s.dead:Array(N).fill(false),re?.06:1);
+    s.sat=Tw>N*s.lim*.98;
+    if(ctl.land&&grounded&&s.t>1){s.on=false}
+  }
+  const al=1-Math.exp(-dt/tau);let Tt=0,tq=[0,0,0];const cq=c.hov.Q/c.hov.T;
+  for(let i=0;i<N;i++){const g=s.dead[i]?0:cmd[i];s.T[i]+=(g-s.T[i])*al;if(s.T[i]<1e-4)s.T[i]=0;Tt+=s.T[i];tq[0]+=s.T[i]*rot[i].y*c.r;tq[1]-=s.T[i]*rot[i].x*c.r;tq[2]-=rot[i].dir*s.T[i]*cq}
+  s.Tt=Tt;
+  /* öteleme */
+  const acc=[Tt*zb[0]/c.m+Fd[0]/c.m,Tt*zb[1]/c.m+Fd[1]/c.m,Tt*zb[2]/c.m+Fd[2]/c.m-G];
+  const zo=s.pos[2];s.vel=V3.add(s.vel,V3.mul(acc,dt));s.pos=V3.add(s.pos,V3.mul(s.vel,dt));
+  /* dönme */
+  const J=[c.Jx,c.Jx,c.Jz],Jw=[J[0]*s.w[0],J[1]*s.w[1],J[2]*s.w[2]],gy=V3.cross(s.w,Jw);
+  for(let k=0;k<3;k++)s.w[k]+=((tq[k]-gy[k])/J[k]-.15*s.w[k])*dt;
+  const w=s.w,R=s.R,c0=RB(R,[1,w[2]*dt,-w[1]*dt]),c1=RB(R,[-w[2]*dt,1,w[0]*dt]);let x=V3.norm(c0),z=V3.norm(V3.cross(x,c1)),y=V3.cross(z,x);
+  s.R=[x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]];
+  /* yer */
+  if(s.pos[2]<=0){const tilt=Math.acos(clamp(s.R[8],-1,1))*57.3;if(!s.crash&&(s.vel[2]<-2.6||tilt>38))s.crash={v:-s.vel[2],tilt};
+    s.pos[2]=0;s.vel=[0,0,0];s.w=[0,0,0];if(!s.crash){s.R=[1,0,0,0,1,0,0,0,1]}else{s.T.fill(0)}}
+  s.wk+=Tt*(s.pos[2]-zo);
+  /* enerji */
+  const sp=c.split(s.T,Math.max(s.soc,.01));s.sp=sp;s.I=sp.I;s.V=sp.V;const ch=Math.min(1,dt);s.eU+=sp.tot*dt;
+  s.soc=Math.max(0,s.soc-sp.I*dt*ctl.bat/(c.Ah*3600));s.t+=dt;
+  if(s.soc<.2)s.low=true;
+  for(let i=0;i<N;i++)s.ang[i]+=rot[i].dir*dt*(s.T[i]>0?5+16*Math.sqrt(s.T[i]/c.max.T):0);
+}
+
+/* ===== 3B ÇİZİM (dış kütüphane yok) ===== */
+const COL={ink:'#14252e',th:'#cf2e2e',wt:'#4b5b66',air:'#2f7fc1',en:'#c07a12',acc:'#0b6f6a'};
+function hull(p){p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),h=q=>{const r=[];for(const v of q){while(r.length>1&&cr(r[r.length-2],r[r.length-1],v)<=0)r.pop();r.push(v)}r.pop();return r};return h(p).concat(h(p.reverse()))}
+function drawSim(cv,s,S,c,rot,cam,hl,ctl){
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#e3edf2');gr.addColorStop(1,'#f8fafa');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const size=c.span,ca=Math.cos(cam.az),sa=Math.sin(cam.az),ce=Math.cos(cam.el),se=Math.sin(cam.el),dist=size*2.25/cam.zoom*Math.max(1,1.15*H/W);
+  const gearH=Math.max(.05*size,S.gear>0?.2*size:.05*size);
+  const ctr=[s.pos[0]*.96,s.pos[1]*.96,s.pos[2]+gearH+.02*size];cam.ctr=cam.ctr?cam.ctr.map((v,i)=>v+(ctr[i]-v)*(i===2?.25:.12)):ctr;
+  const o=cam.ctr,f=Math.min(W,H*1.35)*1.35;
+  const pj=p=>{const x=p[0]-o[0],y=p[1]-o[1],z=p[2]-o[2],rx=x*ca-y*sa,ry=x*sa+y*ca,d=dist+ry*ce-z*se,k=f/Math.max(.1*dist,d);return[W/2+rx*k,H*.5-(z*ce+ry*se)*k,d,k]};
+  /* zemin */
+  const gs=size>2?1:size>.8?.5:size>.35?.2:.1,ext=9,gx=Math.round(o[0]/gs)*gs,gy=Math.round(o[1]/gs)*gs;
+  g.lineWidth=1;for(let i=-ext;i<=ext;i++){const a=1-Math.abs(i)/(ext+1);g.strokeStyle=`rgba(80,110,125,${.28*a})`;
+    for(const q of[[[gx+i*gs,gy-ext*gs,0],[gx+i*gs,gy+ext*gs,0]],[[gx-ext*gs,gy+i*gs,0],[gx+ext*gs,gy+i*gs,0]]]){const A=pj(q[0]),B=pj(q[1]);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}}
+  const ring=(ce,r,ax=[1,0,0],ay=[0,1,0],n=36)=>Array.from({length:n},(_,i)=>{const a=i/n*2*Math.PI;return pj([0,1,2].map(k=>ce[k]+r*(Math.cos(a)*ax[k]+Math.sin(a)*ay[k])))});
+  const poly=(p,fill,st,lw=1)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(st){g.strokeStyle=st;g.lineWidth=lw;g.stroke()}};
+  poly(ring([0,0,0],size*.75),'rgba(200,170,60,.10)','#c9a227',2.5);
+  poly(ring([s.pos[0],s.pos[1],0],size*.42),`rgba(20,37,46,${.22/(1+s.pos[2]/size)})`);
+  /* gövde -> dünya */
+  const R=s.R,base=[s.pos[0],s.pos[1],s.pos[2]+(s.crash?.12*size:gearH)],w=p=>V3.add(base,RB(R,p)),bx=RB(R,[1,0,0]),by=RB(R,[0,1,0]),bz=RB(R,[0,0,1]);
+  const items=[],mm=1/1000,Dm=c.Dm,ph=.035*size,mh=.045*Dm+.006,mr=.035*Dm+.006,pr=S.plate*mm/2,armT=Math.max((S.section==='tube'?S.a:S.b)*mm,.006*size),armW=Math.max(S.a*mm,.01*size);
+  const solid=(pts,col,part,top)=>{const q=pts.map(p=>pj(w(p)));let d=0;q.forEach(a=>d+=a[2]);items.push({d:d/q.length,f(){const on=hl===part;poly(hull(q),on?'#f2a541':col,on?'#8a4b00':'rgba(20,37,46,.75)',on?2:1);if(top){const t=top.map(p=>pj(w(p)));poly(t,on?'#ffd08a':'rgba(255,255,255,.20)','rgba(20,37,46,.35)')}}})};
+  const circ=(x,y,z,r,n=14)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i/n*6.2832),y+r*Math.sin(i/n*6.2832),z]);
+  const cyl=(x,y,z0,z1,r,col,part)=>solid(circ(x,y,z0,r).concat(circ(x,y,z1,r)),col,part,circ(x,y,z1,r));
+  const box=(cx,cy,z0,z1,a,b,col,part)=>{const t=z=>[[cx-a,cy-b,z],[cx+a,cy-b,z],[cx+a,cy+b,z],[cx-a,cy+b,z]];solid(t(z0).concat(t(z1)),col,part,t(z1))};
+  const mcol={cf:'#3a464d',al:'#b9c4ca',fr4:'#c9b765',pacf:'#59636b',petg:'#6aa7c9',pla:'#7fb28a',ply:'#d2ab74'};
+  for(const r of rot)if(r.lvl===0){const n=3;for(let k=0;k<n;k++){const a0=c.pg.rin*mm+(c.r-c.pg.rin*mm+c.mountHalf)*k/n,a1=c.pg.rin*mm+(c.r-c.pg.rin*mm+c.mountHalf)*(k+1)/n,nx=-r.y*armW/2,ny=r.x*armW/2,p=[];for(const a of[a0,a1])for(const q of[-1,1])for(const z of[-armT/2,armT/2])p.push([r.x*a+q*nx,r.y*a+q*ny,z]);solid(p,mcol[S.mat],'arm')}}
+  const pt=S.plateT*mm+.002*size;cyl(0,0,-armT/2-pt,-armT/2,pr,mcol[S.plateMat],'plate');cyl(0,0,armT/2,armT/2+pt,pr,mcol[S.plateMat],'plate');
+  const bl=Math.cbrt(c.M.batt/2000);box(0,0,armT/2+pt,armT/2+pt+bl*.55,bl*.45,bl*1.0,'#e0a33a','batt');
+  if(S.payload>0){const a=Math.cbrt(S.payload*mm/700)*.5;box(0,0,-armT/2-pt-a*1.3,-armT/2-pt,a,a,'#8b6fb0','pay')}
+  if(S.gear>0)for(const x of[-1,1])for(const y of[-1,1]){const X=x*pr*.7,Y=y*pr*.7,q=[];const e=.006*size;for(const [px,py,pz] of[[X,Y,-armT/2-pt],[X*1.35,Y*1.35,-gearH]])for(const k of[-e,e]){q.push([px+k,py,pz],[px,py+k,pz])}solid(q,'#5d6b74','gear')}
+  /* ön işareti */
+  {const y=pr*.55,z=armT/2+pt*1.05;const q=[[0,pr*.98,z],[-pr*.16,y+pr*.12,z],[pr*.16,y+pr*.12,z]];const t=q.map(p=>pj(w(p)));items.push({d:t[0][2]-.02*size,f(){poly(t,'#fff')}})}
+  const Tm=c.max.T,label=[];
+  rot.forEach((r,i)=>{const X=r.x*c.r,Y=r.y*c.r,dn=r.lvl?-1:1,z0=dn*armT/2,z1=z0+dn*mh;cyl(X,Y,Math.min(z0,z1),Math.max(z0,z1),mr,r.y>0.01?'#e2703a':'#7c8b95','motor');
+    const zp=z1+dn*.008*Dm,C=w([X,Y,zp]),D=ring(C,Dm/2,bx,by,32),cp=pj(C),T=s.T[i]||0,spin=T>0;
+    items.push({d:cp[2]-(cam.el>0?.03*size:-.03*size)*dn,f(){const on=hl==='prop';poly(D,on?'rgba(242,165,65,.45)':s.dead[i]?'rgba(207,46,46,.15)':r.dir>0?'rgba(47,127,193,.17)':'rgba(11,111,106,.17)',on?'#8a4b00':s.dead[i]?COL.th:r.dir>0?COL.air:COL.acc,on?2:1.2);
+      for(let b=0;b<S.B;b++){const a=(s.ang[i]||i)+b*2*Math.PI/S.B,e=[X+Math.cos(a)*Dm/2,Y+Math.sin(a)*Dm/2,zp],m1=[X+Math.cos(a+.16)*Dm*.3,Y+Math.sin(a+.16)*Dm*.3,zp],m2=[X+Math.cos(a-.12)*Dm*.3,Y+Math.sin(a-.12)*Dm*.3,zp];poly([pj(C),pj(w(m1)),pj(w(e)),pj(w(m2))],'rgba(20,37,46,.8)')}}});
+    if(spin&&!r.lvl){/* hava akımı */const L=size*.55*(.35+T/Tm),far=V3.add(C,V3.mul(bz,-L)),E=ring(far,Dm*.36,bx,by,20),A=ring(C,Dm*.46,bx,by,20);items.push({d:cp[2]+.05*size,f(){const a=.06+.16*Math.min(1,T/Tm*1.6),q=pj(far);const gg=g.createLinearGradient(cp[0],cp[1],q[0],q[1]);gg.addColorStop(0,`rgba(47,127,193,${a})`);gg.addColorStop(1,'rgba(47,127,193,0)');poly(hull(A.concat(E)),gg);
+      g.strokeStyle=`rgba(47,127,193,${a*2.4})`;g.lineWidth=1.3;for(let k=0;k<5;k++){const h=((s.t*1.7+k*.2+i*.13)%1),aa=k*2.5+i,P=q2=>pj(V3.add(V3.add(C,V3.mul(bz,-L*q2)),V3.add(V3.mul(bx,Math.cos(aa)*Dm*.3),V3.mul(by,Math.sin(aa)*Dm*.3))));const u=P(h),v=P(Math.min(1,h+.16));g.beginPath();g.moveTo(u[0],u[1]);g.lineTo(v[0],v[1]);g.stroke()}}})}
+    if(T>0){const F=V3.add(C,V3.mul(bz,size*.62*T/Tm*dn*(r.lvl?.0:1)+(r.lvl?0:0))),q=pj(F);if(!r.lvl)label.push({a:cp,b:q,T:T+(c.L.coax?s.T[i+4]:0),i:r.i})}
+    if(s.dead[i])label.push({dead:cp,i:r.i})});
+  items.sort((a,b)=>b.d-a.d).forEach(i=>i.f());
+  const arrow=(a,b,col,lw)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<4)return;const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,h=Math.min(11,L*.5);g.strokeStyle='#fff';g.lineWidth=lw+2.5;g.beginPath();g.moveTo(...a);g.lineTo(b[0]-ux*h*.7,b[1]-uy*h*.7);g.stroke();g.strokeStyle=g.fillStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(...a);g.lineTo(b[0]-ux*h*.7,b[1]-uy*h*.7);g.stroke();g.beginPath();g.moveTo(...b);g.lineTo(b[0]-ux*h-uy*h*.55,b[1]-uy*h+ux*h*.55);g.lineTo(b[0]-ux*h+uy*h*.55,b[1]-uy*h-ux*h*.55);g.fill()};
+  const fs=W<460?11:12.5;g.font=`600 ${fs}px ${FONT}`;g.textAlign='center';
+  const tag=(t,x,y,col)=>{const m=g.measureText(t).width/2+5;x=clamp(x,m+2,W-m-2);y=clamp(y,fs+2,H-6);g.fillStyle='rgba(255,255,255,.88)';g.fillRect(x-m,y-fs,2*m,fs+5);g.fillStyle=col;g.fillText(t,x,y)};
+  for(const l of label){if(l.dead){tag('M'+l.i+' durdu',l.dead[0],l.dead[1]-8,COL.th);continue}arrow([l.a[0],l.a[1]],[l.b[0],l.b[1]],COL.th,3)}
+  if(ctl.lab)for(const l of label)if(!l.dead)tag('M'+l.i+' '+nf(l.T,l.T<10?2:1)+' N',l.b[0],l.b[1]-6,COL.th);
+  {const a=pj(base),b=pj(V3.add(base,[0,0,-size*.62*c.W/(c.L.arms*c.max.T*(c.L.coax?2:1))]));arrow([a[0],a[1]],[b[0],b[1]],COL.wt,4);if(ctl.lab)tag('Ağırlık '+nf(c.W,1)+' N',b[0],b[1]+fs+5,COL.wt)}
+  /* rüzgâr oku */
+  if(S.wind>0){const a=[0,1,0].map(()=>0),A=pj([o[0]-size*.8,o[1],o[2]+size*.38]),B=pj([o[0]-size*.8+size*.045*Math.min(10,S.wind),o[1],o[2]+size*.38]);arrow([A[0],A[1]],[B[0],B[1]],COL.air,2.5);tag('Rüzgâr '+nf(S.wind,0)+' m/s',(A[0]+B[0])/2,Math.min(A[1],B[1])-12,COL.air)}
+  /* irtifa cetveli */
+  const top=Math.max(ctl.alt*1.25,s.pos[2]*1.1,1),yt=64,yb=H-26,xq=16,Y=z=>yb-(yb-yt)*z/top;g.strokeStyle='#5b7079';g.lineWidth=1.5;g.beginPath();g.moveTo(xq,yt);g.lineTo(xq,yb);g.stroke();g.font=`500 ${fs-1.5}px ${FONT}`;g.textAlign='left';
+  g.fillStyle='#3b505a';const stp=top>8?2:top>4?1:top>2?.5:.25;for(let z=0;z<=top+1e-6;z+=stp){g.beginPath();g.moveTo(xq,Y(z));g.lineTo(xq+6,Y(z));g.stroke();if(Math.abs(z/stp%2)<.01)g.fillText(nf(z,stp<1?1:0),xq+9,Y(z)+4)}
+  g.fillText('irtifa, m',xq-6,yt-10);g.setLineDash([4,3]);g.strokeStyle=COL.acc;g.beginPath();g.moveTo(xq-6,Y(ctl.alt));g.lineTo(xq+36,Y(ctl.alt));g.stroke();g.setLineDash([]);
+  g.fillStyle=COL.th;g.beginPath();const py=Y(s.pos[2]);g.moveTo(xq,py);g.lineTo(xq-10,py-6);g.lineTo(xq-10,py+6);g.fill();
+}
+if(typeof module!=='undefined')Object.assign(module.exports,{newSim,stepSim});
+const FONT='"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+const nf=(x,d=0)=>(Number.isFinite(x)?x:0).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const KEY='drone-atolyesi-1';let S=defaults(),C,ROT,TS={chk:{},m:{}},sim=newSim(),hl=null,tab='tasarim';
+const ctl={alt:1.5,move:'hold',bat:1,land:false,lab:true,pause:matchMedia('(prefers-reduced-motion:reduce)').matches},cam={az:.6,el:.36,zoom:1};
+const opt=o=>Object.entries(o).map(([k,v])=>[k,v.n]);
+function valid(o){const d=defaults();for(const k in d)if(o&&typeof o[k]===typeof d[k]&&(typeof d[k]!=='number'||Number.isFinite(o[k])))d[k]=o[k];
+  if(!motorOf(d.motor))d.motor='2212';if(!MATS[d.mat])d.mat='cf';if(!MATS[d.plateMat])d.plateMat='cf';if(!PMATS[d.pmat])d.pmat='ny';if(!CHEM[d.chem])d.chem='lipo';if(!LAYOUTS[d.layout])d.layout='X4';
+  for(const g of GROUPS)for(const f of g.f)if(f.min!==undefined)d[f.k]=clamp(d[f.k],f.min,f.max);return d}
+const SEC=()=>S.section==='tube';
+const GROUPS=[
+{t:'1 · Görev ve ortam',open:1,f:[
+ {k:'payload',l:'Taşınacak yük',u:'g',min:0,max:20000,st:10,rm:()=>Math.max(1000,Math.ceil(C.maxPay*1.4)*1000),p:'pay',h:'Kamera, sensör veya kargo. Artınca itki ihtiyacı ve akım artar, süre kısalır.'},
+ {k:'targetT',l:'Hedef uçuş süresi',u:'dk',min:3,max:60,st:1,h:'Yalnızca kontrolde kullanılır, uçuşu değiştirmez.'},
+ {k:'alt',l:'Deniz seviyesinden yükseklik',u:'m',min:0,max:4000,st:50,h:'Yüksekte hava seyrelir, aynı devirde itki azalır. Ankara ≈ 900 m.'},
+ {k:'temp',l:'Hava sıcaklığı',u:'°C',min:-20,max:50,st:1,h:'Sıcak hava da seyrektir. Soğukta gerçek pil kapasitesi ayrıca düşer.'},
+ {k:'wind',l:'Rüzgâr',u:'m/s',min:0,max:20,st:.5,h:'Drone yerinde durmak için rüzgâra doğru yatar. Simülasyonda hemen görürsünüz.'}]},
+{t:'2 · Yerleşim ve motor',open:1,f:[
+ {k:'layout',l:'Motor yerleşimi',o:()=>opt(LAYOUTS),h:'6 veya 8 motorda bir motor durursa drone havada kalabilir. 4 motorda düşer.'},
+ {k:'motor',l:'Motor sınıfı',p:'motor',o:()=>MOTORS.map(m=>[m.id,m.name+' ('+m.use+')']),h:'Seçince uyumlu pervane, pil, ESC ve gövde de ayarlanır.'},
+ {k:'kv',l:'KV değeri',u:'devir/V',min:50,max:6000,st:5,p:'motor',h:'Volt başına boşta devir. Büyük pervane düşük KV ister.'},
+ {k:'R',l:'Etkin direnç',u:'mΩ',min:5,max:1500,st:1,p:'motor',h:'Yükte kaybı belirler. Sargı, sürücü ve doyma kaybını içerir; katalogdaki sargı direncinden büyüktür.'},
+ {k:'I0',l:'Boşta akım',u:'A',min:.1,max:5,st:.1,p:'motor',h:'Pervanesiz motorun çektiği akım. Motor kataloğunda yazar.'},
+ {k:'Imax',l:'Motor akım sınırı',u:'A',min:3,max:200,st:1,p:'motor',h:'Üreticinin izin verdiği en yüksek akım. Aşılırsa uyarı çıkar.'},
+ {k:'mMotor',l:'Bir motorun kütlesi',u:'g',min:3,max:1500,st:1,p:'motor',h:'Kablosuyla birlikte tartın.'},
+ {k:'esc',l:'ESC akımı',u:'A',min:5,max:200,st:5,h:'ESC motorun hızını ayarlayan sürücüdür. Motor akımından en az %25 büyük olmalı.'}]},
+{t:'3 · Pervane',f:[
+ {k:'D',l:'Çap',u:'inç',min:2,max:34,st:.1,p:'prop',h:'En etkili değer. Büyük çap daha çok havayı yavaş iter, bu yüzden verimlidir.'},
+ {k:'P',l:'Hatve',u:'inç',min:1,max:14,st:.1,p:'prop',h:'Bir turda ilerleme mesafesi. Artınca hız ve akım artar, asılı kalma verimi düşer.'},
+ {k:'B',l:'Kanat sayısı',u:'adet',min:2,max:4,st:1,p:'prop',h:'Fazla kanat aynı çapta daha çok itki verir ama daha çok akım çeker.'},
+ {k:'pmat',l:'Pervane malzemesi',p:'prop',o:()=>opt(PMATS),h:'Karbon sert ve verimlidir. Plastik ucuzdur, çarpınca esner.'},
+ {k:'clear',l:'Pervaneler arası boşluk',u:'% çap',min:2,max:60,st:1,p:'arm',h:'Kol boyunu bu belirler. Artınca kollar uzar.'}]},
+{t:'4 · Pil',f:[
+ {k:'chem',l:'Pil türü',p:'batt',o:()=>opt(CHEM),h:'LiPo yüksek akım verir. Li-ion daha hafif enerji depolar ama az akım verir (C ≈ 5–10).'},
+ {k:'cells',l:'Seri hücre',u:'S',min:2,max:14,st:1,p:'batt',h:'Gerilimi belirler. Bir LiPo hücresi 3,7 V anma, 4,2 V tam dolu.'},
+ {k:'cap',l:'Kapasite',u:'mAh',min:300,max:44000,st:50,p:'batt',h:'Artınca süre uzar ama pil ağırlaşır. Bir noktadan sonra kazanç küçülür.'},
+ {k:'C',l:'Deşarj oranı',u:'C',min:3,max:150,st:1,p:'batt',h:'Pilin verebileceği akım = C × kapasite (Ah).'},
+ {k:'battOv',l:'Pil kütlesi (tartılan)',u:'g',min:0,max:15000,st:5,p:'batt',h:'0 bırakırsanız program kestirir. Elinizde pil varsa gerçek değeri yazın.'}]},
+{t:'5 · Gövde ve malzeme',f:[
+ {k:'mat',l:'Kol malzemesi',p:'arm',o:()=>opt(MATS),h:()=>MATS[S.mat].note},
+ {k:'section',l:'Kol kesiti',p:'arm',o:()=>[['tube','Yuvarlak boru'],['flat','Düz lama (plaka kol)']],h:'Boru aynı ağırlıkta çok daha serttir. Küçük drone’larda lama daha kolay üretilir.'},
+ {k:'a',l:()=>SEC()?'Boru dış çapı':'Lama genişliği',u:'mm',min:4,max:60,st:.5,p:'arm',h:'Borunun sertliği çapla çok hızlı artar.'},
+ {k:'b',l:()=>SEC()?'Et kalınlığı':'Lama kalınlığı',u:'mm',min:.5,max:15,st:.5,p:'arm',h:()=>SEC()?'Boru duvarının kalınlığı.':'Lamanın sertliği kalınlığın küpüyle artar.'},
+ {k:'plateMat',l:'Gövde plakası malzemesi',p:'plate',o:()=>opt(MATS),h:'Alt ve üst iki plaka kolları arasında sıkıştırır.'},
+ {k:'plate',l:'Plaka çapı',u:'mm',min:50,max:500,st:5,p:'plate',h:'Kelepçeler, kart ve pil buraya sığmalı.'},
+ {k:'plateT',l:'Plaka kalınlığı',u:'mm',min:1,max:10,st:.5,p:'plate',h:'Karbonda 1,5–3 mm yaygındır.'},
+ {k:'gear',l:'İniş takımı kütlesi',u:'g',min:0,max:3000,st:5,p:'gear',h:'0 yazarsanız drone gövdesi üstüne iner.'},
+ {k:'avionics',l:'Elektronik kütlesi',u:'g',min:5,max:1500,st:5,h:'Uçuş kontrol kartı, GPS, alıcı, güç modülü.'}]},
+{t:'6 · Kabuller ve sınırlar',f:[
+ {k:'twrMin',l:'İstenen itki / ağırlık',u:'oran',min:1.3,max:6,st:.1,h:'2 genel kullanım, 1,6–1,8 ağır yük, 4+ yarış için.'},
+ {k:'sfMin',l:'İstenen kol emniyeti',u:'kat',min:1.2,max:6,st:.1,h:'Elde yapılan yapıda 2 altına inmeyin.'},
+ {k:'dyn',l:'Dinamik yük katsayısı',u:'kat',min:1,max:4,st:.1,h:'Ani manevra ve sert inişin kola bindirdiği ek yük.'},
+ {k:'dod',l:'Kullanılan pil oranı',u:'%',min:50,max:95,st:1,h:'%80 yaygın kuraldır. Pili dibine kadar boşaltmak ömrünü bitirir.'},
+ {k:'etaEsc',l:'ESC verimi',u:'%',min:85,max:99,st:1,h:'Kalan kısım ısıya dönüşür.'},
+ {k:'avW',l:'Elektronik gücü',u:'W',min:1,max:80,st:1,h:'Kart, alıcı, kamera ve görüntü vericisi toplamı.'}]}];
+const FL=GROUPS.flatMap(g=>g.f),val=x=>typeof x==='function'?x():x;
+
+function buildInputs(){$('#inp').innerHTML=GROUPS.map((g,i)=>`<details class="g" ${g.open?'open':''}><summary>${g.t}</summary><div>${g.f.map(f=>`<div class="f" data-p="${f.p||''}"><label for="i-${f.k}"><span id="l-${f.k}"></span><span class="u">${f.u||''}</span></label>${f.o?`<select id="i-${f.k}" data-k="${f.k}">${f.o().map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select>`:`<div class="row"><input type="range" data-k="${f.k}" id="r-${f.k}" min="${f.min}" max="${f.max}" step="${f.st}" aria-label="${f.k}"><input type="number" inputmode="decimal" id="i-${f.k}" data-k="${f.k}" min="${f.min}" max="${f.max}" step="any"></div>`}<small id="h-${f.k}"></small></div>`).join('')}${i===4?'<button class="btn s" data-a="frame">Gövdeyi otomatik boyutlandır</button>':''}</div></details>`).join('')}
+/* Kaydırıcı aralığı seçili tasarıma göre daralır, sayı kutusu tüm aralığı kabul eder */
+const RNG={kv:()=>{const k=motorOf(S.motor).kv;return[k*.4,k*2]},R:()=>{const r=motorOf(S.motor).R*1000;return[r*.3,r*2.5]},Imax:()=>[3,motorOf(S.motor).Imax*2],mMotor:()=>[3,motorOf(S.motor).m*2],D:()=>{const d=motorOf(S.motor).Dr;return[Math.max(2,d[0]*.6),d[1]*1.5]},P:()=>[1,Math.max(3,S.D)],cap:()=>[300,motorOf(S.motor).cap*3],battOv:()=>[0,Math.max(300,motorOf(S.motor).cap*.6)],payload:()=>[0,Math.max(300,Math.ceil(Math.max(C.maxPay,.1)*20)*100)],plate:()=>[50,Math.max(160,S.D*22)],gear:()=>[0,Math.max(100,S.D*40)],avionics:()=>[5,Math.max(150,S.D*25)]};
+function syncInputs(skip){for(const f of FL){$('#l-'+f.k).textContent=val(f.l);$('#h-'+f.k).textContent=val(f.h);const i=$('#i-'+f.k);if(i!==skip)i.value=typeof S[f.k]==='number'?+S[f.k].toFixed(2):S[f.k];
+  const r=$('#r-'+f.k);if(r){r.setAttribute('aria-label',val(f.l)+' kaydırıcı');if(r!==skip){const q=RNG[f.k]?.();if(q){const st=f.st;r.min=Math.max(f.min,Math.floor(q[0]/st)*st);r.max=Math.min(f.max,Math.max(Math.ceil(q[1]/st)*st,S[f.k]))}r.value=S[f.k]}}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,TS}))}catch(e){}}
+let rst;function update(skip){C=calc(S);ROT=motorLayout(S);syncInputs(skip);sim.limT=-9;
+  if(sim.crash||sim.T.length!==C.N&&sim.T.length){clearTimeout(rst);rst=setTimeout(()=>restart(),500)}
+  renderRes();if(tab!=='tasarim')renderTab();save()}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3800)}
+function restart(){const h=sim.soc;sim=newSim();ctl.land=false;$('#land').textContent='İniş yap'}
+
+/* ---------- SVG grafik ---------- */
+let CH=0;const CHD={};
+function chart({x,y,xl,yl,col=COL.acc,mark,dx=0,dy=0,h=210}){const id='c'+CH++,W=520,L=52,B=38,T=24,Rr=14,x0=Math.min(...x),x1=Math.max(...x),ym=Math.max(...y,1e-9);const p=10**Math.floor(Math.log10(ym)),st=[1,2,5,10].map(k=>k*p/2).find(k=>ym/k<=5)||p,y1=Math.ceil(ym/st)*st;
+  const X=v=>L+(v-x0)/(x1-x0)*(W-L-Rr),Y=v=>h-B-v/y1*(h-B-T);CHD[id]={x,y,X,Y,dx,dy,xl,yl};let g='';for(let v=0;v<=y1+1e-9;v+=st)g+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#dbe3e7"/><text x="${L-7}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#4d626c">${nf(v,st<1?1:0)}</text>`;
+  for(let i=0;i<=4;i++){const v=x0+(x1-x0)*i/4;g+=`<text x="${X(v)}" y="${h-B+17}" text-anchor="middle" font-size="12" fill="#4d626c">${nf(v,dx)}</text>`}
+  const m=mark?`<circle cx="${X(mark[0])}" cy="${Y(mark[1])}" r="5.5" fill="#cf2e2e" stroke="#fff" stroke-width="2"/><text x="${clamp(X(mark[0]),L+60,W-90)}" y="${Math.max(T+10,Y(mark[1])-11)}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#cf2e2e" stroke="#fff" stroke-width="4" paint-order="stroke">${mark[2]}</text>`:'';
+  return`<svg viewBox="0 0 ${W} ${h}" data-c="${id}" role="img" aria-label="${yl}, ${xl}">${g}<text x="4" y="13" font-size="12.5" font-weight="600" fill="#14252e">${yl}</text><text x="${W-Rr}" y="${h-3}" text-anchor="end" font-size="12.5" fill="#14252e">${xl}</text><polyline fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" points="${x.map((v,i)=>X(v)+','+Y(y[i])).join(' ')}"/>${m}<g class="tip"></g></svg>`}
+document.addEventListener('pointermove',e=>{const s=e.target.closest?.('svg[data-c]');if(!s)return;const d=CHD[s.dataset.c],r=s.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*520;let b=0;d.x.forEach((v,i)=>{if(Math.abs(d.X(v)-px)<Math.abs(d.X(d.x[b])-px))b=i});const x=d.X(d.x[b]),y=d.Y(d.y[b]),t=nf(d.x[b],d.dx)+' → '+nf(d.y[b],d.dy);s.querySelector('.tip').innerHTML=`<circle cx="${x}" cy="${y}" r="4.5" fill="#14252e"/><rect x="${clamp(x-55,0,410)}" y="26" width="110" height="21" rx="4" fill="#14252e"/><text x="${clamp(x-55,0,410)+55}" y="41" text-anchor="middle" font-size="12.5" fill="#fff">${t}</text>`});
+
+/* ---------- Tasarım sonuçları ---------- */
+const lbl={ok:'Uygun',warn:'Sınırda',bad:'Uygun değil'};
+function renderRes(){const c=C,k=checks(S,c),b=k.filter(q=>q.st==='bad'),w=k.filter(q=>q.st==='warn');
+  $('#ver').innerHTML=`<h2>${!c.fly?'Bu tasarım kalkamaz':b.length?b.length+' konu düzeltilmeli':w.length?'Uçabilir, '+w.length+' konu sınırda':'Hesaplar uygun, prototip yapılabilir'}</h2><span class="dot ${b.length?'bad':w.length?'warn':'ok'}">${k.length-b.length-w.length} / ${k.length} kontrol uygun</span>`;
+  $('#key').innerHTML=[['Kalkış ağırlığı',nf(c.m,2)+' kg','yük dahil'],['En yüksek toplam itki',nf(c.Ttot/G,2)+' kg','pil yarı doluyken'],['Güvenli yük sınırı',nf(Math.max(0,c.maxPay),2)+' kg','itki/ağırlık '+nf(S.twrMin,1)+' korunur'],['Asılı kalma süresi',nf(c.tHov,1)+' dk','planlama için '+nf(c.tPlan,1)+' dk'],['Asılı kalma gücü',nf(c.Phov,0)+' W',nf(c.gW,1)+' gram/watt'],['Rüzgâr sınırı',nf(c.vSafe,0)+' m/s','kaba kestirim'],['Çapraz ölçü',nf(2*c.r*1000,0)+' mm','kol kesim boyu '+nf(c.armCut*1000,0)+' mm']].map(q=>`<div><span>${q[0]}</span><b>${q[1]}</b><small>${q[2]}</small></div>`).join('');
+  const o={bad:0,warn:1,ok:2};$('#chk').innerHTML=k.slice().sort((a,b)=>o[a.st]-o[b.st]).map(q=>`<div class="ck"><div class="h"><span class="dot ${q.st}">${lbl[q.st]}</span><b>${q.t}</b><span class="v">${q.v}</span></div><small>Ölçüt: ${q.lim}. ${q.why}</small>${q.st!=='ok'?`<small class="fix"><strong>Ne yapmalı:</strong> ${q.fix}</small>`:''}</div>`).join('')}
+
+function flow(sp){const R=[['Havayı aşağı itmek',sp.ind,COL.air],['Kanat sürtünmesi',sp.prof,'#6fa3a0'],['Motor ve ESC ısısı',sp.mot,'#d98324'],['Pil içi ısı',sp.bat,'#e0b04a'],['Elektronik',sp.av,'#8b6fb0']],tot=sp.tot||1,K=130,hs=R.map(r=>K*r[1]/tot),sl=hs.map(h=>Math.max(h,20)+7),H=sl.reduce((a,b)=>a+b,0)+16;let y=(H-K)/2,t=8,o='';const y0=y;
+  R.forEach((r,i)=>{const h=Math.max(1.5,hs[i]),c=t+sl[i]/2,a=c-h/2;o+=`<path d="M70 ${y} C150 ${y} 150 ${a} 220 ${a} L220 ${a+h} C150 ${a+h} 150 ${y+h} 70 ${y+h}Z" fill="${r[2]}" opacity=".65"/><text x="230" y="${c+5}" font-size="13.5" fill="#14252e">${r[0]} <tspan font-weight="700">${nf(r[1],r[1]<10?1:0)} W</tspan></text>`;y+=hs[i];t+=sl[i]});
+  return`<svg viewBox="0 0 430 ${H}" role="img" aria-label="Pil gücünün dağılımı"><rect x="8" y="${y0}" width="62" height="${K}" fill="#a96505"/><text x="39" y="${H/2-3}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">Pil</text><text x="39" y="${H/2+15}" text-anchor="middle" font-size="13.5" fill="#fff">${nf(sp.tot,0)} W</text>${o}</svg>`}
+function strip(h,k,t,col){const W=420,H=86,n=h.length;if(n<2)return'';const v=h.map(q=>q[k]),lo=Math.min(0,...v),hi=Math.max(...v,1e-3),X=i=>60+i/(n-1)*350,Y=q=>H-12-(q-lo)/((hi-lo)||1)*(H-36);return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}"><text x="0" y="13" font-size="13" font-weight="600" fill="${col}">${t}</text><line x1="60" x2="410" y1="${Y(0)}" y2="${Y(0)}" stroke="#9fb1b9"/><text x="54" y="${Y(0)+4}" text-anchor="end" font-size="12" fill="#4d626c">0</text><text x="54" y="${Y(hi)+4}" text-anchor="end" font-size="12" fill="#4d626c">${nf(hi,hi<10?1:0)}</text><polyline fill="none" stroke="${col}" stroke-width="2.4" points="${v.map((q,i)=>X(i).toFixed(1)+','+Y(q).toFixed(1)).join(' ')}"/></svg>`}
+
+/* ---------- Diğer sekmeler ---------- */
+const TAB={};
+const tbl=(h,r,cls)=>`<div class="tw"><table><thead><tr>${h.map(q=>`<th class="${q[1]||''}">${q[0]}</th>`).join('')}</tr></thead><tbody>${r.map(q=>`<tr class="${q.c||''}">${q.d.map((d,i)=>`<td class="${h[i][1]||''}">${d}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+TAB.hesap=()=>{const c=C,o=c.hov,x=c.max,fx=(t,p,f)=>`<div class="calc"><h3>${t}</h3><p>${p}</p><div class="fx">${f}</div></div>`;
+  const du=[],th=[];for(let i=1;i<=20;i++){const d=i/20,V=c.Vhov*d;let lo=0,hi=S.kv*V/60;for(let j=0;j<30;j++){const n=(lo+hi)/2;c.op(n).V<V?lo=n:hi=n}du.push(d*100);th.push(c.op(lo))}
+  const pl=[],tm=[];const top=Math.max(300,c.maxPay*1400);for(let i=0;i<=24;i++){const p=top*i/24,q=calc({...S,payload:p});pl.push(p/1000);tm.push(q.tPlan)}
+  const ca=[],tc=[];for(let i=1;i<=24;i++){const q=S.cap*3*i/24,z=calc({...S,cap:q,battOv:0});ca.push(q/1000);tc.push(z.twr>S.twrMin?z.tPlan:0)}
+  const bench=th.filter((_,i)=>i%2).map((q,i)=>({d:['%'+(i+1)*10,nf(q.V,1),nf(q.rpm,0),nf(q.T/G*1000,0),nf(q.I,1),nf(q.Pel,0),nf(q.T/G*1000/q.Pel,1)]}));
+  return`<div class="stack"><div class="two"><div class="card"><h2>Yük arttıkça süre</h2><p class="lead">Kırmızı nokta şu anki tasarım.</p>${chart({x:pl,y:tm,xl:'yük, kg',yl:'planlanan süre, dk',dx:1,dy:1,mark:[clamp(S.payload/1000,0,top/1000),c.tPlan,nf(c.tPlan,1)+' dk']})}</div>
+  <div class="card"><h2>Pil büyüdükçe süre</h2><p class="lead">İtki/ağırlık sınırı bozulunca süre 0 gösterilir. Daha büyük pil her zaman daha uzun uçuş değildir.</p>${chart({x:ca,y:tc,xl:'kapasite, Ah',yl:'planlanan süre, dk',col:COL.en,dx:1,dy:1,mark:[S.cap/1000,c.twr>S.twrMin?c.tPlan:0,nf(S.cap/1000,1)+' Ah']})}</div></div>
+  <div class="card"><h2>Tek motor çalışma tablosu</h2><p class="lead">İtki tezgâhındaki ölçümünüzü bu satırlarla karşılaştırın. Pil geriliminin ${nf(c.Vhov,1)} V kaldığı varsayılır.</p>${tbl([['Gaz'],['Motor gerilimi, V','n'],['Devir, dev/dk','n'],['İtki, g','n'],['Akım, A','n'],['Güç, W','n'],['Verim, g/W','n']],bench)}</div>
+  <div class="card"><h2>Hesaplar adım adım</h2><p class="lead">Her satır sizin girdiğiniz sayılarla çalışır. Sonuç kalın yazılır.</p>
+  ${fx('1. Hava yoğunluğu','Basınç yükseklikle azalır, yoğunluk basınç ve sıcaklıktan bulunur.',`ρ = p / (R·T) = ${nf(c.p,0)} / (287,05 × ${nf(c.TK,1)}) = <b>${nf(c.rho,3)} kg/m³</b>`)}
+  ${fx('2. Pervane katsayıları','Hatve/çap oranından kestirilir. Gerçek pervanenizin değeri Testler sekmesinde ölçümle düzeltilir.',`P/D = ${nf(S.P/S.D,2)} → C<sub>T</sub> = <b>${nf(c.ct,4)}</b>,  C<sub>P</sub> = <b>${nf(c.cp,4)}</b>,  başarım = ${nf(c.fm,2)}`)}
+  ${fx('3. Toplam kütle ve ağırlık','Bütün parçalar toplanır, yer çekimiyle çarpılır.',`W = m·g = ${nf(c.m,3)} × 9,807 = <b>${nf(c.W,1)} N</b>`)}
+  ${fx('4. Asılı kalma devri','Her motor ağırlığın 1/'+c.N+' payını taşır. n saniyedeki tur sayısıdır.',`n = √( T / (C<sub>T</sub>·ρ·D⁴) ) = √( ${nf(o.T,2)} / (${nf(c.ct,4)} × ${nf(c.rho,3)} × ${nf(c.Dm,4)}⁴) ) = ${nf(o.n,1)} tur/s = <b>${nf(o.rpm,0)} dev/dk</b>`)}
+  ${fx('5. Mil gücü','Pervaneyi döndürmek için gereken mekanik güç.',`P = C<sub>P</sub>·ρ·n³·D⁵ = <b>${nf(o.Ps,1)} W</b> (motor başına)`)}
+  ${fx('6. Motor akımı ve gerilimi','Moment akımla, devir gerilimle orantılıdır. K<sub>t</sub> = 60 / (2π·KV) = '+nf(c.Kt*1000,2)+' mN·m/A.',`I = Q/K<sub>t</sub> + I₀ = <b>${nf(o.I,2)} A</b>     V = n·60/KV + I·R = <b>${nf(o.V,2)} V</b>`)}
+  ${fx('7. Pilden çekilen güç','ESC kaybı, elektronik ve pil iç direnci eklenir.',`P<sub>pil</sub> = ${c.N} × ${nf(o.Pel,1)} / ${nf(S.etaEsc/100,2)} + ${nf(S.avW,0)} + I²·R<sub>pil</sub> = <b>${nf(c.Phov,0)} W</b>`)}
+  ${fx('8. Uçuş süresi','Pildeki enerjinin yalnız %'+nf(S.dod,0)+'’i kullanılır. Planlama süresi manevra için %15 azaltılır.',`t = ${nf(c.Wh,1)} Wh × ${nf(S.dod/100,2)} / ${nf(c.Phov,0)} W × 60 = <b>${nf(c.tHov,1)} dk</b> → plan <b>${nf(c.tPlan,1)} dk</b>`)}
+  ${fx('9. En yüksek itki ve yük','Tam gazda pil gerilimi düşer; denge devri bu düşüşle birlikte çözülür.',`${c.N} × ${nf(x.T,1)} N = ${nf(c.Ttot,0)} N,  itki/ağırlık = <b>${nf(c.twr,2)}</b>,  güvenli yük = ${nf(c.Ttot,0)} / (${nf(S.twrMin,1)} × 9,807) − ${nf(c.m-c.M.pay,2)} = <b>${nf(c.maxPay,2)} kg</b>`)}
+  ${fx('10. Kol dayanımı','Kol, gövdeden çıkan ve ucundan yukarı çekilen bir konsol kiriş gibi hesaplanır.',`σ = F·L·y / I = ${nf(c.Farm,1)} N × ${nf(c.armFree*1000,0)} mm × ${nf(c.sec.y*1000,1)} mm / ${nf(c.sec.I*1e12,0)} mm⁴ = ${nf(c.sig/1e6,1)} MPa,  emniyet = ${nf(MATS[S.mat].s/1e6,0)} / ${nf(c.sig/1e6,1)} = <b>${nf(c.sf,1)}</b>`)}
+  ${fx('11. Kol esnemesi ve doğal frekansı','Frekans, asılı kalma devrinden ('+nf(o.n,0)+' Hz) uzak olmalı.',`δ = F·L³ / (3·E·I) = <b>${nf(c.defl*1000,2)} mm</b>     f = √(3·E·I / (L³·m)) / 2π = <b>${nf(c.fArm,0)} Hz</b>`)}
+  ${fx('12. Pervane ucu hızı','Ses hızının %60’ının altında kalmalı.',`v = π·D·n = <b>${nf(c.tip,0)} m/s</b> (ses hızının %${nf(c.mach*100,0)}’i)`)}</div></div>`};
+
+const awg=I=>[[10,22],[15,20],[27,18],[40,16],[62,14],[90,12],[140,10],[210,8]].find(q=>q[0]>=I)?.[1]||6;
+const conn=I=>I<=30?'XT30':I<=60?'XT60':I<=90?'XT90 (ark önleyicili)':I<=150?'AS150 (ark önleyicili)':'QS8/QS10 sınıfı, ark önleyicili';
+function bom(){const c=C,M=c.M,g=x=>x*1000,pn=MATS[S.plateMat].n,A=c.A,cw=c.N/2,sec=SEC()?`Ø${nf(S.a,1)} × ${nf(S.b,1)} mm boru`:`${nf(S.a,1)} × ${nf(S.b,1)} mm lama`;return[
+ ['Motor',c.N,`Fırçasız, ${S.motor} sınıfı, ${nf(S.kv,0)} KV, en az ${nf(S.Imax,0)} A`,g(M.motor),'Döndürme gücü'],
+ ['Pervane',c.N,`${nf(S.D,1)} × ${nf(S.P,1)} inç, ${S.B} kanat, ${PMATS[S.pmat].n}: ${cw} CW + ${cw} CCW (4 yedek alın)`,g(M.prop),'İtki üretir'],
+ ['ESC (motor sürücü)',c.N,`${nf(S.esc,0)} A sürekli, ${S.cells}S uyumlu, DShot veya PWM`,g(M.esc),'Motor devrini ayarlar'],
+ ['Pil',1,`${CHEM[S.chem].n} ${S.cells}S ${nf(S.cap,0)} mAh ${nf(S.C,0)}C (${nf(c.Vnom,1)} V, ${nf(c.Wh,0)} Wh)`,g(M.batt),'Enerji kaynağı'],
+ ['Kol',A,`${MATS[S.mat].n}, ${sec}, kesim boyu ${nf(c.armCut*1000,0)} mm`,g(M.arm),'Motoru gövdeye bağlar'],
+ ['Gövde plakası',2,`${pn}, Ø${nf(S.plate,0)} mm, ${nf(S.plateT,1)} mm kalın`,g(M.plate),'Kolları sıkıştırır, elektroniği taşır'],
+ [SEC()?'Boru kelepçesi, cıvata, somun, ara parça':'Cıvata, somun, ara parça',1,SEC()?`${A*2} çift Ø${nf(S.a,1)} kelepçe, ${A*4} × ${c.pg.bolt} imbus, fiberli somun`:`${A*2} × ${c.pg.bolt} imbus, fiberli somun`,g(M.hw),'Birleştirme'],
+ ['Elektronik',1,'Uçuş kontrol kartı, GPS + pusula, alıcı, güç modülü, sesli ikaz',g(M.av),'Dengeler ve konum tutar'],
+ ['Kablo ve konnektör',1,`Pil hattı AWG ${awg(c.Imax*.7)}, motor hattı AWG ${awg(c.full.I)}, ${conn(c.Imax*.7)}`,g(M.wire),'Akımı taşır'],
+ ['İniş takımı',S.gear>0?1:0,S.gear>0?'En az pervane çapının %20’si yükseklik':'Kullanılmıyor',g(M.gear),'Yere güvenli iniş'],
+ ['Yük',S.payload>0?1:0,'Kamera, sensör veya kargo',g(M.pay),'Görev']]}
+TAB.malzeme=()=>{const c=C,B=bom();
+  return`<div class="stack"><div class="card"><h2>Malzeme listesi</h2><p class="lead">Tasarımınız değiştikçe güncellenir. Kütleler kestirimdir, parçalar gelince tartıp karşılaştırın.</p><div class="acts"><button class="btn" data-a="csv">Excel için indir (CSV)</button></div>${tbl([['Parça'],['Adet','n'],['Özellik'],['Toplam, g','n'],['Pay','n'],['Görevi']],B.map(b=>({d:[b[0],b[1],b[2],nf(b[3],0),'%'+nf(b[3]/c.m/10,0),b[4]]})).concat({c:'tot',d:['Kalkış ağırlığı','','',nf(c.m*1000,0),'%100','']}))}</div>
+  <div class="card"><h2>Motor sınıfları</h2><p class="lead">Her satır, sınıfın kendi pervanesi ve ${S.layout==='X4'?'4 motorla':c.N+' motorla'} hesaplanır. Değerler sınıfın tipik değerleridir, marka değildir. Satın almadan önce üreticinin itki tablosuna bakın.</p>${tbl([['Motor'],['Kullanım'],['Pervane'],['Pil','n'],['Motor başına itki, g','n'],['Uygun kalkış ağırlığı, kg','n'],['Akım / sınır, A','n'],['']],MOTORS.map(m=>{const s=defaults(m.id);s.layout=S.layout;s.payload=0;autoFrame(s);const q=calc(s);return{c:m.id===S.motor?'sel':'',d:['<b>'+m.name+'</b><br>'+m.mount,m.use,`${nf(s.D,1)} × ${nf(s.P,1)}, ${s.B} kanat`,s.cells+'S',nf(q.max.T/G*1000,0),nf(q.Ttot/G/2,1),nf(q.full.I,0)+' / '+m.Imax,m.id===S.motor?'Seçili':`<button class="btn s sm" data-a="motor" data-v="${m.id}">Seç</button>`]}}))}</div>
+  <div class="card"><h2>Bu motorla pervane karşılaştırması</h2><p class="lead">Aynı pil ve yükle. Kol boyu pervaneye göre yeniden hesaplanır.</p>${tbl([['Pervane'],['İtki/ağırlık','n'],['Tam gaz akımı, A','n'],['Süre, dk','n'],['Durum'],['']],(()=>{const m=motorOf(S.motor),L=[...m.props];for(const [d,p,b] of m.props)for(const k of[.88,1.1])L.push([+(d*k).toFixed(1),+(p*k).toFixed(1),b]);const seen={};return L.filter(q=>!seen[q]&&(seen[q]=1)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(q=>{const z=calc({...S,D:q[0],P:q[1],B:q[2]}),st=z.full.I>S.Imax*1.12?'bad':z.full.I>S.Imax||z.twr<S.twrMin?'warn':'ok',on=q[0]===S.D&&q[1]===S.P&&q[2]===S.B;return{c:on?'sel':'',d:[`${nf(q[0],1)} × ${nf(q[1],1)}, ${q[2]} kanat`,nf(z.twr,2),nf(z.full.I,1)+' / '+nf(S.Imax,0),nf(z.tPlan,1),`<span class="dot ${st}">${st==='bad'?'Akım aşımı':st==='warn'?(z.twr<S.twrMin?'İtki az':'Akım sınırda'):'Uygun'}</span>`,on?'Seçili':`<button class="btn s sm" data-a="prop" data-v="${q}">Seç</button>`]}})})())}</div>
+  <div class="card"><h2>Kol malzemesi karşılaştırması</h2><p class="lead">Aynı kesit (${SEC()?'Ø'+nf(S.a,1)+' × '+nf(S.b,1)+' mm boru':nf(S.a,1)+' × '+nf(S.b,1)+' mm lama'}) farklı malzemeden yapılırsa ne olur?</p>${tbl([['Malzeme'],['Yoğunluk, kg/m³','n'],['Sertlik E, GPa','n'],['Dayanım, MPa','n'],['Kolların kütlesi, g','n'],['Emniyet','n'],['Esneme, mm','n'],['Durum'],['']],Object.entries(MATS).map(([k,m])=>{const z=calc({...S,mat:k}),st=z.sf<1.2||z.deflPct>3.5?'bad':z.sf<S.sfMin||z.deflPct>2?'warn':'ok';return{c:k===S.mat?'sel':'',d:[`<b>${m.n}</b><br><small>${m.note}</small>`,nf(m.rho,0),nf(m.E/1e9,1),nf(m.s/1e6,0),nf(z.M.arm*1000,0),nf(z.sf,1),nf(z.defl*1000,2),`<span class="dot ${st}">${lbl[st]}</span>`,k===S.mat?'Seçili':`<button class="btn s sm" data-a="mat" data-v="${k}">Seç</button>`]}}))}</div></div>`};
+
+function topSVG(){const c=C,mm=1000,r=c.r*mm,D=c.Dm*mm,ext=r+D/2,pad=ext*.16,V=ext+pad,fs=V*.043,lw=V*.0035,g=c.pg;let o='';const T=(x,y,t,a='middle',col='#14252e',w=600)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${fs}" font-weight="${w}" fill="${col}" stroke="#fff" stroke-width="${fs*.28}" paint-order="stroke">${t}</text>`;
+  const rot=ROT.filter(q=>!q.lvl);rot.forEach(q=>{const x=q.x*r,y=-q.y*r,a=Math.atan2(q.x,q.y)*180/Math.PI;o+=`<g transform="rotate(${a})"><rect x="${-S.a/2}" y="${-(r+c.mountHalf*mm)}" width="${S.a}" height="${c.armCut*mm}" fill="#c9d4d9" stroke="#14252e" stroke-width="${lw}"/></g><circle cx="${x}" cy="${y}" r="${D/2}" fill="${q.dir>0?'rgba(47,127,193,.08)':'rgba(11,111,106,.08)'}" stroke="${q.dir>0?COL.air:COL.acc}" stroke-width="${lw}" stroke-dasharray="${lw*5} ${lw*3}"/>`;
+    const R=D*.36,s=q.dir>0?0:1,a0=-.6,a1=-2.5,p=t=>[x+R*Math.cos(t),y+R*Math.sin(t)],[A,B]=q.dir>0?[p(a0),p(a1)]:[p(a1),p(a0)],t=q.dir>0?a1:a0,dx=(q.dir>0?1:-1)*Math.sin(t),dy=(q.dir>0?-1:1)*Math.cos(t),h=fs*.55,col=q.dir>0?COL.air:COL.acc;o+=`<path d="M${A} A${R} ${R} 0 0 ${s} ${B}" fill="none" stroke="${col}" stroke-width="${lw*2.4}"/><path d="M${B[0]+dx*h},${B[1]+dy*h} L${B[0]-dy*h*.7},${B[1]+dx*h*.7} L${B[0]+dy*h*.7},${B[1]-dx*h*.7}Z" fill="${col}"/><circle cx="${x}" cy="${y}" r="${Math.max(S.a*.7,c.mountHalf*mm)}" fill="${q.y>.01?'#e2703a':'#7c8b95'}" stroke="#14252e" stroke-width="${lw}"/>${T(x,y+D*.2,'M'+q.i+(c.L.coax?'+M'+(q.i+4):''))}${T(x,y+D*.2+fs*1.15,q.dir>0?'CCW ↺':'CW ↻','middle',col)}`});
+  o+=`<circle r="${S.plate/2}" fill="#eef2f4" stroke="#14252e" stroke-width="${lw*1.5}"/>`+g.holes.map(h=>`<circle cx="${h.x}" cy="${-h.y}" r="${h.d/2}" fill="#fff" stroke="#14252e" stroke-width="${lw*.6}"/>`).join('')+`<path d="M0 ${-S.plate*.42} l${-S.plate*.09} ${S.plate*.15} h${S.plate*.18}z" fill="#cf2e2e"/>`;
+  const a=rot[0],b=rot[c.A/2],nx=a.y,ny=a.x,of=0;o+=`<line x1="${a.x*r}" y1="${-a.y*r}" x2="${b.x*r}" y2="${-b.y*r}" stroke="#cf2e2e" stroke-width="${lw}" stroke-dasharray="${lw*6} ${lw*3}"/>`+T(b.x*r*.52,-b.y*r*.52,'çapraz '+nf(2*r,0)+' mm','middle','#cf2e2e');
+  const yb=ext+pad*.45;o+=`<path d="M${-ext} ${yb} H${ext} M${-ext} ${yb-fs*.5} V${yb+fs*.5} M${ext} ${yb-fs*.5} V${yb+fs*.5}" stroke="#14252e" stroke-width="${lw}"/>`+T(0,yb-fs*.4,'dış ölçü yaklaşık '+nf(2*Math.max(...rot.map(q=>Math.abs(q.x)))*r+D,0)+' mm').replace('','');
+  const ex=Math.max(...rot.map(q=>q.x))*r+D/2;o=o.replace(`M${-ext} ${yb} H${ext} M${-ext} ${yb-fs*.5} V${yb+fs*.5} M${ext} ${yb-fs*.5}`,`M${-ex} ${yb} H${ex} M${-ex} ${yb-fs*.5} V${yb+fs*.5} M${ex} ${yb-fs*.5}`);
+  return`<svg viewBox="${-V} ${-V*.97} ${2*V} ${1.97*V}" role="img" aria-label="Üstten görünüş">${o}${T(0,-ext-pad*.12,'ÖN','middle','#cf2e2e',700)}</svg>`}
+function plateSVG(){const g=C.pg,R=S.plate/2,V=R*1.42,fs=V*.062,lw=V*.005;const T=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="${fs}" font-weight="600" fill="#14252e" stroke="#fff" stroke-width="${fs*.3}" paint-order="stroke">${t}</text>`;
+  return`<svg viewBox="${-V} ${-V} ${2*V} ${2*V}" role="img" aria-label="Gövde plakası çizimi"><circle r="${R}" fill="#eef2f4" stroke="#14252e" stroke-width="${lw*2}"/><path d="M${-R*1.1} 0H${R*1.1}M0 ${-R*1.1}V${R*1.1}" stroke="#9fb1b9" stroke-width="${lw}" stroke-dasharray="${lw*8} ${lw*3} ${lw} ${lw*3}"/>${g.holes.map(h=>`<circle cx="${h.x}" cy="${-h.y}" r="${h.d/2}" fill="${h.k==='fc'?'#2f7fc1':'#e2703a'}"/>`).join('')}<circle r="${g.r1}" fill="none" stroke="#e2703a" stroke-width="${lw}" stroke-dasharray="${lw*4}"/><circle r="${g.r2}" fill="none" stroke="#e2703a" stroke-width="${lw}" stroke-dasharray="${lw*4}"/>${T(0,-R-fs*.8,'Ø'+nf(S.plate,0)+' mm, '+nf(S.plateT,1)+' mm kalın')}${T(0,R+fs*1.4,'kol delikleri yarıçapı '+nf(g.r1,1)+' ve '+nf(g.r2,1)+' mm')}${T(0,R+fs*2.8,'kart delikleri '+nf(g.fc,1)+' × '+nf(g.fc,1)+' mm')}</svg>`}
+function wireSVG(){const c=C,n=c.N;const bx=(x,y,w,h,t,s,f='#fff',tc='#14252e')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${f}" stroke="#14252e" stroke-width="1.4"/><text x="${x+w/2}" y="${y+h/2+(s?-3:5)}" text-anchor="middle" font-size="14" font-weight="700" fill="${tc}">${t}</text>${s?`<text x="${x+w/2}" y="${y+h/2+14}" text-anchor="middle" font-size="12" fill="${tc}">${s}</text>`:''}`;let o='';const H=Math.max(330,n*46+20);
+  for(let i=0;i<n;i++){const y=14+i*(H-20)/n+4,cy=y+17;o+=`<path d="M318 ${H/2-34} H352 V${cy-5} H400" fill="none" stroke="#cf2e2e" stroke-width="2.6"/><path d="M318 ${H/2-24} H360 V${cy+3} H400" fill="none" stroke="#14252e" stroke-width="2.6"/><path d="M318 ${H/2+76} H374 V${cy+11} H400" fill="none" stroke="#2f7fc1" stroke-width="1.5"/>`+[-7,0,7].map(k=>`<path d="M500 ${cy+k}H560" stroke="#c07a12" stroke-width="2"/>`).join('')}
+  for(let i=0;i<n;i++){const y=14+i*(H-20)/n+4;o+=bx(400,y,100,34,'ESC '+(i+1),'','#f7e9d2')+bx(560,y,86,34,'M'+(i+1),'',ROT[i].dir>0?'#dcebf7':'#dcefed')+`<text x="654" y="${y+22}" font-size="13" fill="#14252e">${ROT[i].dir>0?'CCW ↺':'CW ↻'}</text>`}
+  o+=`<path d="M110 ${H/2-34}H160 M290 ${H/2-34}H320" stroke="#cf2e2e" stroke-width="4"/><path d="M110 ${H/2-24}H160 M290 ${H/2-24}H320" stroke="#14252e" stroke-width="4"/><path d="M225 ${H/2-5}V${H/2+50}" stroke="#8b6fb0" stroke-width="2.5"/><text x="231" y="${H/2+28}" font-size="12.5" fill="#5d4585">5 V ve ölçüm</text><path d="M100 ${H/2+66}H160M100 ${H/2+112}H130V${H/2+88}H160" fill="none" stroke="#2f7fc1" stroke-width="1.5"/>`+bx(10,H/2-56,100,54,'Pil',S.cells+'S '+conn(c.Imax*.7).split(' ')[0],'#f4dfae')+bx(160,H/2-56,130,50,'Güç dağıtımı','+ kondansatör')+bx(160,H/2+50,130,52,'Uçuş kontrol','kartı','#12303a','#fff')+bx(10,H/2+50,90,32,'GPS')+bx(10,H/2+96,90,32,'Alıcı')+`<path d="M290 ${H/2+76}H320" stroke="#2f7fc1" stroke-width="1.5"/>`;
+  return`<svg viewBox="0 0 716 ${H}" role="img" aria-label="Kablo şeması" style="min-width:560px">${o}</svg>`}
+function steps(){const c=C,g=c.pg,A=c.A,cut=nf(c.armCut*1000,0),m=motorOf(S.motor),tb=SEC();const dust=S.mat==='cf'||S.plateMat==='cf'||S.mat==='fr4'||S.plateMat==='fr4';return[
+ ['Parçaları tartın ve ölçün',['Malzeme listesindeki her parçayı hassas terazide tartın, büyük sapmaları programa girin.','Motorların mil boşluğunu ve sargı kısa devresini multimetreyle kontrol edin.',`Montaj delikleri: ${m.mount}. Kendi motorunuzun ölçüsünü ayrıca doğrulayın.`]],
+ ['Kolları kesin',[`${A} adet, her biri ${cut} mm. Tolerans ±0,3 mm; asıl önemli olan hepsinin birbirine eşit olması.`,tb?`${MATS[S.mat].n} boruyu ince dişli testereyle kesin, uçları zımparalayın.`:`Lamanın iç ucundan ${nf(g.r2-g.rin,1)} mm ve ${nf(g.r1-g.rin,1)} mm uzağa Ø${nf(g.h,1)} mm iki delik açın.`,`Motor ekseni kolun dış ucundan ${nf(c.mountHalf*1000,1)} mm içeride.`].concat(dust?['Karbon ve cam elyaf tozu akciğere zararlıdır: ıslak kesin, FFP3 maske, eldiven ve gözlük takın.']:[])],
+ ['Gövde plakalarını kesin',[`2 adet Ø${nf(S.plate,0)} mm, ${nf(S.plateT,1)} mm ${MATS[S.plateMat].n}. DXF dosyası milimetre ölçekli, CNC router’a verilebilir.`,`Kol delikleri Ø${nf(g.h,1)} mm (${g.bolt}), kart delikleri Ø3,2 mm.`,'Delik kenarlarındaki çapağı alın, keskin köşe bırakmayın.']],
+ ['Kolları gövdeye bağlayın',[tb?'Boruyu kelepçelerle iki plaka arasına alın. Boruyu delmeyin, ezmeyin.':'Kolları iki plaka arasına koyup cıvataları geçirin.',`Kollar arası açı ${nf(360/A,0)}°, ön yön ile ilk kol arası ${nf(c.L.off,1)}°. Çapraz motor mesafesini (${nf(2*c.r*1000,0)} mm) ölçün; çaprazlar arası fark 1 mm’yi geçmesin.`,'Cıvataları çapraz sırayla sıkın. Metal dişlerde orta kuvvette sökülebilir vida sabitleyici kullanın.']],
+ ['Motorları takın',['Çizimdeki M numarası ve dönüş yönüne uyun. Yan yana iki motor her zaman ters döner.','Vida ucu sargıya değmemeli: en az 1 mm boşluk bırakın. Uzun vida motoru yakar.','Motor milleri plakaya dik olmalı, su terazisiyle kontrol edin.']],
+ ['Lehim ve kablolama',[`Pil hattı AWG ${awg(c.Imax*.7)}, motor hattı AWG ${awg(c.full.I)} silikon kablo, pil konnektörü ${conn(c.Imax*.7)}.`,'Pil girişine düşük ESR’li kondansatör ekleyin (gerilim değeri pilin tam dolu geriliminin en az 1,4 katı).','Pili bağlamadan önce artı ile eksi arasında kısa devre olmadığını ölçün.','İlk enerjiyi akım sınırlayıcıyla (smoke stopper) verin.']],
+ ['Elektroniği yerleştirin',['Uçuş kontrol kartını ağırlık merkezine, titreşim sönümleyici üstüne koyun; oku öne baksın.','GPS ve pusulayı güç kablolarından en az 10 cm uzağa, yükseltilmiş ayağa takın.','Bütün kabloları sabitleyin; pervane alanına hiçbir kablo giremesin.']],
+ ['Yazılımı ayarlayın',['ArduPilot, PX4 veya Betaflight gibi hazır bir uçuş yazılımı yükleyin.',`Gövde tipi: ${c.L.n}. Motor sırası her yazılımda farklıdır: bu programın M numaralarını yazılımın kendi şemasıyla eşleştirin.`,'İvmeölçer, pusula ve kumanda kalibrasyonunu yapın.',`Düşük pil uyarısı hücre başına 3,5 V, eve dönüş 3,4 V (${CHEM[S.chem].n==='Li-ion (21700)'?'Li-ion için 3,2 V ve 3,0 V':'LiPo'}). Sinyal kaybında iniş veya eve dönüş seçin.`]],
+ ['Ağırlık merkezini ayarlayın',['Pil ve yük takılıyken iki parmakla karşılıklı kollardan kaldırın. Drone yatay durmalı.','Pili kaydırarak ayarlayın; merkezden sapma çapraz ölçünün %1’ini geçmesin.']],
+ ['Test sekmesine geçin',['Pervaneleri takmadan önce Testler sekmesindeki ilk grubu bitirin.']]]}
+TAB.uretim=()=>`<div class="stack"><div class="warnb"><p><strong>Bilgisayar hesabı üretim onayı değildir.</strong> Kesmeden önce ölçüleri gerçek motor, kelepçe ve kartınızla doğrulayın. İnsan taşıyan veya insan üstünde uçan araç için kullanılamaz.</p></div>
+ <div class="two"><div class="card"><h2>Üstten görünüş</h2><p class="lead">Turuncu motorlar ön taraftır. Çizim ölçeklidir.</p>${topSVG()}</div><div class="card"><h2>Gövde plakası</h2><p class="lead">Turuncu: kol bağlantısı. Mavi: uçuş kontrol kartı.</p>${plateSVG()}<div class="acts"><button class="btn" data-a="dxf">Kesim dosyası indir (DXF)</button><button class="btn s" data-a="print">Bu sayfayı yazdır</button></div></div></div>
+ <div class="card"><h2>Kablo şeması</h2><p class="lead">Kırmızı artı, siyah eksi, mavi sinyal, turuncu üç fazlı motor kablosu. Motor ters dönüyorsa üç kablodan herhangi ikisini değiştirin.</p><div class="tw">${wireSVG()}</div></div>
+ <div class="card"><h2>Üretim adımları</h2><ol class="st" style="margin-top:12px">${steps().map(s=>`<li><h3>${s[0]}</h3><ul>${s[1].map(q=>`<li>${q}</li>`).join('')}</ul></li>`).join('')}</ol></div></div>`;
+
+const TL=[['Pervanesiz testler','a',[['Kısa devre yok','Pil fişinde artı–eksi arası multimetre ötmüyor.'],['İlk enerji güvenli','Akım sınırlayıcı ile duman, koku, ısınma yok.'],['Motor sırası doğru','Yazılımdan tek tek döndürün, M numarasıyla karşılaştırın.'],['Dönüş yönleri doğru','Üretim sekmesindeki CW/CCW ile aynı.'],['Sensör yönü doğru','Drone’u elle yatırınca ekrandaki model aynı yöne yatıyor.'],['Acil durdurma çalışıyor','Kumanda anahtarı motorları anında kesiyor.'],['Sinyal kaybı testi','Kumandayı kapatınca seçtiğiniz güvenlik davranışı başlıyor.']]],
+ ['Yük ve titreşim testleri','b',[['Kol yük testi','Kolu mengeneye bağlayın, ucuna motorun en yüksek itkisinin 1,5 katı kütle asın. Çatlak sesi ve kalıcı eğilme olmamalı.'],['İtki tezgâhı','Tek motoru sabit tezgâhta, siperin arkasından ölçün.'],['Isınma','5 dakika asılı kalma gazında motor ve ESC elle tutulabilir sıcaklıkta (yaklaşık 60 °C altı).'],['Pervane balansı','Her pervane balans milinde herhangi bir açıda duruyor.']]],
+ ['İlk uçuşlar','c',[['Uçuş alanı uygun','Açık alan, insanlardan en az 30 m uzak, rüzgâr 5 m/s altında, gerekli izinler alınmış.'],['İlk kalkış 1–2 m, 1 dakika','Yüksüz. Salınım veya kayma varsa hemen indirin.'],['Kayıt incelemesi','Uçuş kaydında titreşim ve motor çıkışları dengeli; bir motor sürekli daha çok çalışmıyor.'],['Yük kademeli artırıldı','%25, %50, %75 ve %100 yükle ayrı uçuşlar.'],['Süre testi','Pil %20’ye gelince indirin, ölçülen süreyi aşağıya yazın.']]]];
+const MS=[['mass','Kalkış ağırlığı','g',c=>c.m*1000,0,'Terazi, pil ve yük takılı'],['ihov','Asılı kalma akımı','A',c=>c.Ihov,1,'Uçuş kaydı veya güç modülü'],['thov','Asılı kalma süresi','dk',c=>c.tHov,1,'%'+80+' boşalana kadar'],['defl','Kol ucu esnemesi','mm',c=>c.defl*1000,2,'Kol ucuna aşağıdaki kütle asılarak']];
+TAB.test=()=>{const c=C,m=TS.m,dev=(q,p)=>{if(!q)return'<span style="color:var(--mut)">ölçüm bekliyor</span>';const d=(q/p-1)*100,s=Math.abs(d)<=10?'ok':Math.abs(d)<=20?'warn':'bad';return`<span class="dot ${s}">${d>=0?'+':'−'}%${nf(Math.abs(d),0)} · ${s==='ok'?'uyumlu':s==='warn'?'gözden geçirin':'nedenini bulun'}</span>`};const done=Object.values(TS.chk).filter(Boolean).length,all=TL.reduce((a,b)=>a+b[2].length,0);
+ let cal='';if(m.V&&m.I&&m.rpm&&m.T){const n=m.rpm/60,ct=m.T/1000*G/(c.rho*n*n*c.Dm**4),ps=2*Math.PI*n*c.Kt*Math.max(0,m.I-S.I0),cp=ps/(c.rho*n**3*c.Dm**5),o=c.op(n);cal=`<p>Aynı devirde model ${nf(o.T/G*1000,0)} g itki ve ${nf(o.Pel,0)} W bekliyor. Siz ${nf(m.T,0)} g ve ${nf(m.V*m.I,0)} W ölçtünüz. ${dev(m.T,o.T/G*1000)}</p>`;const a=ct/c.ct0,b=cp/c.cp0;TS.cal=(a>.5&&a<1.8&&b>.4&&b<2.2)?[a,b]:null;cal+=TS.cal?`<button class="btn" data-a="cal">Modeli bu ölçüme göre düzelt</button>`:'<p><strong>Değerler olağan dışı.</strong> Devir, gerilim ve birimi (gram) kontrol edin.</p>'}
+ return`<div class="stack"><div class="warnb"><p><strong>Pervane keser.</strong> Pervane takılıyken drone’u elde tutmayın, masa üstünde çalıştırmayın. LiPo pili başında durarak, yanmaz torbada ve denge girişli şarj aletiyle şarj edin.</p></div>
+ <div class="card"><h2>Kontrol listesi: ${done} / ${all} tamam</h2><p class="lead">Sırayı değiştirmeyin. İşaretler bu tarayıcıda saklanır.</p><div class="two" style="margin-top:12px">${TL.map(g=>`<div><h3>${g[0]}</h3><ul class="tl" style="margin-top:8px">${g[2].map((q,i)=>`<li><label><input type="checkbox" data-chk="${g[1]+i}" ${TS.chk[g[1]+i]?'checked':''}><span>${q[0]}<small>${q[1]}</small></span></label></li>`).join('')}</ul></div>`).join('')}</div></div>
+ <div class="card"><h2>Ölçümü hesapla karşılaştırın</h2><p class="lead">±%10 olağandır. Esneme testi için kol ucuna ${nf(c.max.T*(c.L.coax?2:1)/G*1000,0)} g asın.</p><div class="t">${tbl([['Ölçüm'],['Nasıl'],['Hesap','n'],['Sizin ölçümünüz'],['Sonuç']],MS.map(q=>({d:['<b>'+q[1]+'</b>',q[0]==='thov'?'Pilin %'+S.dod+'’i boşalana kadar':q[5],nf(q[3](c),q[4])+' '+q[2],`<input style="width:110px" type="number" step="any" min="0" data-m="${q[0]}" value="${m[q[0]]||''}" aria-label="${q[1]} ölçümü"> ${q[2]}`,dev(m[q[0]],q[3](c))]})))}</div></div>
+ <div class="card"><h2>İtki tezgâhı ile modeli düzeltin</h2><p class="lead">Tek motorun aynı andaki dört değerini girin. Program pervanenizin gerçek katsayılarını bulur ve bütün hesaplar ile simülasyon buna göre değişir.</p><div class="goal t" style="margin:12px 0">${[['V','Motor gerilimi (V)'],['I','Akım (A)'],['rpm','Devir (dev/dk)'],['T','İtki (g)']].map(q=>`<label>${q[1]}<input type="number" step="any" min="0" data-m="${q[0]}" value="${m[q[0]]||''}"></label>`).join('')}</div>${cal}<p style="margin-top:8px">Şu anki düzeltme: itki × ${nf(S.ctCal,2)}, güç × ${nf(S.cpCal,2)}. ${S.ctCal!==1||S.cpCal!==1?'<button class="btn s sm" data-a="uncal">Düzeltmeyi sil</button>':''}</p><p class="lead">Gerilim, ESC’nin motora verdiği etkin değerdir. En kolayı tam gazda ölçmektir: o anda pil gerilimine eşittir.</p></div>
+ <div class="card"><h2>Simülasyonda deneyebileceğiniz testler</h2><p class="lead">Gerçek uçuştan önce davranışı görün.</p><div class="acts"><button class="btn s" data-a="sc" data-v="fail">Motor arızası</button><button class="btn s" data-a="sc" data-v="wind">Rüzgâr sınırı</button><button class="btn s" data-a="sc" data-v="load">Güvenli yük sınırı</button><button class="btn s" data-a="sc" data-v="batt">Pil bitişi</button></div></div></div>`};
+
+TAB.sabit=()=>{const c=C;const K=[['Yer çekimi ivmesi g','9,80665 m/s²','Standart değer (ISO 80000-3).'],['Deniz seviyesi basıncı','101.325 Pa','Uluslararası Standart Atmosfer (ISO 2533).'],['Kuru hava gaz sabiti','287,05 J/(kg·K)','ISO 2533.'],['1 inç','25,4 mm','Pervane ölçüleri inçle satılır.'],['LiPo hücre gerilimi','3,7 V anma, 4,2 V dolu','Uçuşta 3,5 V altına inmeyin.'],['LiHV hücre gerilimi','3,8 V anma, 4,35 V dolu','Yalnız LiHV destekli şarj aletiyle doldurun.'],['Li-ion hücre gerilimi','3,6 V anma, 4,2 V dolu','Alt sınır için hücre kataloğuna bakın.'],['Pil enerji yoğunluğu',`${nf(CHEM[S.chem].wh(S.C),0)} Wh/kg (seçili pil)`,'Kestirim: LiPo 120–160, Li-ion paket ≈ 212.'],['Etkin pil iç direnci',`${nf(c.Rcell*1000,1)} mΩ / hücre (seçili pil)`,'Kapasite ve C değerinden kestirim.'],['Manevra payı','%15','Planlama süresi = asılı kalma süresi × 0,85.'],['ESC akım payı','%25','Isınma ve ani akım için.'],['Pil akım payı','%20','C etiketleri iyimser olduğu için.'],['Pervane ucu hız sınırı','ses hızının %60’ı','Verim ve gürültü için tasarım kuralı.'],['Eş eksenli çift kaybı','itki −%7, güç +%8','Alt pervane üsttekinin havasında çalışır.'],['Kablo ağırlığı','motor + ESC + pilin %4’ü','Kestirim.']];
+ const N=[['ISO 21384-2','İHA bileşenleri: yapı, ESC, pil, veri bağı gerekleri'],['ISO 21384-3','Ticari operasyon kuralları (son sürüm 2026)'],['ISO 21384-4','Terimler ve tanımlar'],['ISO 24355','Küçük çok rotorlu İHA’da uçuş kontrol sistemi gerekleri'],['ISO 4358','Sivil çok rotorlu İHA test yöntemleri'],['ISO 5109','Rotor ve gövde rezonans frekansının değerlendirilmesi'],['ISO 5110','Rüzgâr ve yağmurda uçuş kararlılığı testi'],['ISO 5309','Titreşim test yöntemleri'],['ISO 5312','Pervanenin insana kesici zararı, değerlendirme ve test'],['ISO 5332','Düşük basınç koşulunda test'],['ISO 5305','Gürültü ölçümü'],['IEC 62133-2','Taşınabilir lityum hücre ve pil güvenliği'],['UN 38.3','Lityum pil taşıma testleri']];
+ return`<div class="stack"><div class="card"><h2>Türkiye’de sizin tasarımınız için kurallar</h2><p class="lead">Kalkış ağırlığınız ${nf(c.m,2)} kg. Aralık 2026’da basına yansıyan özetlerden derlendi; bağlayıcı metin SHGM’nin yayımladığı SHT-İHA talimatıdır.</p><ul><li>Yeni SHT-İHA talimatı 30 Temmuz 2026’da yürürlüğe girdi. Pilot belgeleri P0 (amatör), P1 (ticari, görüş hattında) ve P2 (görüş ötesi, yüksek risk) oldu.</li><li>Yalnız yatayda 10 m, dikeyde 20 m ile sınırlı basit araçlar kayıt ve lisanstan muaf. ${c.m<.5?'500 g altında olmak tek başına muafiyet sağlamıyor.':'Bu tasarım muaf görünmüyor.'}</li><li>Üretici için: uyum yazılım modülü, yazılım sertifikası ve kayda tabi araçlarda uzaktan tanımlama isteniyor.</li><li>${c.m>=25?'<strong>25 kg ve üstündesiniz: SHGM’den uçuşa elverişlilik belgesi gerekir.</strong>':'25 kg ve üstü araçlar uçuşa elverişlilik belgesi ister; tasarımınız bunun altında.'}</li><li>Uçuştan önce bölge ve yükseklik sınırını SHGM’nin sisteminden kontrol edin. AR-GE test uçuşlarının ayrı koşulları vardır.</li></ul></div>
+ <div class="card"><h2>Sabit alınan değerler</h2><p class="lead">Değiştirilebilir kabuller tasarım ekranında “Kabuller ve sınırlar” başlığındadır.</p>${tbl([['Değer'],['Sayı'],['Neden']],K.map(k=>({d:['<b>'+k[0]+'</b>',k[1],k[2]]})))}</div>
+ <div class="card"><h2>İlgili standartlar</h2><p class="lead">Üretimi satışa taşıyacaksanız başvurulacak belgeler. Bu program standartlara uygunluk belgesi vermez; güncel sürümü TSE veya ISO’dan doğrulayın.</p>${tbl([['Standart'],['Konusu']],N.map(k=>({d:['<b>'+k[0]+'</b>',k[1]]})))}</div></div>`};
+
+TAB.kilavuz=()=>`<div class="stack"><div class="card"><h2>Programı nasıl kullanırım?</h2><ol class="st" style="margin-top:12px">
+ <li><h3>Hedefinizi yazın</h3><p>Tasarım ekranındaki “Hedeften başla” kutusuna yükü ve süreyi girin. Program uygun motor, pervane ve pil birleşimlerini arar. Birini seçince bütün değerler dolar.</p></li>
+ <li><h3>Değerleri değiştirip simülasyonu izleyin</h3><p>Kaydırıcıyı oynatınca ilgili parça sarıya boyanır, drone’un ölçüsü ve uçuşu anında değişir. Her değerin altında ne işe yaradığı yazar.</p></li>
+ <li><h3>Kırmızı ve sarı kontrolleri giderin</h3><p>Her uyarının altında “Ne yapmalı” satırı vardır. Hepsi yeşil olunca bir prototip yapıp Testler sekmesiyle doğrulayın.</p></li>
+ <li><h3>Simülasyonda zorlayın</h3><p>Rüzgârı artırın, yükü büyütün, bir motoru durdurun, pili hızlı boşaltın.</p></li>
+ <li><h3>Malzemeyi alın, üretin</h3><p>Malzeme sekmesinden listeyi, Üretim sekmesinden çizimi, kesim dosyasını ve adımları alın.</p></li>
+ <li><h3>Ölçün ve modeli düzeltin</h3><p>Testler sekmesine kendi ölçümlerinizi yazın. Program hesabı gerçek pervanenize göre düzeltir.</p></li></ol></div>
+ <div class="two"><div class="card"><h2>Drone nasıl havada kalır?</h2><p class="lead" style="margin-bottom:10px">İzlediğiniz jet videosuyla aynı fizik.</p><p>Pervaneler havayı aşağı iter, hava da drone’u yukarı iter. Toplam itki (kırmızı oklar) ağırlığa (gri ok) eşitse drone asılı kalır.</p><p>Yükseklik değişmediği için drone’a yapılan net iş sıfırdır. Pil yine de boşalır, çünkü enerji sürekli olarak havayı hareket ettirmeye ve ısıya gider. Bunu tasarım ekranındaki enerji bölümünde canlı görürsünüz.</p><p>Jet bunu yakıt yakarak yapar. Bu programdaki drone elektrik motoru ve pervane kullanır. Büyük pervane çok havayı yavaşça ittiği için aynı itkiyi çok daha az güçle üretir.</p></div>
+ <div class="card"><h2>Renkler</h2><dl style="margin-top:10px"><dt style="color:var(--th)">Kırmızı ok</dt><dd>Motor itkisi, yukarı</dd><dt style="color:#4b5b66">Gri ok</dt><dd>Ağırlık, aşağı</dd><dt style="color:var(--air)">Mavi</dt><dd>Aşağı akan hava, rüzgâr, saat yönü tersine dönen pervane</dd><dt style="color:var(--acc)">Yeşil halka</dt><dd>Saat yönünde dönen pervane</dd><dt style="color:#c4552a">Turuncu motor</dt><dd>Ön taraf</dd><dt style="color:var(--en)">Sarı parça</dt><dd>Şu an değiştirdiğiniz parça</dd></dl></div></div>
+ <div class="card"><h2>Terimler</h2><dl style="margin-top:10px">${[['İtki','Pervanenin havayı iterek oluşturduğu kaldırma kuvveti. 9,8 N yaklaşık 1 kg kaldırır.'],['İtki / ağırlık','Toplam itkinin ağırlığa oranı. 2 ise drone kendi ağırlığının iki katını kaldırabilir.'],['KV','Motorun volt başına boştaki devri. Güç göstergesi değildir.'],['Hatve','Pervanenin bir turda ilerleyeceği kuramsal mesafe. 10×4,5: çap 10 inç, hatve 4,5 inç.'],['ESC','Elektronik hız denetleyicisi. Pilin doğru akımını motor için üç faza çevirir.'],['S','Seri hücre sayısı. 4S LiPo = 4 × 3,7 = 14,8 V.'],['C','Pilin güvenle verebileceği akımın kapasitesine oranı.'],['CW / CCW','Üstten bakınca saat yönü / saat yönünün tersi.'],['Emniyet katsayısı','Malzeme dayanımının oluşan gerilmeye oranı.'],['Doğal frekans','Kolun vurulunca kendiliğinden titrediği frekans.'],['Kalkış ağırlığı','Pil ve yük dahil toplam ağırlık. Mevzuat sınıfı buna göre belirlenir.']].map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')}</dl></div>
+ <div class="card"><h2>Hesap ne kadar doğru?</h2><p>Pervane katsayıları ve motor değerleri tipik kestirimdir. Gerçek ürünle fark çoğu zaman %10–20 arasında olur, ucuz parçada daha fazla olabilir. İtki tezgâhı ölçümü girince fark küçülür.</p><p>Simülasyon katı gövde varsayar. Kol titreşimini, yere yakın hava yastığını, pervane–gövde etkileşimini, uçuş yazılımının ayarını ve pilin yaşlanmasını hesaba katmaz.</p></div></div>`;
+function renderTab(){const e=$('#t-'+tab),a=document.activeElement,k=a?.dataset?.m;CH=0;e.innerHTML=TAB[tab]();if(k)e.querySelector(`[data-m="${k}"]`)?.focus()}
+function show(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='t-'+t);if(t!=='tasarim')renderTab();scrollTo(0,0)}
+
+/* ---------- Dosyalar ---------- */
+function dl(n,t,ty){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function dxf(){const L=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'],ci=(x,y,r,l)=>L.push('0','CIRCLE','8',l,'10',x.toFixed(3),'20',y.toFixed(3),'30','0.0','40',r.toFixed(3));ci(0,0,S.plate/2,'KESIM');C.pg.holes.forEach(h=>ci(h.x,h.y,h.d/2,h.k==='fc'?'KART_DELIK':'KOL_DELIK'));L.push('0','ENDSEC','0','EOF');return L.join('\r\n')+'\r\n'}
+const csv=()=>'\ufeff'+[['BARIŞ NEVRUZ'],['Parça','Adet','Özellik','Toplam kütle (g)','Görevi'],...bom().map(b=>[b[0],b[1],b[2],nf(b[3],0),b[4]]),['Kalkış ağırlığı','','',nf(C.m*1000,0),'']].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+
+/* ---------- Olaylar ---------- */
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(k&&t.type!=='select-one'){const f=FL.find(q=>q.k===k),v=parseFloat(t.value);if(!Number.isFinite(v))return;S[k]=clamp(k==='B'||k==='cells'?Math.round(v):v,f.min,f.max);update(t)}
+  else if(t.id==='alt'){ctl.alt=+t.value;ctl.land=false;$('#land').textContent='İniş yap';if(!sim.on&&!sim.crash)sim.on=true;$('#altv').textContent=nf(ctl.alt,1)+' m'}});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset.k;
+  if(k&&t.tagName==='SELECT'){if(k==='motor'){applyMotor(S,t.value);restart();toast('Pervane, pil, ESC ve gövde bu motora göre ayarlandı.')}else{S[k]=t.value;if(k==='layout')restart();if(k==='chem'){S.C=t.value==='liion'?8:motorOf(S.motor).C;S.battOv=0}if(k==='section'){const list=t.value==='tube'?TUBES:FLATS;[S.a,S.b]=list.find(q=>q[0]>=(t.value==='tube'?1.05:1.9)*S.D)||list[list.length-1]}}update()}
+  else if(k)update();
+  else if(t.dataset.chk){TS.chk[t.dataset.chk]=t.checked;save();$('#t-test h2').textContent;const y=scrollY;renderTab();scrollTo(0,y)}
+  else if(t.dataset.m){const v=parseFloat(t.value);TS.m[t.dataset.m]=v>0?v:0;save();const y=scrollY;setTimeout(()=>{renderTab();scrollTo(0,y)},0)}
+  else if(t.id==='move')ctl.move=t.value;else if(t.id==='bat')ctl.bat=+t.value;else if(t.id==='lab')ctl.lab=t.checked;
+  else if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);S=valid(o.S);TS={chk:o.TS?.chk||{},m:o.TS?.m||{}};for(const q in TS.m)TS.m[q]=+TS.m[q]||0;restart();update();toast('Tasarım yüklendi.')}).catch(()=>toast('Dosya okunamadı. Bu programdan kaydedilmiş .json dosyasını seçin.'));t.value=''}});
+const parts=e=>{const f=e.target.closest?.('.f');hl=f?f.dataset.p||null:null};$('#inp').addEventListener('pointerover',parts);$('#inp').addEventListener('focusin',parts);$('#inp').addEventListener('pointerleave',()=>hl=null);$('#inp').addEventListener('focusout',()=>hl=null);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t)return show(b.dataset.t);const a=b.dataset.a,v=b.dataset.v;
+  if(a==='frame'){autoFrame(S);update();toast('Kol, plaka, ESC ve iniş takımı yeniden boyutlandırıldı.')}
+  if(a==='motor'){applyMotor(S,v);update();toast('Motor değişti; pervane, pil ve gövde uyarlandı.')}
+  if(a==='prop'){[S.D,S.P,S.B]=v.split(',').map(Number);update()}
+  if(a==='mat'){S.mat=v;update()}
+  if(a==='csv')dl('drone_malzeme_listesi.csv',csv(),'text/csv');if(a==='dxf')dl('govde_plakasi.dxf',dxf(),'application/dxf');if(a==='print')print();
+  if(a==='cal'&&TS.cal){[S.ctCal,S.cpCal]=TS.cal;update();toast('Model ölçümünüze göre düzeltildi.')}if(a==='uncal'){S.ctCal=S.cpCal=1;update()}
+  if(a==='save')dl('drone_tasarimi.json',JSON.stringify({S,TS},null,1),'application/json');
+  if(a==='reset'){S=defaults();TS={chk:{},m:{}};restart();update();toast('Başlangıç tasarımına dönüldü.')}
+  if(a==='pick'){S={...FOUND[+v].S};restart();update();toast('Tasarım yüklendi. Şimdi değerleri değiştirip simülasyonu izleyin.');scrollTo(0,0)}
+  if(a==='find')find();
+  if(a==='cam'){[cam.az,cam.el]={s:[0,.06],t:[0,1.5],p:[.6,.36]}[v]}
+  if(a==='re')restart();if(a==='pause'){ctl.pause=!ctl.pause;b.textContent=ctl.pause?'Oynat':'Duraklat'}
+  if(a==='land'){if(sim.crash||!sim.on)restart();else{ctl.land=!ctl.land;b.textContent=ctl.land?'Kalk':'İniş yap'}}
+  if(a==='fail'){if(sim.pos[2]>.1&&!sim.crash){const i=sim.dead.findIndex(q=>!q);sim.dead[i]=true}else toast('Önce havalanın, sonra motoru durdurun.')}
+  if(a==='sc'){show('tasarim');restart();ctl.bat=1;$('#bat').value='1';if(v==='fail'){toast('3 saniye sonra 1 numaralı motor duracak.');setTimeout(()=>{if(sim.dead.length)sim.dead[0]=true},4500)}if(v==='wind'){S.wind=+C.vSafe.toFixed(0);update();toast('Rüzgâr '+nf(S.wind,0)+' m/s yapıldı. Yatma açısını izleyin.')}if(v==='load'){S.payload=Math.max(0,Math.round(C.maxPay*100)*10);update();toast('Yük, güvenli sınıra getirildi: '+nf(S.payload,0)+' g')}if(v==='batt'){ctl.bat=60;$('#bat').value='60';toast('Pil 60 kat hızlı boşalıyor.')}}});
+let FOUND=[];function find(){const g={payload:clamp(+$('#g-p').value||0,0,20000),time:clamp(+$('#g-t').value||10,1,90),layout:$('#g-l').value,span:clamp(+$('#g-s').value||2000,150,5000)};FOUND=search(g,defaults());
+  $('#gres').innerHTML=FOUND.length?FOUND.map((q,i)=>`<div><b>${LAYOUTS[q.S.layout].n}</b>${motorOf(q.S.motor).name}<br>${nf(q.S.D,1)} × ${nf(q.S.P,1)} inç pervane<br>${CHEM[q.S.chem].n} ${q.S.cells}S ${nf(q.S.cap,0)} mAh<br>${nf(q.c.m,2)} kg, ${nf(q.c.tPlan,0)} dk, ${nf(q.c.span*1000,0)} mm<br><button class="btn s sm" style="margin-top:8px" data-a="pick" data-v="${i}">Bunu kullan</button></div>`).join(''):`<p>Bu hedefe uyan birleşim yok. Süreyi kısaltın, yükü azaltın veya boyut sınırını büyütün.</p>`}
+/* kamera */
+{const cv=$('#cv');let p=null;cv.addEventListener('pointerdown',e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!p)return;cam.az+=(e.clientX-p[0])*.008;cam.el=clamp(cam.el+(e.clientY-p[1])*.006,-.1,1.55);p=[e.clientX,e.clientY]});for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>p=null);$('#zoom').addEventListener('input',e=>cam.zoom=+e.target.value)}
+
+/* ---------- Döngü ---------- */
+let last=0,acc=0,tH=0,tU=0;
+function status(){const s=sim,e=$('#state');let t,c='';if(s.crash){t=s.soc<=.002?'Pil bitti ve düştü. “Baştan başlat”a basın.':'Düştü: yere '+nf(s.crash.v,1)+' m/s ile çarptı. “Baştan başlat”a basın.';c='bad'}else if(!C.fly){t='Kalkamıyor: itki ağırlıktan az';c='bad'}else if(s.dead.some(Boolean)){t=S.layout==='X4'?'Motor durdu: 4 motorlu drone dengesini kaybeder':s.sat?'Motor durdu, kalan itki yetmiyor':'Motor durdu, kalan motorlar dengeliyor';c='warn'}else if(s.low){t=s.on?'Pil %20 altında, otomatik iniş':'Pil %20 altında, güvenle indi';c='warn'}else if(s.sat&&s.pos[2]>.05){t='Motorlar itki sınırında';c='warn'}else if(!s.on)t='İndi, motorlar kapalı';else if(ctl.land)t='İniyor';else if(Math.abs(s.vel[2])>.15)t=s.vel[2]>0?'Yükseliyor':'Alçalıyor';else t=s.pos[2]<.02?'Kalkıyor':ctl.move==='hold'?'Asılı kalıyor':'Rotada uçuyor';if(ctl.pause)t='Duraklatıldı';if(e.textContent!==t)e.textContent=t;e.className='state '+c}
+function hud(){const s=sim,sp=s.sp||C.split([],1),th=(s.Tt||0)/C.Ttot*100;$('#hud').innerHTML=[['Toplam itki',nf(s.Tt||0,1)+' N'],['Ağırlık',nf(C.W,1)+' N'],['İtki kullanımı','%'+nf(th,0)],['Akım',nf(s.I,1)+' A'],['Gerilim',nf(s.V,1)+' V'],['Pil','%'+nf(s.soc*100,s.soc>.995?0:0)],['İrtifa',nf(s.pos[2],2)+' m'],['Yatma açısı',nf(Math.acos(clamp(s.R[8],-1,1))*57.3,0)+'°']].map(q=>`<div><span>${q[0]}</span><b>${q[1]}</b></div>`).join('');
+  $('#flow').innerHTML=flow(sp);$('#eq').innerHTML=`Pilden harcanan <b style="color:var(--en)">${nf(s.eU/1000,1)} kJ</b>, drone’a yapılan net iş <b>${nf(s.wk/1000,2)} kJ</b>`;$('#strips').innerHTML=strip(s.hist,0,'Pilden harcanan enerji, kJ',COL.en)+strip(s.hist,1,'Drone’a yapılan net iş, J',COL.ink)}
+function frame(t){requestAnimationFrame(frame);if(tab!=='tasarim'||document.hidden){last=t;return}let dt=Math.min(.05,(t-last)/1000);last=t;
+  if(!ctl.pause){acc+=dt;const h=1/240;while(acc>=h){if(sim.low&&!ctl.land&&sim.on){ctl.land=true;$('#land').textContent='Kalk'}stepSim(sim,S,C,ROT,ctl,h);acc-=h}if(sim.t-tH>.15||sim.t<tH){tH=sim.t;if(!sim.crash)sim.hist.push([sim.eU/1000,sim.wk]);if(sim.hist.length>80)sim.hist.shift()}}
+  drawSim($('#cv'),sim,S,C,ROT,cam,hl,ctl);if(t-tU>140){tU=t;status();hud()}}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){S=valid(o.S);TS={chk:o.TS?.chk||{},m:o.TS?.m||{}}}}catch(e){}
+C=calc(S);buildInputs();$('#g-l').innerHTML='<option value="any">Fark etmez</option>'+opt(LAYOUTS).map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');if(ctl.pause)$('#pause').textContent='Oynat';
+update();requestAnimationFrame(frame);
+</script>
+<div class="imza-koseler" aria-hidden="true"><span class="k1">BARIŞ NEVRUZ</span><span class="k2">BARIŞ NEVRUZ</span><span class="k3">BARIŞ NEVRUZ</span><span class="k4">BARIŞ NEVRUZ</span></div>
+<script src="/yetki-kisit.js"></script>
+</body></html>

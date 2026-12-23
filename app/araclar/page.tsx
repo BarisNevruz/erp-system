@@ -9,6 +9,7 @@ const SEKMELER: Sekme[] = [
   { anahtar: "piston-hesabi", baslik: "Treyler Piston Hesabı", simge: "🛠️", yukle: () => import("@/app/araclar/PistonSekme") },
   { anahtar: "civata-hesabi", baslik: "Cıvata Hesabı", simge: "🔩", yukle: () => import("@/app/araclar/CivataSekme") },
   { anahtar: "yonetmelik-katalogu", baslik: "Yönetmelik Kataloğu", simge: "📐", yukle: () => import("@/app/araclar/KatalogSekme") },
+  { anahtar: "drone-tasarimi", baslik: "Drone Tasarımı", simge: "🚁", yukle: () => import("@/app/araclar/DroneSekme") },
 ];
 
 export default function AraclarPage() {
