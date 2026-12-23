@@ -50,6 +50,7 @@ type CustomerOrder = {
   id: string;
   siparis_no: string;
   musteri: string;
+  ulke?: string | null;
   proje_adi: string;
   urun_tipi: string;
   adet: number;
@@ -463,6 +464,12 @@ function mapDecision(r: any): Decision {
     if (rest.length > 0) kgPie.push({ name: `Diğer (${rest.length} müşteri)`, value: rest.reduce((a, r) => a + r.value, 0) });
     return [
       { sayfa: "Müşteri Adet", baslik: "Müşteriye Göre Sipariş Adedi", tur: "pasta" as const, birim: "adet", ad: "Müşteri", deger: "Adet", veri: customerQtyChart },
+      ...(ulkeVarMi
+        ? [
+            { sayfa: "Ülke Adet", baslik: "Ülkeye Göre Sipariş Adedi", tur: "pasta" as const, birim: "adet", ad: "Ülke", deger: "Adet", veri: ulkeQtyChart },
+            { sayfa: "Ülke KG", baslik: "Ülkeye Göre Toplam Ağırlık (KG)", tur: "pasta" as const, birim: "kg", ad: "Ülke", deger: "Toplam KG", veri: ulkeKgChart },
+          ]
+        : []),
       { sayfa: "Ürün Adet", baslik: "Ürün Tipine Göre Adet", tur: "pasta" as const, birim: "adet", ad: "Ürün Tipi", deger: "Adet", veri: productQtyChart },
       { sayfa: "Ürün KG", baslik: "Ürün Tipine Göre Toplam Ağırlık (KG)", tur: "pasta" as const, birim: "kg", ad: "Ürün Tipi", deger: "Toplam KG", veri: productKgPie },
       { sayfa: "Malzeme KG", baslik: "Malzeme Çeşidine Göre Ağırlık (KG)", tur: "cubuk" as const, birim: "kg", ad: "Malzeme Çeşidi", deger: "KG", veri: materialChart },
@@ -725,13 +732,13 @@ function mapDecision(r: any): Decision {
 
   // Siparişleri bir alana göre gruplar; en büyük N grup ayrı, kalanı "Diğer".
   function groupBy(
-    field: "musteri" | "urun_tipi",
+    field: "musteri" | "urun_tipi" | "ulke",
     value: (o: CustomerOrder) => number,
     top: number
   ) {
     const map = new Map<string, number>();
     customerOrders.forEach((o) => {
-      const key = (o[field] || "").trim() || "(Belirtilmemiş)";
+      const key = String(o[field] || "").trim() || "(Belirtilmemiş)";
       map.set(key, (map.get(key) || 0) + value(o));
     });
     const all = [...map.entries()]
@@ -749,6 +756,10 @@ function mapDecision(r: any): Decision {
 
   const customerQtyChart = groupBy("musteri", (o) => Number(o.adet || 0), 10);
   const productQtyChart = groupBy("urun_tipi", (o) => Number(o.adet || 0), 10);
+  const ulkeQtyChart = groupBy("ulke", (o) => Number(o.adet || 0), 10);
+  const ulkeKgChart = groupBy("ulke", (o) => Number(o.toplam_kg || 0), 10).filter((r) => r.value > 0);
+  // Ülke bilgisi girilmemişse (henüz Excel aktarılmamış) bu grafikler gösterilmez
+  const ulkeVarMi = customerOrders.some((o) => String(o.ulke || "").trim());
 
   // Ağırlık: KG verisi olmayan müşteriler de 0 kg olarak listelenir.
   const customerKgChart = (() => {
@@ -963,6 +974,30 @@ function mapDecision(r: any): Decision {
               merkezDeger={productQtyChart.reduce((t, r) => t + r.value, 0).toLocaleString("tr-TR")}
             />
           </ChartBox>
+
+          {ulkeVarMi && (
+            <ChartBox title="Ülkeye Göre Sipariş Adedi">
+              <HalkaGrafik
+                veri={ulkeQtyChart}
+                birim="adet"
+                renkler={PIE_COLORS}
+                merkezBaslik="Toplam"
+                merkezDeger={ulkeQtyChart.reduce((t, r) => t + r.value, 0).toLocaleString("tr-TR")}
+              />
+            </ChartBox>
+          )}
+
+          {ulkeVarMi && ulkeKgChart.length > 0 && (
+            <ChartBox title="Ülkeye Göre Toplam Ağırlık (KG)">
+              <HalkaGrafik
+                veri={ulkeKgChart}
+                birim="kg"
+                renkler={PIE_COLORS}
+                merkezBaslik="Toplam"
+                merkezDeger={Math.round(ulkeKgChart.reduce((t, r) => t + r.value, 0)).toLocaleString("tr-TR")}
+              />
+            </ChartBox>
+          )}
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 p-3 mb-6">

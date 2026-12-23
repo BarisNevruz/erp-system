@@ -10,6 +10,7 @@ type CustomerOrder = {
   id: string;
   siparis_no?: string;
   musteri?: string;
+  ulke?: string | null;
   proje_adi?: string;
   urun_tipi?: string;
   adet?: number;
@@ -138,6 +139,7 @@ export default function ProductionTrackingPage() {
     const exportRows = filteredRows.map((r) => ({
       "Üretim No": r.uretim_no || "",
       Müşteri: r.order?.musteri || "",
+      Ülke: r.order?.ulke || "",
       Proje: r.order?.proje_adi || "",
       Ürün: r.order?.urun_tipi || "",
       Termin: r.order?.termin_tarihi || "",
@@ -156,6 +158,7 @@ export default function ProductionTrackingPage() {
     const exportRows = filteredRows.map((r) => ({
       "Üretim No": r.uretim_no || "",
       Müşteri: r.order?.musteri || "",
+      Ülke: r.order?.ulke || "",
       Proje: r.order?.proje_adi || "",
       Ürün: r.order?.urun_tipi || "",
       Termin: r.order?.termin_tarihi || "",
@@ -172,6 +175,7 @@ export default function ProductionTrackingPage() {
     const text = `
       ${row.uretim_no || ""}
       ${row.order?.musteri || ""}
+      ${row.order?.ulke || ""}
       ${row.order?.proje_adi || ""}
       ${row.order?.urun_tipi || ""}
       ${row.son_asama || ""}
@@ -269,6 +273,7 @@ export default function ProductionTrackingPage() {
                 <tr>
                   <th className="px-2 py-1.5 text-left">Üretim No</th>
                   <th className="px-2 py-1.5 text-left">Müşteri</th>
+                  <th className="px-2 py-1.5 text-left">Ülke</th>
                   <th className="px-2 py-1.5 text-left">Proje</th>
                   <th className="px-2 py-1.5 text-left">Ürün</th>
                   <th className="px-2 py-1.5 text-left">Termin</th>
@@ -291,6 +296,7 @@ export default function ProductionTrackingPage() {
                     <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50">
                       <td className="px-2 py-1 font-bold text-slate-900 whitespace-nowrap">{row.uretim_no || "-"}</td>
                       <td className="px-2 py-1 text-slate-800">{row.order?.musteri || "-"}</td>
+                      <td className="px-2 py-1 text-slate-800">{row.order?.ulke || "-"}</td>
                       <td className="px-2 py-1 text-slate-800">{row.order?.proje_adi || "-"}</td>
                       <td className="px-2 py-1 text-slate-800">{row.order?.urun_tipi || "-"}</td>
                       <td className="px-2 py-1 text-slate-800 whitespace-nowrap">{row.order?.termin_tarihi || "-"}</td>
@@ -346,7 +352,7 @@ export default function ProductionTrackingPage() {
                 })}
                 {filteredRows.length === 0 && (
                   <tr>
-                    <td colSpan={12} className="px-3 py-6 text-center text-slate-600">
+                    <td colSpan={13} className="px-3 py-6 text-center text-slate-600">
                       Kayıt bulunamadı.
                     </td>
                   </tr>

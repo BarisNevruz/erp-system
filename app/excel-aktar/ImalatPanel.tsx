@@ -39,6 +39,14 @@ const FIELD_LABEL: Record<string, string> = {
   aluminyum_kg: "Alüminyum KG",
   crni_kg: "CrNi KG",
   talasli_imalat_kg: "Talaşlı imalat KG",
+  diger_kg: "Diğer KG",
+  ms: "M/S",
+  ulke: "Ülke",
+  sac_kesim_talep_tarihi: "Sac kesim talep",
+  tedarik_termin_tarihi: "Tedarik termin",
+  proje_parca_kodu: "Proje parça kodu",
+  plan_baslama_tarihi: "Plan. başlama",
+  plan_bitis_tarihi: "Plan. bitiş",
   uretim_durumu: "Durum",
   uretim_yuzdesi: "Yüzde",
   baslama_tarihi: "Başlama",
@@ -48,7 +56,8 @@ const FIELD_LABEL: Record<string, string> = {
 const SQL_TEXT =
   "alter table customer_orders add column if not exists is_emri_no text;\n" +
   "alter table customer_orders add column if not exists toplam_kg numeric;\n" +
-  "alter table customer_orders add column if not exists siyah_sac_kg numeric, add column if not exists hardox_kg numeric, add column if not exists mc700_strenx_kg numeric, add column if not exists aluminyum_kg numeric, add column if not exists crni_kg numeric, add column if not exists talasli_imalat_kg numeric;";
+  "alter table customer_orders add column if not exists siyah_sac_kg numeric, add column if not exists hardox_kg numeric, add column if not exists mc700_strenx_kg numeric, add column if not exists aluminyum_kg numeric, add column if not exists crni_kg numeric, add column if not exists talasli_imalat_kg numeric;\n" +
+  "alter table customer_orders add column if not exists diger_kg numeric, add column if not exists ulke text, add column if not exists ms text, add column if not exists sac_kesim_talep_tarihi date, add column if not exists tedarik_termin_tarihi date, add column if not exists proje_parca_kodu text, add column if not exists plan_baslama_tarihi date, add column if not exists plan_bitis_tarihi date, add column if not exists kg_notu text;";
 
 async function fetchAll(table: string) {
   const all: any[] = [];
@@ -86,6 +95,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
   const [includeHeld, setIncludeHeld] = useState(false);
   const [statusMap, setStatusMap] = useState<Record<string, StatusRule>>({ ...DEFAULT_STATUS_MAP });
   const [limit, setLimit] = useState(10);
+  const [kgYaz, setKgYaz] = useState(true);
 
   const [orders, setOrders] = useState<any[] | null>(null);
   const [units, setUnits] = useState<any[] | null>(null);
@@ -102,7 +112,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
     setOrders(null);
     setUnits(null);
     try {
-      const chk = await supabase.from("customer_orders").select("is_emri_no,toplam_kg,siyah_sac_kg,hardox_kg,mc700_strenx_kg,aluminyum_kg,crni_kg,talasli_imalat_kg").limit(1);
+      const chk = await supabase.from("customer_orders").select("is_emri_no,toplam_kg,siyah_sac_kg,hardox_kg,mc700_strenx_kg,aluminyum_kg,crni_kg,talasli_imalat_kg,diger_kg,ulke,ms,plan_baslama_tarihi").limit(1);
       setColumnsOk(!chk.error);
       const [o, u] = await Promise.all([fetchAll("customer_orders"), fetchAll("production_tracking")]);
       // Aşama kaydı olan üretim kayıtları: durum ve yüzdeleri Excel ile değiştirilmez
@@ -125,7 +135,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
     loadExisting();
   }, []);
 
-  const opts: ImalatOpts = useMemo(() => ({ stripPrefix, includeHeld, statusMap }), [stripPrefix, includeHeld, statusMap]);
+  const opts: ImalatOpts = useMemo(() => ({ stripPrefix, includeHeld, statusMap, kgYaz }), [stripPrefix, includeHeld, statusMap, kgYaz]);
 
   const built = useMemo(() => buildImalat(rows, headerIdx, mapping, opts), [rows, headerIdx, mapping, opts]);
 
@@ -295,6 +305,16 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
                   Bekletilen uyarılı satırları da aktar
                   <br />
                   <span className="text-xs text-slate-500">Varsayılan kapalı: şüpheli satırlar siz onaylamadan yazılmaz.</span>
+                </span>
+              </label>
+              <label className="flex gap-2 items-start text-sm mt-3">
+                <input type="checkbox" checked={kgYaz} onChange={(e) => { setKgYaz(e.target.checked); setResult(null); }} className="mt-1" />
+                <span>
+                  Bu sayfadaki Toplam KG yazılsın
+                  <br />
+                  <span className="text-xs text-slate-500">
+                    Dosyada "Ağırlık Detay" sayfası varsa kapatın: ağırlıkları doğrulanmış mail değerleriyle o sayfa yazar. ERP'den gelen Toplam KG bazı işlerde 2-48 kat şişmiş olabilir.
+                  </span>
                 </span>
               </label>
               <div className="mt-4">

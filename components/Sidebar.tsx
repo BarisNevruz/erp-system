@@ -30,6 +30,7 @@ const BOLUM: Record<string, string> = {
   "/production-stages": "/veri-girisi",
   "/excel-aktar": "/veri-girisi",
   "/customer-orders": "/kayitlar",
+  "/sac-siparisleri": "/kayitlar",
   "/proje-siparis-kayitlari": "/kayitlar",
   "/decision-records": "/kayitlar",
   "/activity-records": "/kayitlar",
