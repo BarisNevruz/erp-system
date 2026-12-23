@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { uretimeAlindiMi } from "@/lib/uretime-al";
 import { IMZA_CSS, IMZA_HTML } from "@/lib/imza";
 
 const STAGES = [
@@ -142,7 +143,7 @@ export default function ProductionPlanningPage() {
       .order("created_at", { ascending: false });
 
     const combined =
-      (productionData || []).map((p: Production) => {
+      (productionData || []).filter((p: Production) => uretimeAlindiMi(p.uretim_durumu)).map((p: Production) => {
         const orderId = p.customer_order_id || p.project_id;
         const order = (orders || []).find(
           (o: CustomerOrder) => String(o.id) === String(orderId)
@@ -265,7 +266,7 @@ export default function ProductionPlanningPage() {
         ? "Tamamlandı"
         : totalPercent > 0
         ? "Devam Ediyor"
-        : "Planlandı";
+        : "Üretime Alındı";
 
     const { error: updateError } = await supabase
       .from("production_tracking")

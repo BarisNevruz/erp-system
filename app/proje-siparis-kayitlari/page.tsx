@@ -797,6 +797,10 @@ async function uretimeAktar(k: ProjectOrder) {
           <h1 className="text-3xl font-bold text-slate-900">
             Proje Sipariş Kayıtları
           </h1>
+          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            Arşiv görünümü: Yeni siparişler, ağırlıklar ve malzemeler artık yalnızca <b>Veri Girişi &gt; Müşteri Siparişi</b> formundan girilir ve
+            Dashboard bu kayıtlardan beslenir. Buradaki eski kayıtlar müşteri siparişlerine taşındıktan sonra bu sayfa kapatılacaktır.
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-8">
             <Kpi title="Toplam Sipariş" value={filtreliKayitlar.length} />

@@ -118,14 +118,14 @@ export default function ProductionDashboardPage() {
       return "Geciken";
     }
 
-    return p.uretim_durumu || "Planlandı";
+    return p.uretim_durumu === "Planlandı" || !p.uretim_durumu ? "Beklemede" : p.uretim_durumu;
   }
 
   const toplam = productions.length;
 
   const aktif = productions.filter((p) => {
     const s = getStatus(p);
-    return s === "Devam Ediyor" || s === "Üretime Başlandı" || s === "Planlandı";
+    return s === "Devam Ediyor" || s === "Üretime Başlandı" || s === "Üretime Alındı";
   }).length;
 
   const tamamlanan = productions.filter((p) =>

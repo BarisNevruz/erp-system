@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { uretimeAlindiMi } from "@/lib/uretime-al";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionLate } from "@/lib/production-status";
 import AsamaDiyagrami from "@/components/AsamaDiyagrami";
@@ -61,11 +62,11 @@ const STAGES = [
   "Sevk",
 ];
 
+// Bu sayfalarda yalnızca üretime alınmış kayıtlar işlenir; "Beklemede" ve "Planlandı" bu yüzden listede yok.
 const DURUMLAR = [
-  "Planlandı",
+  "Üretime Alındı",
   "Üretime Başlandı",
   "Devam Ediyor",
-  "Beklemede",
   "Tamamlandı",
   "Sevk Edildi",
 ];
@@ -78,7 +79,7 @@ export default function ProductionProjectsPage() {
   const [search, setSearch] = useState("");
   const [asamaSurum, setAsamaSurum] = useState(0);
 
-  const [uretimDurumu, setUretimDurumu] = useState("Planlandı");
+  const [uretimDurumu, setUretimDurumu] = useState("Üretime Alındı");
   const [sonAsama, setSonAsama] = useState("Planlama");
   const [sorumlu, setSorumlu] = useState("");
   const [notlar, setNotlar] = useState("");
@@ -115,8 +116,9 @@ export default function ProductionProjectsPage() {
       .eq("active", true)
       .order("full_name", { ascending: true });
 
+    // Üretim girişleri yalnızca üretime alınmış kayıtlarla yapılır
     const combined =
-  productions?.map((p: Production) => {
+  productions?.filter((p: Production) => uretimeAlindiMi(p.uretim_durumu)).map((p: Production) => {
     const linkedOrderId = p.customer_order_id || p.project_id;
 
     const order = orders?.find(
@@ -136,7 +138,7 @@ export default function ProductionProjectsPage() {
     if (selectedProductionId) {
       const yeni = combined.find((r: Row) => r.id === selectedProductionId);
       if (yeni) {
-        setUretimDurumu(yeni.uretim_durumu || "Planlandı");
+        setUretimDurumu(yeni.uretim_durumu || "Üretime Alındı");
         setSonAsama(yeni.son_asama || "Planlama");
       }
     }
@@ -149,7 +151,7 @@ export default function ProductionProjectsPage() {
 
     if (!selected) return;
 
-    setUretimDurumu(selected.uretim_durumu || "Planlandı");
+    setUretimDurumu(selected.uretim_durumu || "Üretime Alındı");
     setSonAsama(selected.son_asama || "Planlama");
     setSorumlu(selected.sorumlu || "");
     setNotlar(selected.notlar || "");

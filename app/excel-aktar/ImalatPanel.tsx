@@ -14,7 +14,7 @@ import {
   normalize,
   planUpsert,
 } from "@/lib/excel-import";
-import { applyImalat, pickWork } from "@/lib/excel-import-write";
+import { applyImalat, pickWork, etkinDegisiklikler } from "@/lib/excel-import-write";
 
 type Props = {
   rows: unknown[][];
@@ -96,6 +96,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
   const [statusMap, setStatusMap] = useState<Record<string, StatusRule>>({ ...DEFAULT_STATUS_MAP });
   const [limit, setLimit] = useState(10);
   const [kgYaz, setKgYaz] = useState(true);
+  const [cakismaUygula, setCakismaUygula] = useState(false);
 
   const [orders, setOrders] = useState<any[] | null>(null);
   const [units, setUnits] = useState<any[] | null>(null);
@@ -165,7 +166,9 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
   const cnt = (ops: { op: string }[], k: string) => ops.filter((x) => x.op === k).length;
   const oOps = work?.orderOps || [];
   const uOps = work?.unitOps || [];
-  const toWrite = cnt(oOps, "new") + cnt(oOps, "update") + cnt(uOps, "new") + cnt(uOps, "update");
+  const orderUpdEtkin = oOps.filter((x) => x.op === "update" && etkinDegisiklikler(x.changes, cakismaUygula).length > 0).length;
+  const cakismalar = oOps.filter((x) => x.op === "update" && x.changes.some((c) => c.conflict));
+  const toWrite = cnt(oOps, "new") + orderUpdEtkin + cnt(uOps, "new") + cnt(uOps, "update");
 
   const changeRows = useMemo(() => {
     const out: { kind: string; ref: string; text: string }[] = [];
@@ -175,7 +178,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
         out.push({
           kind: "Sipariş",
           ref: `${x.rec.is_emri_no} · ${x.rec.siparis_no}`,
-          text: x.changes.map((c) => `${FIELD_LABEL[c.field] || c.field}: ${show(c.from)} → ${show(c.to)}`).join("; "),
+          text: x.changes.map((c) => `${c.conflict ? "⚠ ÇAKIŞMA " : ""}${FIELD_LABEL[c.field] || c.field}: ${show(c.from)} → ${show(c.to)}${c.conflict && !cakismaUygula ? " (yazılmayacak)" : ""}`).join("; "),
         })
       );
     uOps
@@ -184,7 +187,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
         out.push({
           kind: "Üretim",
           ref: x.rec.uretim_no,
-          text: x.changes.map((c) => `${FIELD_LABEL[c.field] || c.field}: ${show(c.from)} → ${show(c.to)}`).join("; "),
+          text: x.changes.map((c) => `${c.conflict ? "⚠ ÇAKIŞMA " : ""}${FIELD_LABEL[c.field] || c.field}: ${show(c.from)} → ${show(c.to)}${c.conflict && !cakismaUygula ? " (yazılmayacak)" : ""}`).join("; "),
         })
       );
     return out;
@@ -197,7 +200,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
     else
       next[key] = {
         durum,
-        yuzde: durum === "Tamamlandı" || durum === "Sevk Edildi" ? 100 : durum === "Planlandı" ? 0 : null,
+        yuzde: durum === "Tamamlandı" || durum === "Sevk Edildi" ? 100 : durum === "Beklemede" ? 0 : null,
       };
     setStatusMap(next);
     setResult(null);
@@ -229,7 +232,7 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
       });
       await new Promise((r) => setTimeout(r, 600));
 
-      const rep = await applyImalat(supabase as any, work.orderOps, work.unitOps, setStep);
+      const rep = await applyImalat(supabase as any, work.orderOps, work.unitOps, setStep, cakismaUygula);
       setResult({ ok: rep.ok, lines: rep.lines });
       if (rep.ok) onImported();
       await loadExisting();
@@ -314,6 +317,16 @@ export default function ImalatPanel({ rows, headerIdx, mapping, missingRequired,
                   <br />
                   <span className="text-xs text-slate-500">
                     Dosyada "Ağırlık Detay" sayfası varsa kapatın: ağırlıkları doğrulanmış mail değerleriyle o sayfa yazar. ERP'den gelen Toplam KG bazı işlerde 2-48 kat şişmiş olabilir.
+                  </span>
+                </span>
+              </label>
+              <label className="flex gap-2 items-start text-sm mt-3">
+                <input type="checkbox" checked={cakismaUygula} onChange={(e) => { setCakismaUygula(e.target.checked); setResult(null); }} className="mt-1" />
+                <span>
+                  Çakışan ağırlık/malzeme değerleri Excel'dekiyle değiştirilsin ({cakismalar.length} sipariş)
+                  <br />
+                  <span className="text-xs text-slate-500">
+                    Kapalıyken sistemde dolu bir ağırlık Excel'dekinden farklıysa kayıt DEĞİŞTİRİLMEZ, önizlemede "⚠ ÇAKIŞMA" olarak listelenir. Boş olan alanlar her zaman doldurulur.
                   </span>
                 </span>
               </label>

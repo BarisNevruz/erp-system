@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { ColumnMapping, ExistingOrder, buildAgirlik, planAgirlik } from "@/lib/excel-import";
-import { applyAgirlik } from "@/lib/excel-import-write";
+import { applyAgirlik, etkinDegisiklikler } from "@/lib/excel-import-write";
 
 type Props = {
   rows: unknown[][];
@@ -56,6 +56,7 @@ export default function AgirlikPanel({ rows, headerIdx, mapping, onImported }: P
   const [orders, setOrders] = useState<any[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cakismaUygula, setCakismaUygula] = useState(false);
   const [step, setStep] = useState("");
   const [result, setResult] = useState<{ ok: boolean; lines: string[] } | null>(null);
 
@@ -76,7 +77,8 @@ export default function AgirlikPanel({ rows, headerIdx, mapping, onImported }: P
   const ops = useMemo(() => (orders ? planAgirlik(built, orders as ExistingOrder[]) : null), [built, orders]);
 
   const count = (k: string) => (ops || []).filter((x) => x.op === k).length;
-  const toWrite = count("update");
+  const toWrite = (ops || []).filter((x) => x.op === "update" && etkinDegisiklikler(x.changes, cakismaUygula).length > 0).length;
+  const cakismaSayisi = (ops || []).filter((x) => x.op === "update" && x.changes.some((c) => c.conflict)).length;
   const blocked = built.reports.filter((r) => r.status === "block");
   const infos = built.reports.filter((r) => r.msgs.some((m) => m.lvl === "info"));
   const missing = (ops || []).filter((x) => x.op === "missing");
@@ -91,7 +93,7 @@ export default function AgirlikPanel({ rows, headerIdx, mapping, onImported }: P
       const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
       downloadJson(`yedek-siparisler-agirlik-${stamp}.json`, { olusturma: d.toISOString(), customer_orders: orders });
       await new Promise((r) => setTimeout(r, 600));
-      const rep = await applyAgirlik(supabase as any, ops, setStep);
+      const rep = await applyAgirlik(supabase as any, ops, setStep, cakismaUygula);
       setResult({ ok: rep.ok, lines: rep.lines });
       if (rep.ok) onImported();
       await load();
@@ -134,7 +136,18 @@ export default function AgirlikPanel({ rows, headerIdx, mapping, onImported }: P
             ))}
           </div>
 
-          {toWrite > 0 && (
+          <label className="flex gap-2 items-start text-sm mt-4">
+            <input type="checkbox" checked={cakismaUygula} onChange={(e) => { setCakismaUygula(e.target.checked); setResult(null); }} className="mt-1" />
+            <span>
+              Çakışan değerler mail ağırlığıyla değiştirilsin ({cakismaSayisi} sipariş)
+              <br />
+              <span className="text-xs text-slate-500">
+                Kapalıyken sistemde dolu bir ağırlık/malzeme değeri mailden farklıysa kayıt DEĞİŞTİRİLMEZ, "⚠ ÇAKIŞMA" olarak listelenir. Boş alanlar her zaman doldurulur.
+              </span>
+            </span>
+          </label>
+
+          {ops.some((x) => x.op === "update") && (
             <details open className="mt-5 text-sm">
               <summary className="cursor-pointer font-semibold">Değişecek siparişler ({toWrite})</summary>
               <ul className="mt-2 space-y-1 max-h-72 overflow-auto">
@@ -143,7 +156,7 @@ export default function AgirlikPanel({ rows, headerIdx, mapping, onImported }: P
                   .map((x, i) => (
                     <li key={i}>
                       <b>{x.rec.is_emri_no}</b> {x.rec.proje_adi}:{" "}
-                      {x.changes.map((c) => `${FIELD_LABEL[c.field] || c.field}: ${show(c.from)} → ${show(c.to)}`).join("; ")}
+                      {x.changes.map((c) => `${c.conflict ? "⚠ ÇAKIŞMA " : ""}${FIELD_LABEL[c.field] || c.field}: ${show(c.from)} → ${show(c.to)}${c.conflict && !cakismaUygula ? " (yazılmayacak)" : ""}`).join("; ")}
                     </li>
                   ))}
               </ul>

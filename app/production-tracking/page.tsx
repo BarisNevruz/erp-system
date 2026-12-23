@@ -5,6 +5,7 @@ import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionDone, isProductionLate } from "@/lib/production-status";
+import { uretimeAl, uretimeAlindiMi } from "@/lib/uretime-al";
 
 type CustomerOrder = {
   id: string;
@@ -82,7 +83,16 @@ export default function ProductionTrackingPage() {
     setLoading(false);
   }
 
+  async function bekleyeniUretimeAl(row: Row) {
+    const orderId = row.customer_order_id || row.project_id;
+    if (!orderId) return alert("Bu kaydın siparişi bulunamadı.");
+    const sonuc = await uretimeAl(orderId, [row.id]);
+    alert(sonuc.mesaj);
+    loadData();
+  }
+
   async function markCompleted(row: Row) {
+    if (!uretimeAlindiMi(row.uretim_durumu)) return alert("Önce kaydı 'Üretime Al' ile üretime alın.");
     const ok = confirm(
       `${row.uretim_no || "-"} üretim numarasını tamamlandı yapmak istiyor musunuz?`
     );
@@ -122,7 +132,9 @@ export default function ProductionTrackingPage() {
       return "Geciken";
     }
 
-    return row.uretim_durumu || "Planlandı";
+    // Üretime alınmamış kayıtlar (Beklemede / eski "Planlandı") tek durum olarak gösterilir
+    if (!uretimeAlindiMi(row.uretim_durumu) && row.uretim_durumu !== "İptal") return "Beklemede";
+    return row.uretim_durumu;
   }
 
   function statusClass(status: string) {
@@ -132,6 +144,7 @@ export default function ProductionTrackingPage() {
     if (status === "Devam Ediyor" || status === "Üretime Başlandı")
       return "bg-yellow-100 text-yellow-700";
     if (status === "Beklemede") return "bg-slate-100 text-slate-700";
+    if (status === "Üretime Alındı") return "bg-indigo-100 text-indigo-700";
     return "bg-blue-100 text-blue-700";
   }
 
@@ -189,9 +202,10 @@ export default function ProductionTrackingPage() {
   });
 
   const total = rows.length;
-  const planned = rows.filter((r) => getStatus(r) === "Planlandı").length;
+  const planned = rows.filter((r) => getStatus(r) === "Beklemede").length;
   const active = rows.filter(
     (r) =>
+      getStatus(r) === "Üretime Alındı" ||
       getStatus(r) === "Üretime Başlandı" ||
       getStatus(r) === "Devam Ediyor"
   ).length;
@@ -209,7 +223,7 @@ export default function ProductionTrackingPage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Üretim Takip</h1>
             <p className="text-slate-500">
-              Üretime aktarılan her ürün ayrı üretim numarası ile takip edilir.
+              Sipariş girilince her ürün için kayıt otomatik oluşur ve 'Beklemede' görünür. 'Üretime Al' ile üretim girişleri açılır.
             </p>
           </div>
 
@@ -228,10 +242,10 @@ export default function ProductionTrackingPage() {
                 className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
               >
                 <option>Tümü</option>
-                <option>Planlandı</option>
+                <option>Beklemede</option>
+                <option>Üretime Alındı</option>
                 <option>Üretime Başlandı</option>
                 <option>Devam Ediyor</option>
-                <option>Beklemede</option>
                 <option>Tamamlandı</option>
                 <option>Sevk Edildi</option>
                 <option>Geciken</option>
@@ -261,7 +275,7 @@ export default function ProductionTrackingPage() {
 
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <Kpi title="Toplam" value={total} />
-            <Kpi title="Planlandı" value={planned} />
+            <Kpi title="Beklemede (üretime alınmadı)" value={planned} />
             <Kpi title="Devam Eden" value={active} />
             <Kpi title="Geciken" value={delayed} />
             <Kpi title="Tamamlanan" value={completed} />
@@ -316,8 +330,8 @@ export default function ProductionTrackingPage() {
                               className={`h-1.5 rounded-full ${
                                 status === "Geciken"
                                   ? "bg-red-500"
-                                  : status === "Planlandı"
-                                  ? "bg-blue-500"
+                                  : status === "Beklemede"
+                                  ? "bg-slate-400"
                                   : "bg-green-500"
                               }`}
                               style={{
@@ -335,6 +349,14 @@ export default function ProductionTrackingPage() {
                       <td className="px-2 py-1 text-slate-800 whitespace-nowrap">{row.bitis_tarihi || "-"}</td>
                       <td className="px-2 py-1 text-slate-700 max-w-[220px] truncate" title={row.notlar || ""}>{row.notlar || "-"}</td>
                       <td className="px-2 py-1 whitespace-nowrap">
+                        {!uretimeAlindiMi(row.uretim_durumu) && row.uretim_durumu !== "İptal" && (
+                          <button data-yaz="uretim_yaz"
+                            onClick={() => bekleyeniUretimeAl(row)}
+                            className="mr-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md px-2 py-0.5 text-xs font-semibold"
+                          >
+                            Üretime Al
+                          </button>
+                        )}
                         <button data-yaz="uretim_yaz"
                           onClick={() => markCompleted(row)}
                           disabled={isCompleted}

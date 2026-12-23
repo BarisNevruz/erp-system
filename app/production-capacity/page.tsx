@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { uretimeAlindiMi } from "@/lib/uretime-al";
 
 export default function ProductionCapacityPage() {
   const [projects, setProjects] = useState<any[]>([]);
@@ -41,7 +42,7 @@ export default function ProductionCapacityPage() {
       .from("customer_orders")
       .select("id, musteri, proje_adi");
     const sMap = new Map<string, any>((siparisler || []).map((x: any) => [x.id, x]));
-    const liste = (u || []).map((x: any) => {
+    const liste = (u || []).filter((x: any) => uretimeAlindiMi(x.uretim_durumu)).map((x: any) => {
       const sp = sMap.get(x.customer_order_id);
       const ek = [sp?.musteri, sp?.proje_adi].filter(Boolean).join(" · ");
       return { ...x, ad: `${x.uretim_no || "-"}${ek ? " · " + ek : ""}` };

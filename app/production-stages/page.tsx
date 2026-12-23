@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { uretimeAlindiMi } from "@/lib/uretime-al";
 import AsamaDiyagrami from "@/components/AsamaDiyagrami";
 
 type CustomerOrder = {
@@ -58,7 +59,8 @@ export default function ProductionStagesPage() {
       return;
     }
 
-    setProjects((data || []) as ProductionItem[]);
+    // Aşama girişi yalnızca üretime alınmış kayıtlarla yapılır
+    setProjects(((data || []) as ProductionItem[]).filter((p) => uretimeAlindiMi(p.uretim_durumu)));
     setLoading(false);
   }
 

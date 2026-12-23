@@ -4,7 +4,6 @@ import SekmeliSayfa, { type Sekme } from "@/components/SekmeliSayfa";
 
 const SEKMELER: Sekme[] = [
   { anahtar: "musteri-siparisi", baslik: "Müşteri Siparişi", simge: "📋", yukle: () => import("@/app/veri-girisi/MusteriSiparisSekme"), yetkiler: ["veri_yaz"] },
-  { anahtar: "proje-siparisi", baslik: "Proje Siparişi", simge: "🛒", yukle: () => import("@/app/proje-siparis/page"), yetkiler: ["veri_yaz"] },
   { anahtar: "toplanti-karari", baslik: "Toplantı Kararı", simge: "📝", yukle: () => import("@/app/meeting/page"), yetkiler: ["karar_yaz"] },
   { anahtar: "gunluk-faaliyet", baslik: "Günlük Faaliyet", simge: "🗓️", yukle: () => import("@/app/daily/page"), yetkiler: ["uretim_yaz"] },
   { anahtar: "uretim-ilerlemesi", baslik: "Üretim İlerlemesi", simge: "📈", yukle: () => import("@/app/production-progress/page"), yetkiler: ["uretim_yaz"] },

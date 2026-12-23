@@ -57,6 +57,11 @@ export type WriteReport = {
   counts: { ordersNew: number; ordersUpdated: number; unitsNew: number; unitsUpdated: number };
 };
 
+/** Çakışan ağırlık/malzeme değişiklikleri yalnızca kullanıcı isterse uygulanır. */
+export function etkinDegisiklikler<T extends { conflict?: boolean }>(changes: T[], cakismaUygula: boolean): T[] {
+  return changes.filter((c) => cakismaUygula || !c.conflict);
+}
+
 function toPayload(changes: { field: string; to: unknown }[]) {
   const p: Record<string, unknown> = {};
   changes.forEach((c) => {
@@ -78,7 +83,8 @@ export async function applyImalat(
   db: Db,
   orderOps: PlanOp<OrderRec>[],
   unitOps: PlanOp<UnitRec>[],
-  onStep?: (text: string) => void
+  onStep?: (text: string) => void,
+  cakismaUygula = false
 ): Promise<WriteReport> {
   const counts = { ordersNew: 0, ordersUpdated: 0, unitsNew: 0, unitsUpdated: 0 };
   const idOf = new Map<string, string>();
@@ -142,7 +148,10 @@ export async function applyImalat(
     }
 
     /* 2) mevcut siparişlerin güncellemesi */
-    const updOrders = orderOps.filter((x) => x.op === "update" && x.existingId);
+    const updOrders = orderOps
+      .filter((x) => x.op === "update" && x.existingId)
+      .map((x) => ({ ...x, changes: etkinDegisiklikler(x.changes, cakismaUygula) }))
+      .filter((x) => x.changes.length > 0);
     onStep?.(`Mevcut siparişler güncelleniyor (${updOrders.length})`);
     const e2 = await inBatches(updOrders, 5, async (x) => {
       const { error } = await db.from("customer_orders").update(toPayload(x.changes)).eq("id", x.existingId);
@@ -205,9 +214,12 @@ export async function applyImalat(
 
 
 /** Ağırlık Detayı: yalnız mevcut siparişleri günceller. */
-export async function applyAgirlik(db: Db, ops: AgirlikOp[], onStep?: (text: string) => void): Promise<WriteReport> {
+export async function applyAgirlik(db: Db, ops: AgirlikOp[], onStep?: (text: string) => void, cakismaUygula = false): Promise<WriteReport> {
   const counts = { ordersNew: 0, ordersUpdated: 0, unitsNew: 0, unitsUpdated: 0 };
-  const list = ops.filter((x) => x.op === "update" && x.existingId);
+  const list = ops
+    .filter((x) => x.op === "update" && x.existingId)
+    .map((x) => ({ ...x, changes: etkinDegisiklikler(x.changes, cakismaUygula) }))
+    .filter((x) => x.changes.length > 0);
   onStep?.(`Ağırlıklar güncelleniyor (${list.length})`);
   const err = await inBatches(list, 5, async (x) => {
     const { error } = await db.from("customer_orders").update(toPayload(x.changes)).eq("id", x.existingId);

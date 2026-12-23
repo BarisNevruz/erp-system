@@ -6,6 +6,8 @@ import { musteriBirlestir, urunBirlestir } from "./ad-birlestir";
  * - Tarih ve sayıları farklı biçimlerden okur
  */
 
+import { uretimeAlindiMi } from "./uretime-al-saf";
+
 export type FieldType = "text" | "number" | "date";
 
 export type FieldDef = {
@@ -488,10 +490,11 @@ TARGETS.push({
 
 /** Excel'deki İmalat Durumu -> uygulamadaki üretim durumu. Ekranda kullanıcı değiştirebilir. */
 export type StatusRule = { durum: string; yuzde: number | null };
-export const APP_STATUSES = ["Planlandı", "Üretime Başlandı", "Devam Ediyor", "Beklemede", "Tamamlandı", "Sevk Edildi", "İptal"];
+export const APP_STATUSES = ["Beklemede", "Üretime Alındı", "Üretime Başlandı", "Devam Ediyor", "Tamamlandı", "Sevk Edildi", "İptal"];
 export const DEFAULT_STATUS_MAP: Record<string, StatusRule> = {
-  "siparis": { durum: "Planlandı", yuzde: 0 },
-  "projeye alindi": { durum: "Planlandı", yuzde: 0 },
+  // Excel'de henüz üretimde olmayan kayıt: uygulamada "Beklemede" (üretime alınmadı) olarak açılır
+  "siparis": { durum: "Beklemede", yuzde: 0 },
+  "projeye alindi": { durum: "Beklemede", yuzde: 0 },
   "uretimde": { durum: "Devam Ediyor", yuzde: null },
   "uretim tamamlandi": { durum: "Tamamlandı", yuzde: 100 },
   "tamamlandi": { durum: "Tamamlandı", yuzde: 100 },
@@ -700,13 +703,24 @@ export function buildImalat(rows: unknown[][], headerIdx: number, mapping: Colum
   return { orders, units, reports, excelStatuses: [...excelStatuses] };
 }
 
-export type Change = { field: string; from: unknown; to: unknown };
+/** conflict: sistemde dolu bir ağırlık/malzeme değeri Excel'dekinden farklı. Varsayılan olarak yazılmaz, raporlanır. */
+export type Change = { field: string; from: unknown; to: unknown; conflict?: boolean };
 export type PlanOp<T> = { op: "new" | "update" | "same"; rec: T; excelRow: number; held: boolean; existingId?: string; changes: Change[] };
 
 const eqv = (a: unknown, b: unknown) => String(a ?? "").trim() === String(b ?? "").trim();
+const orderRef = (r: { is_emri_no: string; siparis_no: string }) => r.is_emri_no + "|" + r.siparis_no;
+
+/** Ağırlık/malzeme alanlarında çakışma: sistemde dolu (>0) değer var ve Excel farklı (>1 kg ya da boşaltma). */
+const KG_ALANLARI_SET = new Set<string>(["toplam_kg", "siyah_sac_kg", "hardox_kg", "mc700_strenx_kg", "aluminyum_kg", "crni_kg", "diger_kg"]);
+export function kgCakismasi(field: string, from: unknown, to: unknown): boolean {
+  if (!KG_ALANLARI_SET.has(field)) return false;
+  const A = from === null || from === undefined || from === "" ? 0 : Number(from);
+  const B = to === null || to === undefined || to === "" ? 0 : Number(to);
+  return A > 0 && Math.abs(A - B) > 1;
+}
 
 export type ExistingOrder = Partial<OrderRec> & { id: string };
-export type ExistingUnit = { id: string; uretim_no?: string; uretim_durumu?: string; uretim_yuzdesi?: number | null; baslama_tarihi?: string | null; bitis_tarihi?: string | null };
+export type ExistingUnit = { id: string; customer_order_id?: string | null; project_id?: string | null; uretim_no?: string | null; uretim_durumu?: string; uretim_yuzdesi?: number | null; baslama_tarihi?: string | null; bitis_tarihi?: string | null };
 
 /**
  * Mevcut kayıtlarla karşılaştırır. Yazmaz, yalnızca ne olacağını söyler.
@@ -726,34 +740,98 @@ export function planUpsert(
   /** Aşama kaydı olan üretim kayıtlarının id'leri: bunların durum ve yüzdesi Excel ile değişmez */
   asamaliIdler: Set<string> = new Set()
 ) {
+  // Sipariş eşleşmesi (ERP'lerdeki "dış anahtar" mantığı): önce İş Emri No, sonra imalat numaraları,
+  // son olarak iş emri numarası olmayan eski/elle girilmiş kayıtlar (sipariş no ya da proje + adet).
+  const unitOwner = new Map<string, string>();
+  existingUnits.forEach((e) => {
+    const owner = e.customer_order_id || e.project_id;
+    if (e.uretim_no && owner) unitOwner.set(unitKey(String(e.uretim_no), opts.stripPrefix), String(owner));
+  });
+  const used = new Set<string>();
+  const findOrder = (o: (typeof built.orders)[number]): ExistingOrder | undefined => {
+    const free = (list: ExistingOrder[]) => list.filter((e) => !used.has(e.id));
+    const ie = o.rec.is_emri_no;
+    if (ie) {
+      let list = free(existingOrders.filter((e) => e.is_emri_no && eqv(e.is_emri_no, ie)));
+      if (list.length > 1) {
+        const n1 = list.filter((e) => eqv(e.siparis_no, o.rec.siparis_no));
+        const n2 = list.filter((e) => eqv(e.proje_adi, o.rec.proje_adi) && Number(e.adet) === Number(o.rec.adet));
+        list = n1.length ? n1 : n2.length ? n2 : list;
+      }
+      if (list.length) return list[0];
+    }
+    const owners = new Set<string>();
+    built.units.filter((u) => u.rec.orderRef === orderRef(o.rec)).forEach((u) => {
+      const w = unitOwner.get(unitKey(u.rec.uretim_no, opts.stripPrefix));
+      if (w) owners.add(w);
+    });
+    if (owners.size === 1) {
+      const w = [...owners][0];
+      const e = existingOrders.find((x) => String(x.id) === w && !used.has(x.id));
+      if (e && (!e.is_emri_no || !ie)) return e;
+    }
+    const eski = free(existingOrders.filter((e) => !e.is_emri_no));
+    return (
+      eski.find((e) => eqv(e.siparis_no, o.rec.siparis_no)) ||
+      (o.rec.proje_adi ? eski.find((e) => eqv(e.proje_adi, o.rec.proje_adi) && Number(e.adet) === Number(o.rec.adet)) : undefined)
+    );
+  };
+
   const orderOps: PlanOp<OrderRec>[] = built.orders.map((o) => {
-    const hit =
-      existingOrders.find((e) => e.is_emri_no && eqv(e.is_emri_no, o.rec.is_emri_no) && eqv(e.siparis_no, o.rec.siparis_no)) ||
-      existingOrders.find((e) => !e.is_emri_no && eqv(e.siparis_no, o.rec.siparis_no));
+    const hit = findOrder(o);
     if (!hit) return { op: "new", rec: o.rec, excelRow: o.excelRow, held: o.held, changes: [] };
+    used.add(hit.id);
     const changes: Change[] = [];
     if (!hit.is_emri_no) changes.push({ field: "is_emri_no", from: "", to: o.rec.is_emri_no });
     (["musteri", "urun_tipi", "proje_adi", "adet", "siparis_tarihi", "termin_tarihi", "toplam_kg", ...MATERIAL_FIELDS, ...EK_ALANLAR] as const).forEach((f) => {
       const nv = o.rec[f];
       if (nv === null || nv === "" || nv === undefined) return;
+      if (KG_ALANLARI_SET.has(f)) {
+        if (kgCakismasi(f, hit[f], nv)) changes.push({ field: f, from: hit[f] ?? "", to: nv, conflict: true });
+        else if (!(Number(hit[f] ?? 0) > 0) || false) {
+          if (Number(nv) > 0) changes.push({ field: f, from: hit[f] ?? "", to: nv });
+        }
+        return;
+      }
       if (!eqv(hit[f], nv)) changes.push({ field: f, from: hit[f] ?? "", to: nv });
     });
     return { op: changes.length ? "update" : "same", rec: o.rec, excelRow: o.excelRow, held: o.held, existingId: hit.id, changes };
+  });
+  const orderIdOf = new Map<string, string>();
+  orderOps.forEach((x) => x.existingId && orderIdOf.set(orderRef(x.rec), x.existingId));
+  // İmalat numarası henüz atanmamış (elle girilmiş) üretim kayıtları: Excel numaraları sırayla bunlara verilir
+  const numarasiz = new Map<string, ExistingUnit[]>();
+  existingUnits.forEach((e) => {
+    const owner = String(e.customer_order_id || e.project_id || "");
+    if (owner && (!String(e.uretim_no ?? "").trim() || /^(STR|STOK)/i.test(String(e.uretim_no).trim()))) numarasiz.set(owner, [...(numarasiz.get(owner) || []), e]);
   });
 
   const byKey = new Map<string, ExistingUnit>();
   existingUnits.forEach((e) => e.uretim_no && byKey.set(unitKey(String(e.uretim_no), opts.stripPrefix), e));
 
   const unitOps: PlanOp<UnitRec>[] = built.units.map((u) => {
-    const hit = byKey.get(unitKey(u.rec.uretim_no, opts.stripPrefix));
+    let hit = byKey.get(unitKey(u.rec.uretim_no, opts.stripPrefix));
+    const numaraDegisti: Change[] = [];
+    if (!hit) {
+      const havuz = numarasiz.get(orderIdOf.get(u.rec.orderRef) || "");
+      if (havuz && havuz.length) {
+        hit = havuz.shift();
+        numaraDegisti.push({ field: "uretim_no", from: "", to: u.rec.uretim_no });
+      }
+    }
     if (!hit) return { op: "new", rec: { ...u.rec, uretim_yuzdesi: u.rec.uretim_yuzdesi ?? 0 }, excelRow: u.excelRow, held: u.held, changes: [] };
-    const changes: Change[] = [];
+    const changes: Change[] = [...numaraDegisti];
     const shipped = hit.uretim_durumu === "Sevk Edildi" && u.rec.uretim_durumu === "Tamamlandı";
     // Aşama diyagramıyla yönetilen kayıtta durum ve yüzde sistemden gelir; Excel'e bırakılmaz.
     const asamali = asamaliIdler.has(String(hit.id));
     if (!shipped && !asamali) {
-      if (!eqv(hit.uretim_durumu, u.rec.uretim_durumu)) changes.push({ field: "uretim_durumu", from: hit.uretim_durumu ?? "", to: u.rec.uretim_durumu });
-      if (u.rec.uretim_yuzdesi !== null && Number(hit.uretim_yuzdesi ?? 0) !== u.rec.uretim_yuzdesi)
+      const hitAlindi = uretimeAlindiMi(hit.uretim_durumu);
+      const recAlindi = uretimeAlindiMi(u.rec.uretim_durumu);
+      // Excel "henüz üretimde değil" derken sistemde üretime alınmış kayıt geri çekilmez; ikisi de beklemedeyse fark sayılmaz
+      const geriCekme = hitAlindi && !recAlindi && u.rec.uretim_durumu !== "İptal";
+      const ikisiBekliyor = !hitAlindi && !recAlindi && u.rec.uretim_durumu !== "İptal" && hit.uretim_durumu !== "İptal";
+      if (!geriCekme && !ikisiBekliyor && !eqv(hit.uretim_durumu, u.rec.uretim_durumu)) changes.push({ field: "uretim_durumu", from: hit.uretim_durumu ?? "", to: u.rec.uretim_durumu });
+      if (!geriCekme && u.rec.uretim_yuzdesi !== null && Number(hit.uretim_yuzdesi ?? 0) !== u.rec.uretim_yuzdesi)
         changes.push({ field: "uretim_yuzdesi", from: hit.uretim_yuzdesi ?? 0, to: u.rec.uretim_yuzdesi });
     }
     if (u.rec.baslama_tarihi && !eqv(hit.baslama_tarihi, u.rec.baslama_tarihi)) changes.push({ field: "baslama_tarihi", from: hit.baslama_tarihi ?? "", to: u.rec.baslama_tarihi });
@@ -854,10 +932,10 @@ export function planAgirlik(built: ReturnType<typeof buildAgirlik>, existing: Ex
       if (x.rec.mode === "mail") {
         // "Uyumlu" (fark en çok %2): sistemde dolu olan hassas toplam korunur; yalnız malzeme kırılımı eklenir
         const koru = normalize(x.rec.durum) === "uyumlu" && Number(hit.toplam_kg) > 0;
-        if (!koru && !same(hit.toplam_kg, x.rec.toplam_kg)) changes.push({ field: "toplam_kg", from: hit.toplam_kg ?? "", to: x.rec.toplam_kg });
+        if (!koru && !same(hit.toplam_kg, x.rec.toplam_kg)) changes.push({ field: "toplam_kg", from: hit.toplam_kg ?? "", to: x.rec.toplam_kg, conflict: kgCakismasi("toplam_kg", hit.toplam_kg, x.rec.toplam_kg) });
         for (const k of MAIL_MALZEME) {
           const nv = x.rec.malzeme[k];
-          if (!same(hit[k], nv)) changes.push({ field: k, from: hit[k] ?? "", to: nv });
+          if (!same(hit[k], nv)) changes.push({ field: k, from: hit[k] ?? "", to: nv, conflict: kgCakismasi(k, hit[k], nv) });
         }
         if (x.rec.kg_notu && !eqv((hit as any).kg_notu, x.rec.kg_notu)) changes.push({ field: "kg_notu", from: (hit as any).kg_notu ?? "", to: x.rec.kg_notu });
       } else if (x.rec.mode === "erp") {

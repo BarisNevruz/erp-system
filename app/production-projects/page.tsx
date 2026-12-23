@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { uretimeAlindiMi } from "@/lib/uretime-al";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionLate } from "@/lib/production-status";
 
@@ -59,11 +60,11 @@ const STAGES = [
   "Sevk",
 ];
 
+// Bu sayfalarda yalnızca üretime alınmış kayıtlar işlenir; "Beklemede" ve "Planlandı" bu yüzden listede yok.
 const DURUMLAR = [
-  "Planlandı",
+  "Üretime Alındı",
   "Üretime Başlandı",
   "Devam Ediyor",
-  "Beklemede",
   "Tamamlandı",
   "Sevk Edildi",
 ];
@@ -75,7 +76,7 @@ export default function ProductionProjectsPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const [uretimDurumu, setUretimDurumu] = useState("Planlandı");
+  const [uretimDurumu, setUretimDurumu] = useState("Üretime Alındı");
   const [sonAsama, setSonAsama] = useState("Planlama");
   const [sorumlu, setSorumlu] = useState("");
   const [notlar, setNotlar] = useState("");
@@ -111,7 +112,7 @@ export default function ProductionProjectsPage() {
       .order("full_name", { ascending: true });
 
     const combined =
-      (productions || []).map((p: Production) => {
+      (productions || []).filter((p: Production) => uretimeAlindiMi(p.uretim_durumu)).map((p: Production) => {
         const linkedOrderId = p.customer_order_id || p.project_id;
 
         const order = (orders || []).find(
@@ -134,7 +135,7 @@ export default function ProductionProjectsPage() {
     if (!selected) return;
 
     setSelectedProductionId(id);
-    setUretimDurumu(selected.uretim_durumu || "Planlandı");
+    setUretimDurumu(selected.uretim_durumu || "Üretime Alındı");
     setSonAsama(selected.son_asama || "Planlama");
     setSorumlu(selected.sorumlu || "");
     setNotlar(selected.notlar || "");
@@ -266,7 +267,7 @@ export default function ProductionProjectsPage() {
             <Kpi title="Toplam Üretim" value={rows.length} />
             <Kpi
               title="Planlanan"
-              value={rows.filter((r) => (r.uretim_durumu || "Planlandı") === "Planlandı").length}
+              value={rows.filter((r) => (r.uretim_durumu || "") === "Üretime Alındı").length}
             />
             <Kpi
               title="Devam Eden"
