@@ -91,14 +91,14 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
       <Sidebar />
 
       <div className="flex-1 min-w-0">
-        <div className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 pt-3 text-slate-900" data-tf-skip="1" data-tf-noprint="1">
+        <div className="md:sticky top-0 z-30 bg-white border-b border-slate-200 px-4 pt-3 text-slate-900" data-tf-skip="1" data-tf-noprint="1">
           <div className="flex items-baseline gap-3 flex-wrap">
             <h1 className="text-xl font-bold">{baslik}</h1>
             <span className="text-sm text-slate-500">{aciklama}</span>
           </div>
 
           {izinli.length > 0 && (
-            <div role="tablist" className="mt-2 flex gap-1 overflow-x-auto">
+            <div role="tablist" className="mt-2 pb-2 grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">
               {izinli.map((s) => (
                 <a
                   key={s.anahtar}
@@ -111,10 +111,10 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
                     e.preventDefault();
                     sec(s.anahtar);
                   }}
-                  className={`keep-size whitespace-nowrap px-3 py-2 text-sm rounded-t-lg border-b-2 transition ${
+                  className={`keep-size sm:whitespace-nowrap px-2.5 py-1 text-sm rounded-md border transition ${
                     secili === s.anahtar
-                      ? "border-blue-600 text-blue-700 font-semibold bg-blue-50"
-                      : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                      ? "border-blue-600 text-blue-700 bg-blue-50"
+                      : "border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-100"
                   }`}
                 >
                   <span className="mr-1.5">{s.simge}</span>

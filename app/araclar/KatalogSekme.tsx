@@ -25,7 +25,7 @@ export default function KatalogSekme() {
         title="Yönetmelik Kataloğu"
         onLoad={() => imzaEkle(frameRef.current?.contentDocument)}
         className="w-full flex-1 rounded-lg border border-slate-200 bg-white"
-        style={{ minHeight: "calc(100vh - 6rem)" }}
+        style={{ minHeight: "calc(100vh - 10.5rem)" }}
       />
     </section>
   );
