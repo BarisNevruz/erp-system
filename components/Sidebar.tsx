@@ -53,6 +53,15 @@ export default function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const [sistemAcik, setSistemAcik] = useState(true);
 
+  // Tablet genişliğinde (768-1023px) menü daralmış başlar; içerik daha geniş yer bulur. ‹ › düğmesiyle açılır.
+  useEffect(() => {
+    try {
+      if (window.matchMedia("(min-width: 768px) and (max-width: 1023px)").matches) setCollapsed(true);
+    } catch {
+      /* eski tarayıcı */
+    }
+  }, []);
+
   // Ad ve rol, giriş yapan kişinin oturumundan gelir (sayfalardan elle verilen değer kullanılmaz).
   // Oturum gelene kadar en kısıtlı menü gösterilir.
   const [oturum, setOturum] = useState<{ ad: string; rol: string; ms: boolean; yetkiler: string[] } | null>(null);
@@ -198,7 +207,7 @@ export default function Sidebar({
     <>
       <button
         onClick={() => setMobileOpen(true)}
-        className="md:hidden fixed top-3 left-3 z-50 bg-slate-950 text-white px-3 py-1.5 text-sm rounded-lg shadow-lg"
+        className="md:hidden fixed top-2 left-2 z-50 bg-slate-950 text-white px-3 py-2 text-sm rounded-lg shadow-lg"
       >
         ☰ Menü
       </button>

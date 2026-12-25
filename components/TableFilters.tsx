@@ -31,7 +31,7 @@ export default function TableFilters() {
       data-tf-noprint="1"
       onClick={() => window.print()}
       title="Bu sayfayı PDF olarak kaydetmek için yazdırma penceresinde 'PDF olarak kaydet' seçin"
-      className="fixed bottom-4 right-4 z-50 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-3 shadow-lg"
+      className="fixed bottom-4 right-4 max-md:bottom-3 max-md:right-3 z-50 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm max-md:text-xs font-semibold px-4 py-3 max-md:px-3 max-md:py-2 shadow-lg"
     >
       Sayfayı PDF indir
     </button>

@@ -121,7 +121,7 @@ export default function MailSettingsPage() {
           </button>
         </div>
 
-        <table className="w-full mt-8 border-collapse text-sm">
+        <div className="overflow-x-auto mt-8"><table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="bg-slate-900 text-white">
               <th className="p-3 text-left">Ad</th>
@@ -167,7 +167,7 @@ export default function MailSettingsPage() {
               </tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       </div>
          </section>
   </main>

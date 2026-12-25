@@ -720,8 +720,8 @@ export default function ProductionPlanningPage() {
             />
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="grid grid-cols-12 bg-slate-50 text-slate-700 text-xs font-bold border-b border-slate-200">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <div className="grid grid-cols-12 min-w-[900px] bg-slate-50 text-slate-700 text-xs font-bold border-b border-slate-200">
               <div className="col-span-1 px-3 py-3">Tarih</div>
               <div className="col-span-1 px-3 py-3">Üretim No</div>
               <div className="col-span-2 px-3 py-3">Hol / Alan</div>
@@ -740,7 +740,7 @@ export default function ProductionPlanningPage() {
                   key={e.id}
                   className="border-b border-slate-100 hover:bg-slate-50"
                 >
-                  <div className="grid grid-cols-12 text-sm items-center">
+                  <div className="grid grid-cols-12 min-w-[900px] text-sm items-center">
                     <div className="col-span-1 px-3 py-3 text-slate-700">
                       {e.entry_date || "-"}
                     </div>
