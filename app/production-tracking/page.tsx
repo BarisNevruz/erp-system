@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionDone, isProductionLate } from "@/lib/production-status";
 import { uretimeAl, uretimeAlindiMi } from "@/lib/uretime-al";
@@ -99,7 +100,7 @@ export default function ProductionTrackingPage() {
 
     if (!ok) return;
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = tarihMetni(new Date());
 
     const { error } = await supabase
       .from("production_tracking")

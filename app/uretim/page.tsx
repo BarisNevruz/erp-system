@@ -8,14 +8,13 @@ const SEKMELER: Sekme[] = [
   { anahtar: "projeler", baslik: "Üretim Projeleri", simge: "🧩", yukle: () => import("@/app/production-projects/page") },
   { anahtar: "planlama", baslik: "Üretim Planlama", simge: "📅", yukle: () => import("@/app/production-planning/page") },
   { anahtar: "kapasite", baslik: "Kapasite Planlama", simge: "⚙️", yukle: () => import("@/app/production-capacity/page") },
-  { anahtar: "personeller", baslik: "Üretim Personelleri", simge: "👷", yukle: () => import("@/app/production-workers/page"), yetkiler: ["kisi_gor"] },
 ];
 
 export default function UretimPage() {
   return (
     <SekmeliSayfa
       baslik="Üretim"
-      aciklama="Üretim takibi, planlama, kapasite ve personel. Üretim ilerlemesi ve aşama girişi Veri Girişi sayfasındadır."
+      aciklama="Üretim takibi, planlama, kapasite. Personel Ayarlar sayfasındadır. Üretim ilerlemesi ve aşama girişi Veri Girişi sayfasındadır."
       sekmeler={SEKMELER}
     />
   );

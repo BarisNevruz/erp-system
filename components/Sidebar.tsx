@@ -39,7 +39,9 @@ const BOLUM: Record<string, string> = {
   "/production-projects": "/uretim",
   "/production-planning": "/uretim",
   "/production-capacity": "/uretim",
-  "/production-workers": "/uretim",
+  "/production-workers": "/settings",
+  "/mail-settings": "/settings",
+  "/siparis-akisi": "/kayitlar",
   "/kaynakli-imalat": "/araclar",
   "/profil-kesim": "/araclar",
 };
@@ -95,9 +97,8 @@ export default function Sidebar({
   ];
 
   const systemMenu: MenuItem[] = [
-    { label: "Ayarlar", icon: "⚙️", path: "/settings", yetkiler: ["kullanici_yonet"] },
+    { label: "Ayarlar", icon: "⚙️", path: "/settings", yetkiler: ["kullanici_yonet", "kisi_gor"] },
     { label: "Değişiklik Geçmişi", icon: "🕘", path: "/degisiklik-gecmisi", yetkiler: ["kullanici_yonet"] },
-    { label: "Mail Ayarları", icon: "✉️", path: "/mail-settings", yetkiler: ["kisi_gor"] },
   ];
 
   function MenuButton({ item }: { item: MenuItem }) {

@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 import { exportXlsx } from "@/lib/export";
 
 type ActivityRecord = {
@@ -30,7 +31,7 @@ type WhatsAppGroup = {
 export default function ActivityRecordsPage() {
   const [kayitlar, setKayitlar] = useState<ActivityRecord[]>([]);
   const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split("T")[0]
+    tarihMetni(new Date())
   );
 
   const [contacts, setContacts] = useState<WhatsAppContact[]>([]);

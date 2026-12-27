@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 import KisiSecici from "@/components/KisiSecici";
 import { BIRIMLER, TOPLANTI_TURLERI, TOPLANTI_YERLERI, seceneklerle } from "@/lib/listeler";
 
@@ -55,7 +56,7 @@ type MailPreview = {
   cc: string;
 };
 
-const today = new Date().toISOString().split("T")[0];
+const today = tarihMetni(new Date());
 
 const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
   .toISOString()

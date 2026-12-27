@@ -8,7 +8,7 @@ export const SAYFA_YETKILERI: Record<string, readonly string[]> = {
   "/production-progress": ["uretim_yaz"],
   "/production-stages": ["uretim_yaz"],
   "/excel-aktar": ["excel_yukle"],
-  "/settings": ["kullanici_yonet"],
+  "/settings": ["kullanici_yonet", "kisi_gor"],
   "/mail-settings": ["kisi_gor"],
   "/production-workers": ["kisi_gor"],
 };

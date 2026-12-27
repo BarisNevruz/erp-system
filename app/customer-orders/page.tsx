@@ -4,6 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { ListeModuContext } from "@/components/ListeModuContext";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { siparisinProjeleri } from "@/lib/proje-siparis";
 import { birimleriSenkronla, uretimeAl, uretimeAlindiMi, imalatNoGecerliMi, imalatNoSerisi, kullanilanNumaralar } from "@/lib/uretime-al";
 
 type CustomerOrder = {
@@ -240,8 +241,14 @@ export default function CustomerOrdersPage() {
       orderId = (data && data[0] && data[0].id) || null;
     }
 
-    // Üretim kayıtları otomatik oluşur (Beklemede); üretime alma ayrı bir adımdır
-    if (orderId) {
+    // Üretim kayıtları proje siparişi girilince oluşur. Zaten üretim kaydı ya da projesi olan siparişte adet eşitlenir.
+    const { data: varOlan } = orderId
+      ? await supabase.from("production_tracking").select("id").eq("customer_order_id", orderId).limit(1)
+      : { data: [] };
+    const proje = orderId ? await siparisinProjeleri(orderId) : { veri: [] };
+    if (orderId && !(varOlan || []).length && !proje.veri.length) {
+      alert(`${editingId ? "Müşteri siparişi güncellendi." : "Sipariş kaydedildi."} Sıradaki adım: Veri Girişi > Proje Siparişi. Proje siparişi girilince üretime düşer.`);
+    } else if (orderId) {
       const hata = await birimleriSenkronla({ id: orderId, adet, siparis_no: siparisNo });
       if (hata) alert("Sipariş kaydedildi ancak üretim kayıtları güncellenemedi: " + hata);
       else alert(editingId ? "Müşteri siparişi güncellendi." : `Sipariş kaydedildi. ${adet} üretim kaydı 'Beklemede' olarak oluşturuldu; üretime almak için "Üretime Al" düğmesini kullanın.`);
@@ -682,7 +689,7 @@ export default function CustomerOrdersPage() {
                             {birimSayilari[order.id].alinan > 0 && <div className="text-emerald-700">{birimSayilari[order.id].alinan} üretime alındı</div>}
                           </>
                         ) : (
-                          <span className="text-slate-400">kayıt yok</span>
+                          <span className="text-slate-400">proje bekliyor</span>
                         )}
                       </td>
                       <td className="px-2 py-1.5">

@@ -23,6 +23,9 @@ type SacSiparis = {
   urun_belirsiz_kg?: number | null;
   notlar: string | null;
   is_emri_no: string | null;
+  customer_order_id?: string | null;
+  /** Mail kaydı yoksa kilolar proje siparişinden gelir */
+  kaynak?: "Mail" | "Proje siparişi";
 };
 
 type EkKesim = {
@@ -71,8 +74,24 @@ export default function SacSiparisleriPage() {
   useEffect(() => {
     (async () => {
       try {
-        const [a, b] = await Promise.all([hepsi("sac_siparisleri"), hepsi("ek_kesimler")]);
-        setSiparisler(a);
+        const [a, b, p, o] = await Promise.all([
+          hepsi("sac_siparisleri"),
+          hepsi("ek_kesimler"),
+          supabase.from("project_orders").select("*").not("customer_order_id", "is", null),
+          supabase.from("customer_orders").select("id, siparis_no, is_emri_no"),
+        ]);
+        if (p.error || o.error) throw new Error((p.error || o.error).message);
+        // Aynı siparişin sac maili varsa proje siparişi eklenmez; kilo iki kez sayılmaz.
+        const mailli = new Set(a.map((x: SacSiparis) => x.customer_order_id).filter(Boolean));
+        const sipOf = new Map<string, any>((o.data || []).map((x: any) => [x.id, x]));
+        const projeden: SacSiparis[] = (p.data || [])
+          .filter((x: any) => !mailli.has(x.customer_order_id))
+          .map((x: any) => {
+            const kgT = ["siyah_sac_kg", "hardox_kg", "mc700_strenx_kg", "aluminyum_kg", "crni_kg"].reduce((t, k) => t + Number(x[k] || 0), 0);
+            return { ...x, id: "proje-" + x.id, mail_tarihi: x.proje_siparis_tarihi, musteri: x.musteri_adi, siparis: x.proje_adi, arac_adedi: x.urun_adeti, imalat_no: sipOf.get(x.customer_order_id)?.siparis_no || null, is_emri_no: sipOf.get(x.customer_order_id)?.is_emri_no || null, diger_kg: null, toplam_kg: kgT, notlar: x.tedarikci ? "Tedarikçi: " + x.tedarikci : null, kaynak: "Proje siparişi" as const };
+          })
+          .filter((x: SacSiparis) => Number(x.toplam_kg) > 0);
+        setSiparisler([...a.map((x: SacSiparis) => ({ ...x, kaynak: "Mail" as const })), ...projeden].sort((x, y) => String(y.mail_tarihi).localeCompare(String(x.mail_tarihi))));
         setEkler(b);
       } catch (e: any) {
         setHata(e?.message || String(e));
@@ -109,6 +128,7 @@ export default function SacSiparisleriPage() {
         {
           name: "Sac Siparişleri",
           rows: siparisSuz.map((s) => ({
+            Kaynak: s.kaynak || "",
             "Mail tarihi": s.mail_tarihi || "",
             Müşteri: s.musteri || "",
             Sipariş: s.siparis || "",
@@ -163,7 +183,7 @@ export default function SacSiparisleriPage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Sac Siparişleri</h1>
             <p className="text-slate-500">
-              Sac kesim ve büküm sipariş mailleri, malzeme kırılımı ve ağırlıksız ek kesimler. Veri, Veri Girişi sayfasındaki Excel aktarımıyla eklenir ve güncellenir.
+              Sac kesim ve büküm sipariş mailleri, malzeme kırılımı ve ağırlıksız ek kesimler. Kilolar sac maili Excel&apos;inden, mail kaydı yoksa proje siparişinden gelir.
             </p>
           </div>
 
@@ -171,7 +191,7 @@ export default function SacSiparisleriPage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              ["Sipariş maili", String(siparisSuz.length), "listelenen kayıt"],
+              ["Sac siparişi", String(siparisSuz.length), `${siparisSuz.filter((s) => s.kaynak === "Mail").length} mail, ${siparisSuz.filter((s) => s.kaynak !== "Mail").length} proje siparişi`],
               ["Toplam sac", `${Math.round(toplamKg).toLocaleString("tr-TR")} kg`, "malzemelerin toplamı"],
               ["İş emrine bağlı", `${bagliSayi} / ${siparisSuz.length}`, "imalat numarasıyla eşleşen"],
               ["Ek kesim", String(ekSuz.length), "ağırlıksız parça satırı"],
@@ -196,7 +216,7 @@ export default function SacSiparisleriPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {sekmeDugme("siparis", "Sipariş mailleri", siparisSuz.length)}
+            {sekmeDugme("siparis", "Sac siparişleri", siparisSuz.length)}
             {sekmeDugme("ek", "Ek kesimler", ekSuz.length)}
             <input
               value={arama}
@@ -216,7 +236,7 @@ export default function SacSiparisleriPage() {
               <table className="min-w-full text-sm">
                 <thead className="bg-slate-50 text-slate-700">
                   <tr>
-                    {["Mail tarihi", "Müşteri", "Sipariş", "Araç", "İmalat no", "İş emri", "Siyah sac", "MC700", "Hardox", "Paslanmaz", "Alüminyum", "Diğer", "Toplam kg", "Ürünü belirli olmayan kg", "Not"].map((h) => (
+                    {["Kaynak", "Tarih", "Müşteri", "Sipariş", "Araç", "İmalat no", "İş emri", "Siyah sac", "MC700", "Hardox", "Paslanmaz", "Alüminyum", "Diğer", "Toplam kg", "Ürünü belirli olmayan kg", "Not"].map((h) => (
                       <th key={h} className="px-2 py-1.5 text-left whitespace-nowrap">
                         {h}
                       </th>
@@ -226,6 +246,7 @@ export default function SacSiparisleriPage() {
                 <tbody>
                   {siparisSuz.map((s) => (
                     <tr key={s.id} className="border-t border-slate-100 hover:bg-slate-50">
+                      <td className="px-2 py-1.5 whitespace-nowrap">{s.kaynak}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">{s.mail_tarihi || "-"}</td>
                       <td className="px-2 py-1.5">{s.musteri || "-"}</td>
                       <td className="px-2 py-1.5 min-w-[14rem]">{s.siparis || "-"}</td>
@@ -245,7 +266,7 @@ export default function SacSiparisleriPage() {
                   ))}
                   {siparisSuz.length === 0 && (
                     <tr>
-                      <td colSpan={15} className="px-3 py-8 text-center text-slate-500">
+                      <td colSpan={16} className="px-3 py-8 text-center text-slate-500">
                         Kayıt yok. Veri Girişi sayfasından sac sipariş maili Excel'ini yükleyin.
                       </td>
                     </tr>

@@ -7,6 +7,11 @@ import Sidebar from "@/components/Sidebar";
 import SifreBelirle from "@/components/SifreBelirle";
 import YetkiDuzenle from "@/components/YetkiDuzenle";
 import { useEffect, useState } from "react";
+import { useYetki } from "@/lib/yetki-istemci";
+import { HAZIR_TATILLER, tatilleriGetir, type Tatil } from "@/lib/takvim";
+import { GomuluContext } from "@/components/GomuluContext";
+import ProductionWorkersPage from "@/app/production-workers/page";
+import MailSettingsPage from "@/app/mail-settings/page";
 import { supabase } from "@/lib/supabase";
 
 const POSTA_GRUPLARI = [
@@ -21,11 +26,14 @@ const POSTA_GRUPLARI = [
   "Depo",
 ];
 
-const SEKMELER = [
+const SEKMELER: { id: string; ad: string; simge: string; kisi?: boolean }[] = [
   { id: "musteri", ad: "Müşteri Listesi", simge: "👥" },
   { id: "urun-tipleri", ad: "Ürün Tipleri", simge: "📦" },
   { id: "kullanicilar", ad: "Kullanıcılar ve Yetkiler", simge: "🔐" },
   { id: "kisiler", ad: "Kişi Listesi", simge: "🧑‍🔧" },
+  { id: "personeller", ad: "Üretim Personelleri", simge: "👷", kisi: true },
+  { id: "tedarikciler", ad: "Tedarikçiler", simge: "🚚" },
+  { id: "mail-ayarlari", ad: "Mail Ayarları", simge: "📧", kisi: true },
   { id: "mail-gruplari", ad: "Mail Grupları", simge: "✉️" },
   { id: "tatiller", ad: "Resmi Tatiller", simge: "📅" },
   { id: "whatsapp-gruplari", ad: "WhatsApp Grupları", simge: "💬" },
@@ -88,12 +96,7 @@ type MailGroup = {
   active: boolean;
 };
 
-type Holiday = {
-  id: number;
-  date: string;
-  description: string;
-  active: boolean;
-};
+
 
 type WhatsAppGroup = {
   id: number | string;
@@ -120,7 +123,14 @@ export default function SettingsPage() {
 
   const [people, setPeople] = useState<Person[]>([]);
   const [mailGroups, setMailGroups] = useState<MailGroup[]>([]);
-  const [holidays, setHolidays] = useState<Holiday[]>([]);
+  const [holidays, setHolidays] = useState<Tatil[]>([]);
+  const [yarimGun, setYarimGun] = useState(false);
+  const [tedarikciler, setTedarikciler] = useState<CustomerItem[]>([]);
+  const [tedarikciAdi, setTedarikciAdi] = useState("");
+  // Yönetici olmayan ama kişileri görebilen kullanıcı yalnız kişi ve mail sekmelerini görür.
+  const { hazir, var: izin } = useYetki();
+  const yonetici = izin("kullanici_yonet");
+  const sekmeler = SEKMELER.filter((t) => yonetici || t.kisi);
   const [whatsappGroups, setWhatsappGroups] = useState<WhatsAppGroup[]>([]);
   const [whatsappContacts, setWhatsappContacts] = useState<WhatsAppContact[]>(
     [],
@@ -165,21 +175,94 @@ export default function SettingsPage() {
     return () => window.removeEventListener("hashchange", oku);
   }, []);
   function sekmeSec(id: string) {
+    if (id === "kisiler") void loadPeople(); // Üretim Personelleri sekmesinde yapılan değişiklik burada da görünsün
     setSekme(id);
     if (window.location.hash !== "#" + id) window.history.replaceState(null, "", "#" + id);
   }
 
   useEffect(() => {
-    setMailGroups(JSON.parse(localStorage.getItem("erp_mail_groups") || "[]"));
-    setHolidays(JSON.parse(localStorage.getItem("erp_holidays") || "[]"));
-
+    if (!hazir) return;
+    if (!yonetici) {
+      setSekme((s) => (SEKMELER.some((t) => t.id === s && t.kisi) ? s : "personeller"));
+      return;
+    }
+    void tarayicidakileriTasi().then(() => {
+      loadMailGroups();
+      loadHolidays();
+    });
+    loadTedarikciler();
     loadPeople();
     loadUsers();
     loadCustomers();
     loadProductTypes();
     loadWhatsAppGroups();
     loadWhatsAppContacts();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hazir, yonetici]);
+
+  // Eskiden yalnız bu tarayıcıda duran mail grupları ve tatiller ortak veritabanına bir kez taşınır.
+  async function tarayicidakileriTasi() {
+    const oku = (k: string): any[] => {
+      try {
+        const v = JSON.parse(localStorage.getItem(k) || "[]");
+        return Array.isArray(v) ? v : [];
+      } catch {
+        return [];
+      }
+    };
+    const eskiT = oku("erp_holidays").filter((h) => h.date && h.description);
+    if (eskiT.length) {
+      const { veri, hata } = await tatilleriGetir();
+      if (hata) return;
+      const var_ = new Set(veri.map((t) => t.tarih));
+      const yeni = [...new Map(eskiT.map((h) => [h.date, h])).values()].filter((h) => !var_.has(h.date));
+      const { error } = yeni.length ? await supabase.from("resmi_tatiller").insert(yeni.map((h) => ({ tarih: h.date, aciklama: h.description, yarim_gun: false }))) : { error: null };
+      if (error) return alert("Bu bilgisayardaki tatiller taşınamadı: " + error.message);
+      localStorage.removeItem("erp_holidays");
+    }
+    const eskiG = oku("erp_mail_groups").filter((g) => g.groupName && g.toMail);
+    if (eskiG.length) {
+      const { data, error: e1 } = await supabase.from("mail_groups").select("group_name, to_mail");
+      if (e1) return;
+      const var_ = new Set((data || []).map((g: any) => g.group_name + "|" + g.to_mail));
+      const yeni = eskiG.filter((g) => !var_.has(g.groupName + "|" + g.toMail));
+      const { error } = yeni.length ? await supabase.from("mail_groups").insert(yeni.map((g) => ({ group_name: g.groupName, to_mail: g.toMail, cc_mail: g.ccMail || "", active: true }))) : { error: null };
+      if (error) return alert("Bu bilgisayardaki mail grupları taşınamadı: " + error.message);
+      localStorage.removeItem("erp_mail_groups");
+    }
+  }
+
+  async function loadHolidays() {
+    const { veri, hata } = await tatilleriGetir();
+    if (hata) alert("Tatiller alınamadı: " + hata);
+    setHolidays(veri);
+  }
+
+  async function loadMailGroups() {
+    const { data, error } = await supabase.from("mail_groups").select("*").order("group_name", { ascending: true });
+    if (error) return alert("Mail grupları alınamadı: " + error.message);
+    setMailGroups((data || []).map((g: any) => ({ id: g.id, groupName: g.group_name, toMail: g.to_mail, ccMail: g.cc_mail || "", active: g.active })));
+  }
+
+  async function loadTedarikciler() {
+    const { data, error } = await supabase.from("tedarikciler").select("*").order("name", { ascending: true });
+    if (error) return alert("Tedarikçiler alınamadı: " + error.message);
+    setTedarikciler(data || []);
+  }
+  async function addTedarikci() {
+    const ad = tedarikciAdi.trim();
+    if (!ad) return alert("Tedarikçi adı zorunludur.");
+    if (tedarikciler.some((t) => t.name.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"))) return alert("Bu tedarikçi zaten kayıtlı.");
+    const { error } = await supabase.from("tedarikciler").insert({ name: ad, active: true });
+    if (error) return alert("Tedarikçi eklenemedi: " + error.message);
+    setTedarikciAdi("");
+    loadTedarikciler();
+  }
+  async function toggleTedarikci(t: CustomerItem) {
+    const { error } = await supabase.from("tedarikciler").update({ active: !t.active }).eq("id", t.id);
+    if (error) alert("Tedarikçi güncellenemedi: " + error.message);
+    loadTedarikciler();
+  }
 
   function mapProductionWorkers(rows: ProductionWorkerRow[]): Person[] {
     return rows.map((worker) => ({
@@ -499,14 +582,27 @@ export default function SettingsPage() {
     loadUsers();
   }
 
-  function saveMailGroups(list: MailGroup[]) {
-    setMailGroups(list);
-    localStorage.setItem("erp_mail_groups", JSON.stringify(list));
+  async function deleteMailGroup(id: number) {
+    if (!confirm("Bu mail grubunu silmek istiyor musunuz?")) return;
+    const { error } = await supabase.from("mail_groups").delete().eq("id", id);
+    if (error) alert("Mail grubu silinemedi: " + error.message);
+    loadMailGroups();
   }
 
-  function saveHolidays(list: Holiday[]) {
-    setHolidays(list);
-    localStorage.setItem("erp_holidays", JSON.stringify(list));
+  async function deleteHoliday(id: string) {
+    if (!confirm("Bu tatili silmek istiyor musunuz?")) return;
+    const { error } = await supabase.from("resmi_tatiller").delete().eq("id", id);
+    if (error) alert("Tatil silinemedi: " + error.message);
+    loadHolidays();
+  }
+
+  async function hazirTatilleriEkle(yil: number) {
+    const var_ = new Set(holidays.map((h) => h.tarih));
+    const yeni = HAZIR_TATILLER[yil].filter(([t]) => !var_.has(t));
+    if (!yeni.length) return alert(`${yil} resmi tatilleri zaten listede.`);
+    const { error } = await supabase.from("resmi_tatiller").insert(yeni.map(([tarih, aciklama, yarim]) => ({ tarih, aciklama, yarim_gun: !!yarim })));
+    if (error) return alert("Tatiller eklenemedi: " + error.message);
+    loadHolidays();
   }
 
   async function addPerson() {
@@ -550,43 +646,32 @@ export default function SettingsPage() {
     await loadPeople();
   }
 
-  function addMailGroup() {
+  async function addMailGroup() {
     if (!groupName || !toMail) {
       alert("Mail grubu ve TO mail zorunludur.");
       return;
     }
 
-    saveMailGroups([
-      ...mailGroups,
-      {
-        id: Date.now(),
-        groupName,
-        toMail,
-        ccMail,
-        active: true,
-      },
-    ]);
+    const { error } = await supabase.from("mail_groups").insert({ group_name: groupName, to_mail: toMail.trim(), cc_mail: ccMail.trim(), active: true });
+    if (error) return alert("Mail grubu eklenemedi: " + error.message);
+    loadMailGroups();
 
     setGroupName("Yönetim");
     setToMail("");
     setCcMail("");
   }
 
-  function addHoliday() {
+  async function addHoliday() {
     if (!holidayDate || !holidayDesc) {
       alert("Tatil tarihi ve açıklama zorunludur.");
       return;
     }
 
-    saveHolidays([
-      ...holidays,
-      {
-        id: Date.now(),
-        date: holidayDate,
-        description: holidayDesc,
-        active: true,
-      },
-    ]);
+    if (holidays.some((h) => h.tarih === holidayDate)) return alert("Bu tarih zaten tatil listesinde.");
+    const { error } = await supabase.from("resmi_tatiller").insert({ tarih: holidayDate, aciklama: holidayDesc.trim(), yarim_gun: yarimGun });
+    if (error) return alert("Tatil eklenemedi: " + error.message);
+    setYarimGun(false);
+    loadHolidays();
 
     setHolidayDate("");
     setHolidayDesc("");
@@ -785,11 +870,11 @@ export default function SettingsPage() {
     await loadPeople();
   }
 
-  function updateMailGroup() {
+  async function updateMailGroup() {
     if (!editMailGroup) return;
-    saveMailGroups(
-      mailGroups.map((g) => (g.id === editMailGroup.id ? editMailGroup : g)),
-    );
+    const { error } = await supabase.from("mail_groups").update({ group_name: editMailGroup.groupName, to_mail: editMailGroup.toMail, cc_mail: editMailGroup.ccMail }).eq("id", editMailGroup.id);
+    if (error) return alert("Mail grubu güncellenemedi: " + error.message);
+    loadMailGroups();
     setEditMailGroup(null);
   }
 
@@ -808,11 +893,11 @@ export default function SettingsPage() {
 
         <div
           role="tablist"
-          className="sticky top-0 z-30 -mx-2 px-2 py-2 mb-5 bg-slate-100 flex gap-1 overflow-x-auto border-b border-slate-300"
+          className="md:sticky top-0 z-30 -mx-2 px-2 py-2 mb-5 bg-slate-100 flex flex-wrap gap-1 border-b border-slate-300"
           data-tf-skip="1"
           data-tf-noprint="1"
         >
-          {SEKMELER.map((t) => (
+          {sekmeler.map((t) => (
             <a
               key={t.id}
               href={"#" + t.id}
@@ -1078,6 +1163,30 @@ export default function SettingsPage() {
             </Table>
           </Panel>
 
+          {(sekme === "personeller" || sekme === "mail-ayarlari") && (
+            <GomuluContext.Provider value={true}>
+              <div className="-m-2">{sekme === "personeller" ? <ProductionWorkersPage /> : <MailSettingsPage />}</div>
+            </GomuluContext.Provider>
+          )}
+
+          <Panel title="Tedarikçiler" id="tedarikciler" aktif={sekme}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+              <input value={tedarikciAdi} onChange={(e) => setTedarikciAdi(e.target.value)} placeholder="Tedarikçi adı (kesim, büküm, malzeme)" className="input" />
+              <button onClick={addTedarikci} className="btn-blue">Tedarikçi Ekle</button>
+            </div>
+            <Table headers={["Tedarikçi", "Durum", "İşlem"]}>
+              {tedarikciler.map((t) => (
+                <tr key={t.id}>
+                  <td className="td">{t.name}</td>
+                  <td className="td text-center">{t.active ? "Aktif" : "Pasif"}</td>
+                  <td className="td text-center">
+                    <button onClick={() => toggleTedarikci(t)} className={t.active ? "btn-red" : "btn-green"}>{t.active ? "Pasif Yap" : "Aktif Yap"}</button>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </Panel>
+
           <Panel title="Mail Grupları" id="mail-gruplari" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
               <select
@@ -1122,11 +1231,7 @@ export default function SettingsPage() {
                         Düzenle
                       </button>
                       <button
-                        onClick={() =>
-                          saveMailGroups(
-                            mailGroups.filter((x) => x.id !== g.id),
-                          )
-                        }
+                        onClick={() => deleteMailGroup(g.id)}
                         className="btn-red"
                       >
                         Sil
@@ -1155,18 +1260,25 @@ export default function SettingsPage() {
               <button onClick={addHoliday} className="btn-blue">
                 Ekle
               </button>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={yarimGun} onChange={(e) => setYarimGun(e.target.checked)} /> Yarım gün (arife)
+              </label>
+              {Object.keys(HAZIR_TATILLER).map((y) => (
+                <button key={y} onClick={() => hazirTatilleriEkle(Number(y))} className="btn-green">
+                  {y} resmi tatillerini ekle
+                </button>
+              ))}
             </div>
+            <p className="text-sm text-slate-600 mb-3">Bu tatiller Üretim Planlama ve Kapasite Planlama takvimlerinde görünür. Cumartesi ve pazar kendiliğinden tatil sayılır, eklemeniz gerekmez.</p>
 
             <Table headers={["Tarih", "Açıklama", "İşlem"]}>
               {holidays.map((h) => (
                 <tr key={h.id}>
-                  <td className="td">{h.date}</td>
-                  <td className="td">{h.description}</td>
+                  <td className="td">{h.tarih}</td>
+                  <td className="td">{h.aciklama}{h.yarim_gun ? " (yarım gün, 13.00'ten sonra)" : ""}</td>
                   <td className="td text-center">
                     <button
-                      onClick={() =>
-                        saveHolidays(holidays.filter((x) => x.id !== h.id))
-                      }
+                      onClick={() => deleteHoliday(h.id)}
                       className="btn-red"
                     >
                       Sil

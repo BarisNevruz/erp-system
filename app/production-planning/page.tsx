@@ -3,7 +3,10 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
+import TakvimSeridi from "@/components/TakvimSeridi";
+import TatilCalismalari from "@/components/TatilCalismalari";
 import { IMZA_CSS, IMZA_HTML } from "@/lib/imza";
 
 const STAGES = [
@@ -304,7 +307,7 @@ export default function ProductionPlanningPage() {
       quantity: Number(quantity) || 1,
       progress_percent: safeProgress,
       worker_names: selectedWorkers,
-      entry_date: new Date().toISOString().split("T")[0],
+      entry_date: tarihMetni(new Date()),
       notes,
     };
 
@@ -542,6 +545,9 @@ export default function ProductionPlanningPage() {
             <Kpi title="Üretim Girişi" value={entries.length} />
             <Kpi title="Alan Sayısı" value={AREAS.length} />
           </div>
+
+          <TakvimSeridi />
+          <TatilCalismalari yenile={entries.length} />
 
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">

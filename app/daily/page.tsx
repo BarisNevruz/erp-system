@@ -2,6 +2,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 
 type ActivityRow = {
   text: string;
@@ -14,7 +15,7 @@ const emptyRows = () =>
 
 export default function DailyPage() {
   const [activityDate, setActivityDate] = useState(
-    new Date().toISOString().split("T")[0]
+    tarihMetni(new Date())
   );
 
   const [rows, setRows] = useState<ActivityRow[]>(emptyRows());

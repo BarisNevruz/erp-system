@@ -1,8 +1,9 @@
 // Sipariş -> üretim akışı (ERP'lerdeki "planlı -> serbest bırakıldı" mantığı)
-//  1) Sipariş kaydedilince adet kadar üretim kaydı otomatik "Beklemede" oluşur.
+//  1) Proje siparişi kaydedilince müşteri siparişinin adedi kadar üretim kaydı "Beklemede" oluşur.
 //  2) "Üretime Al" ile kayıt "Üretime Alındı" olur. Üretim girişleri (ilerleme, aşama, planlama,
 //     kapasite) yalnızca üretime alınmış kayıtlarla yapılır.
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 
 export const DURUM_BEKLEMEDE = "Beklemede";
 export const DURUM_URETIME_ALINDI = "Üretime Alındı";
@@ -10,6 +11,7 @@ export const DURUM_URETIME_ALINDI = "Üretime Alındı";
 /** Üretime alınmamış sayılan durumlar ("Planlandı" eski kayıtlarla uyum için). */
 export { uretimeAlindiMi } from "@/lib/uretime-al-saf";
 import { uretimeAlindiMi } from "@/lib/uretime-al-saf";
+import { siparisinProjeleri } from "@/lib/proje-siparis";
 
 /** Başlangıç no'dan adet kadar ardışık imalat numarası: 26500 x3 -> 26500, 26501, 26502 */
 export function imalatNoSerisi(ilk: string, adet: number): string[] | null {
@@ -107,6 +109,14 @@ export async function uretimeAl(orderId: string, ids?: string[]): Promise<{ ok: 
   if (ids) hedef = hedef.filter((r: any) => ids.includes(r.id));
   if (!hedef.length) return { ok: false, mesaj: "Üretime alınacak bekleyen kayıt yok." };
 
+  // Sıra: müşteri siparişi -> proje siparişi -> üretim. Projesi girilmemiş sipariş üretime alınmaz.
+  const { veri: projeler, hata: projeHata } = await siparisinProjeleri(orderId);
+  if (projeHata) return { ok: false, mesaj: "Proje siparişi kontrol edilemedi: " + projeHata };
+  if (!projeler.length)
+    return { ok: false, mesaj: "Bu siparişin proje siparişi girilmemiş. Önce Veri Girişi > Proje Siparişi'nden girin; sonra üretime alınabilir." };
+  if (projeler.some((p) => !p.satin_alma_yapildi) && !window.confirm("Bu projede 'Satın almaları yapıldı' işaretli değil. Yine de üretime alınsın mı?"))
+    return { ok: false, mesaj: "Üretime alınmadı. Satın alma işaretini Kayıtlar > Proje Siparişleri'nden verebilirsiniz." };
+
   const numarasiz = hedef.filter((r: any) => !String(r.uretim_no ?? "").trim());
   if (numarasiz.length) {
     const ilk = window.prompt(
@@ -123,7 +133,7 @@ export async function uretimeAl(orderId: string, ids?: string[]): Promise<{ ok: 
     }
   }
 
-  const bugun = new Date().toISOString().slice(0, 10);
+  const bugun = tarihMetni(new Date());
   const { error: e2 } = await supabase
     .from("production_tracking")
     .update({ uretim_durumu: DURUM_URETIME_ALINDI, baslama_tarihi: bugun })

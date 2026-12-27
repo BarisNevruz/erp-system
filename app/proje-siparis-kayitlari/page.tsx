@@ -3,6 +3,10 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import KisiSecici from "@/components/KisiSecici";
+import { uretimeAl } from "@/lib/uretime-al";
+import { projeGun, projeGunMetni, type ProjeOzet } from "@/lib/proje-siparis";
+import { tarihMetni } from "@/lib/takvim";
 import { materialTotals, type MaterialRow } from "@/lib/material-stats";
 import { exportXlsx } from "@/lib/export";
 import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
@@ -23,7 +27,7 @@ type ProjectOrder = {
   toplam_malzeme_kg: number;
   musteri_adi: string;
   tamamlanma_yuzdesi: number;
-};
+} & ProjeOzet;
 
 type MailContact = {
   id: string;
@@ -73,6 +77,7 @@ export default function ProjeSiparisKayitlariPage() {
   // Düzenlemede müşteri ve ürün tipi, Ayarlar'daki listelerden seçilir.
   const [musteriListesi, setMusteriListesi] = useState<string[]>([]);
   const [urunListesi, setUrunListesi] = useState<string[]>([]);
+  const [tedarikciListesi, setTedarikciListesi] = useState<string[]>([]);
   useEffect(() => {
     supabase
       .from("customer_list")
@@ -125,13 +130,14 @@ export default function ProjeSiparisKayitlariPage() {
     verileriGetir();
     mailGetir();
 
-    setWhatsappContacts(
-      JSON.parse(localStorage.getItem("erp_whatsapp_contacts") || "[]")
-    );
-
-    setWhatsappGroups(
-      JSON.parse(localStorage.getItem("erp_whatsapp_groups") || "[]")
-    );
+    // WhatsApp kişi ve grupları Ayarlar'daki ortak listeden gelir.
+    supabase.from("whatsapp_contacts").select("*").order("name", { ascending: true }).then(({ data }) => setWhatsappContacts(data || []));
+    supabase
+      .from("whatsapp_groups")
+      .select("*")
+      .order("group_name", { ascending: true })
+      .then(({ data }) => setWhatsappGroups((data || []).map((g: any) => ({ id: g.id, groupName: g.group_name, link: g.link, active: g.active }))));
+    supabase.from("tedarikciler").select("name").eq("active", true).order("name", { ascending: true }).then(({ data }) => setTedarikciListesi((data || []).map((x: any) => x.name)));
   }, []);
 
   async function verileriGetir() {
@@ -180,47 +186,14 @@ export default function ProjeSiparisKayitlariPage() {
     verileriGetir();
   }
 async function uretimeAktar(k: ProjectOrder) {
-  // Aynı proje (proje adı + müşteri) daha önce aktarıldıysa tekrar ekleme.
-  const { data: mevcut, error: kontrolHatasi } = await supabase
-    .from("production_projects")
-    .select("id")
-    .eq("project_name", k.proje_adi)
-    .eq("customer_name", k.musteri_adi)
-    .limit(1);
-
-  if (kontrolHatasi) {
-    alert("Üretimde kayıtlı mı kontrol edilemedi: " + kontrolHatasi.message);
-    return;
+    if (!k.customer_order_id) return alert("Bu eski proje siparişi bir müşteri siparişine bağlı değil; üretime buradan alınamaz.");
+    const sonuc = await uretimeAl(k.customer_order_id);
+    alert(sonuc.mesaj);
   }
-
-  if (mevcut && mevcut.length > 0) {
-    alert("Bu proje zaten üretime aktarılmış. Tekrar eklenmedi.");
-    return;
-  }
-
-  const { error } = await supabase
-    .from("production_projects")
-    .insert([
-      {
-        project_name: k.proje_adi,
-        customer_name: k.musteri_adi,
-        product_type: k.urun_tipi,
-        quantity: k.urun_adeti,
-        planned_delivery_date: k.termin_tarihi,
-        progress_percent: 0,
-        active: true,
-      },
-    ]);
-
-  if (error) {
-    alert("Üretime aktarma hatası: " + error.message);
-    return;
-  }
-
-  alert("Proje üretime aktarıldı.");
-}
   async function guncelle() {
     if (!duzenlenen) return;
+    if (duzenlenen.proje_baslama_tarihi && duzenlenen.proje_bitis_tarihi && duzenlenen.proje_bitis_tarihi < duzenlenen.proje_baslama_tarihi)
+      return alert("Proje bitiş tarihi başlangıçtan önce olamaz.");
 
     const { error } = await supabase
       .from("project_orders")
@@ -238,6 +211,12 @@ async function uretimeAktar(k: ProjectOrder) {
         talasli_imalat_kg: Number(duzenlenen.talasli_imalat_kg || 0),
         musteri_adi: duzenlenen.musteri_adi,
         tamamlanma_yuzdesi: Number(duzenlenen.tamamlanma_yuzdesi || 0),
+        proje_sorumlusu: duzenlenen.proje_sorumlusu || null,
+        proje_baslama_tarihi: duzenlenen.proje_baslama_tarihi || null,
+        proje_bitis_tarihi: duzenlenen.proje_bitis_tarihi || null,
+        tedarikci: duzenlenen.tedarikci || null,
+        satin_alma_yapildi: !!duzenlenen.satin_alma_yapildi,
+        satin_alma_tarihi: duzenlenen.satin_alma_yapildi ? duzenlenen.satin_alma_tarihi || tarihMetni(new Date()) : null,
       })
       .eq("id", duzenlenen.id);
 
@@ -257,7 +236,7 @@ async function uretimeAktar(k: ProjectOrder) {
   }
 
   const filtreliKayitlar = kayitlar.filter((k) => {
-    const text = `${k.proje_adi} ${k.musteri_adi} ${k.urun_tipi}`.toLowerCase();
+    const text = `${k.proje_adi} ${k.musteri_adi} ${k.urun_tipi} ${k.proje_sorumlusu || ""} ${k.tedarikci || ""}`.toLowerCase();
 
     const aramaUygun = text.includes(arama.toLowerCase());
     const musteriUygun = !musteriFiltre || k.musteri_adi === musteriFiltre;
@@ -578,6 +557,12 @@ async function uretimeAktar(k: ProjectOrder) {
       "Termin Tarihi": k.termin_tarihi,
       "Müşteri Adı": k.musteri_adi,
       "Proje Adı": k.proje_adi,
+      "Projeyi Yapan": k.proje_sorumlusu || "",
+      "Proje Başlama": k.proje_baslama_tarihi || "",
+      "Proje Bitiş": k.proje_bitis_tarihi || "",
+      "Proje Süresi (gün)": projeGun(k.proje_baslama_tarihi, k.proje_bitis_tarihi) ?? "",
+      Tedarikçi: k.tedarikci || "",
+      "Satın Alma": k.satin_alma_yapildi ? "Yapıldı" : "Bekliyor",
       "Ürün Tipi": k.urun_tipi,
       "Ürün Adeti": k.urun_adeti,
       "Siyah Sac KG": k.siyah_sac_kg,
@@ -797,10 +782,7 @@ async function uretimeAktar(k: ProjectOrder) {
           <h1 className="text-3xl font-bold text-slate-900">
             Proje Sipariş Kayıtları
           </h1>
-          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-            Arşiv görünümü: Yeni siparişler, ağırlıklar ve malzemeler artık yalnızca <b>Veri Girişi &gt; Müşteri Siparişi</b> formundan girilir ve
-            Dashboard bu kayıtlardan beslenir. Buradaki eski kayıtlar müşteri siparişlerine taşındıktan sonra bu sayfa kapatılacaktır.
-          </div>
+          <p className="text-slate-600 text-sm mt-1">Yeni kayıt Veri Girişi &gt; Proje Siparişi&apos;nden girilir. Projeyi yapan, tarih ve satın alma bilgisi &quot;Düzenle&quot; ile değiştirilir.</p>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-8">
             <Kpi title="Toplam Sipariş" value={filtreliKayitlar.length} />
@@ -1163,6 +1145,12 @@ async function uretimeAktar(k: ProjectOrder) {
                   <Th>Termin</Th>
                   <Th>Müşteri</Th>
                   <Th>Proje</Th>
+                  <Th>Projeyi Yapan</Th>
+                  <Th>Başlama</Th>
+                  <Th>Bitiş</Th>
+                  <Th>Süre</Th>
+                  <Th>Tedarikçi</Th>
+                  <Th>Satın Alma</Th>
                   <Th>Ürün Tipi</Th>
                   <Th>Adet</Th>
                   <Th>Siyah Sac</Th>
@@ -1198,7 +1186,7 @@ async function uretimeAktar(k: ProjectOrder) {
   onClick={() => uretimeAktar(k)}
   className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-lg"
 >
-  Üretime Aktar
+  Üretime Al
 </button>
                       </div>
                     </td>
@@ -1208,6 +1196,12 @@ async function uretimeAktar(k: ProjectOrder) {
                     <Td>{k.termin_tarihi}</Td>
                     <Td>{k.musteri_adi}</Td>
                     <Td>{k.proje_adi}</Td>
+                    <Td>{k.proje_sorumlusu || "-"}</Td>
+                    <Td>{k.proje_baslama_tarihi || "-"}</Td>
+                    <Td>{k.proje_bitis_tarihi || "-"}</Td>
+                    <Td>{projeGunMetni(k)}</Td>
+                    <Td>{k.tedarikci || "-"}</Td>
+                    <Td>{k.satin_alma_yapildi ? "✓ Yapıldı" : "Bekliyor"}</Td>
                     <Td>{k.urun_tipi}</Td>
                     <Td>{k.urun_adeti}</Td>
                     <Td>{formatKg(k.siyah_sac_kg)}</Td>
@@ -1223,7 +1217,7 @@ async function uretimeAktar(k: ProjectOrder) {
 
                 {filtreliKayitlar.length === 0 && (
                   <tr>
-                    <td colSpan={16} className="p-6 text-center text-slate-500">
+                    <td colSpan={22} className="p-6 text-center text-slate-500">
                       Kayıt bulunamadı.
                     </td>
                   </tr>
@@ -1244,6 +1238,17 @@ async function uretimeAktar(k: ProjectOrder) {
                 <EditInput label="Sipariş Tarihi" name="proje_siparis_tarihi" type="date" value={duzenlenen.proje_siparis_tarihi} onChange={handleEditChange} />
                 <EditInput label="Termin Tarihi" name="termin_tarihi" type="date" value={duzenlenen.termin_tarihi} onChange={handleEditChange} />
                 <EditSelect label="Müşteri Adı" name="musteri_adi" value={duzenlenen.musteri_adi} secenekler={musteriListesi} onChange={handleEditChange} />
+                <div>
+                  <span className="block text-sm font-semibold text-slate-800 mb-1">Projeyi Yapan Kişi</span>
+                  <KisiSecici value={duzenlenen.proje_sorumlusu || ""} onChange={(v) => setDuzenlenen((d) => (d ? { ...d, proje_sorumlusu: v } : d))} />
+                </div>
+                <EditInput label="Projeye Başlama" name="proje_baslama_tarihi" type="date" value={duzenlenen.proje_baslama_tarihi} onChange={handleEditChange} />
+                <EditInput label={`Proje Bitişi (süre: ${projeGunMetni(duzenlenen)})`} name="proje_bitis_tarihi" type="date" value={duzenlenen.proje_bitis_tarihi} onChange={handleEditChange} />
+                <EditSelect label="Tedarikçi" name="tedarikci" value={duzenlenen.tedarikci} secenekler={tedarikciListesi} onChange={handleEditChange} />
+                <label className="flex items-center gap-2 font-semibold self-end py-3">
+                  <input type="checkbox" className="h-5 w-5" checked={!!duzenlenen.satin_alma_yapildi} onChange={(e) => setDuzenlenen({ ...duzenlenen, satin_alma_yapildi: e.target.checked })} />
+                  Satın almaları yapıldı
+                </label>
                 <EditInput label="Proje Adı" name="proje_adi" value={duzenlenen.proje_adi} onChange={handleEditChange} />
                 <EditSelect label="Ürün Tipi" name="urun_tipi" value={duzenlenen.urun_tipi} secenekler={urunListesi} onChange={handleEditChange} />
                 <EditInput label="Ürün Adeti" name="urun_adeti" type="number" value={String(duzenlenen.urun_adeti)} onChange={handleEditChange} />

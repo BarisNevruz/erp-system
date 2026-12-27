@@ -129,9 +129,13 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
-function bgOf(el: Element) {
-  const c = getComputedStyle(el).backgroundColor;
-  return !c || c === "transparent" || c === "rgba(0, 0, 0, 0)" ? "#f8fafc" : c;
+function bgOf(el: HTMLElement): string {
+  // Renk satırda değil başlık grubunda (thead) verilmiş olabilir; beyaz yazı açık zeminde kaybolmasın.
+  for (let e: HTMLElement | null = el; e && e.tagName !== "TABLE"; e = e.parentElement) {
+    const c = getComputedStyle(e).backgroundColor;
+    if (c && c !== "transparent" && c !== "rgba(0, 0, 0, 0)") return c;
+  }
+  return "#f8fafc";
 }
 
 function controlStyle(el: HTMLElement) {

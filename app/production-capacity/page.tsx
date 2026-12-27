@@ -3,7 +3,11 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
+import TakvimSeridi, { useTatiller } from "@/components/TakvimSeridi";
+import TatilCalismalari from "@/components/TatilCalismalari";
+import { GUN_RENGI, gunAciklamasi, gunTuru } from "@/lib/takvim";
 
 export default function ProductionCapacityPage() {
   const [projects, setProjects] = useState<any[]>([]);
@@ -14,11 +18,12 @@ export default function ProductionCapacityPage() {
   const [workerId, setWorkerId] = useState("");
   const [stageName, setStageName] = useState("");
   const [workDate, setWorkDate] = useState(
-    new Date().toISOString().split("T")[0]
+    tarihMetni(new Date())
   );
   const [plannedHours, setPlannedHours] = useState("");
   const [actualHours, setActualHours] = useState("");
 
+  const { harita } = useTatiller();
   const [hata, setHata] = useState("");
   const [yukleniyor, setYukleniyor] = useState(true);
 
@@ -72,6 +77,8 @@ export default function ProductionCapacityPage() {
       alert("Proje ve personel seçiniz.");
       return;
     }
+    if (!workDate) return alert("Çalışma tarihi seçiniz.");
+    if (!["is", "arife"].includes(gunTuru(workDate, harita)) && !confirm(`${workDate.split("-").reverse().join(".")}: ${gunAciklamasi(workDate, harita)}. Tatil günü çalışması olarak kaydedilsin mi?`)) return;
 
     const { error } = await supabase
       .from("production_assignments")
@@ -169,6 +176,11 @@ export default function ProductionCapacityPage() {
 
           </div>
 
+          <div className="mt-6 space-y-3">
+            <TakvimSeridi />
+            <TatilCalismalari yenile={assignments.length} />
+          </div>
+
           <div data-yaz="veri_yaz" className="grid md:grid-cols-3 gap-4 mt-8">
 
             <select
@@ -247,6 +259,10 @@ export default function ProductionCapacityPage() {
 
           </div>
 
+          {workDate && gunTuru(workDate, harita) !== "is" && (
+            <p className={`mt-3 inline-block border rounded-md px-3 py-1 text-sm font-semibold ${GUN_RENGI[gunTuru(workDate, harita)]}`}>Seçilen gün: {gunAciklamasi(workDate, harita)}</p>
+          )}
+          <div />
           <button data-yaz="veri_yaz"
             onClick={kaydet}
             className="mt-6 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl"
@@ -273,6 +289,9 @@ export default function ProductionCapacityPage() {
                   <tr key={a.id}>
                     <td className="border p-3">
                       {a.work_date}
+                      {a.work_date && gunTuru(a.work_date, harita) !== "is" && (
+                        <span className={`ml-2 border rounded px-1.5 py-0.5 text-xs whitespace-nowrap ${GUN_RENGI[gunTuru(a.work_date, harita)]}`}>{gunAciklamasi(a.work_date, harita)}</span>
+                      )}
                     </td>
 
                     <td className="border p-3">

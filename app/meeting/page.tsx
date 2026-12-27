@@ -1,9 +1,10 @@
 "use client";
 
 import Sidebar from "@/components/Sidebar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { tarihMetni } from "@/lib/takvim";
 import KisiSecici from "@/components/KisiSecici";
 import { BIRIMLER as birimler, TOPLANTI_TURLERI, TOPLANTI_YERLERI } from "@/lib/listeler";
 
@@ -11,7 +12,7 @@ import { BIRIMLER as birimler, TOPLANTI_TURLERI, TOPLANTI_YERLERI } from "@/lib/
 export default function MeetingPage() {
   const [toplantiNo, setToplantiNo] = useState("");
   const [toplantiTarihi, setToplantiTarihi] = useState(
-    new Date().toISOString().split("T")[0]
+    tarihMetni(new Date())
   );
   const [toplantiTuru, setToplantiTuru] = useState("Genel Toplantı");
   const [toplantiYeri, setToplantiYeri] = useState("");
@@ -23,7 +24,15 @@ export default function MeetingPage() {
   const [terminTarihi, setTerminTarihi] = useState("");
   const [durum, setDurum] = useState("Bekliyor");
   const [yoneticiNotu, setYoneticiNotu] = useState("");
-  const [mailBirim, setMailBirim] = useState("Üretim");
+  // Alıcılar Ayarlar'daki Mail Ayarları ve Mail Grupları listelerinden seçilir.
+  const [mailKisileri, setMailKisileri] = useState<{ id: string; name: string; email: string }[]>([]);
+  const [mailGruplari, setMailGruplari] = useState<{ id: number; group_name: string; to_mail: string; cc_mail?: string }[]>([]);
+  const [alicilar, setAlicilar] = useState<string[]>([]);
+  const [mailGrup, setMailGrup] = useState("");
+  useEffect(() => {
+    supabase.from("mail_contacts").select("id, name, email").eq("active", true).order("name", { ascending: true }).then(({ data }) => setMailKisileri(data || []));
+    supabase.from("mail_groups").select("*").eq("active", true).order("group_name", { ascending: true }).then(({ data }) => setMailGruplari(data || []));
+  }, []);
   const [loading, setLoading] = useState(false);
 
   async function kaydet() {
@@ -86,25 +95,15 @@ export default function MeetingPage() {
 
     setLoading(true);
 
-    const { data: mailler, error: mailHata } = await supabase
-      .from("mail_recipients")
-      .select("*")
-      .eq("birim", mailBirim)
-      .eq("aktif", true);
-
-    if (mailHata) {
+    const grup = mailGruplari.find((g) => String(g.id) === mailGrup);
+    const ayir = (x?: string) => String(x || "").split(/[,;]/).map((y) => y.trim()).filter(Boolean);
+    const to = [...new Set([...alicilar, ...ayir(grup?.to_mail)])].join(",");
+    const cc = ayir(grup?.cc_mail).join(",");
+    if (!to) {
       setLoading(false);
-      alert("Mail listesi alınamadı: " + mailHata.message);
+      alert("Mail gönderilecek kişi ya da grup seçiniz.");
       return;
     }
-
-    if (!mailler || mailler.length === 0) {
-      setLoading(false);
-      alert(mailBirim + " birimine ait aktif mail bulunamadı.");
-      return;
-    }
-
-    const to = mailler.map((x: any) => x.email).join(",");
 
     const html = `
       <div style="font-family:Arial;padding:20px">
@@ -130,6 +129,7 @@ export default function MeetingPage() {
       },
       body: JSON.stringify({
         to,
+        cc,
         subject: `Toplantı Kararı Bildirimi - ${toplantiNo}`,
         body: html,
       }),
@@ -306,18 +306,20 @@ export default function MeetingPage() {
             </div>
 
             <div className="md:col-span-4">
-              <label className="font-bold text-slate-800">
-                Mail Gönderilecek Birim
-              </label>
-              <select
-                value={mailBirim}
-                onChange={(e) => setMailBirim(e.target.value)}
-                className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 mt-2"
-              >
-                {birimler.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
+              <span className="font-bold text-slate-800">Mail Gönderilecek Kişiler</span>
+              <select value={mailGrup} onChange={(e) => setMailGrup(e.target.value)} aria-label="Mail grubu" className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-2 mt-2">
+                <option value="">Grup seçilmedi</option>
+                {mailGruplari.map((g) => <option key={g.id} value={String(g.id)}>{g.group_name} grubu</option>)}
               </select>
+              <div className="flex flex-wrap gap-2 mt-2 max-h-40 overflow-y-auto">
+                {mailKisileri.map((k) => (
+                  <label key={k.id} title={k.email} className="inline-flex items-center gap-1.5 border border-slate-300 rounded-md px-2 py-1 text-sm">
+                    <input type="checkbox" checked={alicilar.includes(k.email)} onChange={() => setAlicilar((l) => (l.includes(k.email) ? l.filter((x) => x !== k.email) : [...l, k.email]))} />
+                    {k.name}
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-slate-600 mt-1">Listede yoksa Ayarlar &gt; Mail Ayarları&apos;ndan ekleyin.</p>
             </div>
           </div>
 
