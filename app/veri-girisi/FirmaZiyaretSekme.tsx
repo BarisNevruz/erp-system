@@ -12,6 +12,9 @@ import {
   ZIYARET_GRUPLARI,
   ZIYARET_TURLERI,
   esc,
+  kisilerAyir,
+  kisilerBirlestir,
+  kisiSatirlari,
   raporPdf,
   raporWord,
   tarihTr,
@@ -110,6 +113,21 @@ export default function FirmaZiyaretSekme() {
     getSession().then((s: any) => setKullanici(String(s?.user?.name || s?.user?.email || "")));
   }, []);
 
+  function kisiYaz(liste: { ad: string; unvan: string }[]) {
+    setForm((f) => ({ ...f, ...kisilerBirlestir(liste.length ? liste : [{ ad: "", unvan: "" }]) }));
+  }
+  function kisiDegistir(i: number, yeni: { ad: string; unvan: string }) {
+    const l = kisilerAyir(form);
+    l[i] = yeni;
+    kisiYaz(l);
+  }
+  function kisiEkle() {
+    kisiYaz([...kisilerAyir(form), { ad: "", unvan: "" }]);
+  }
+  function kisiSil(i: number) {
+    kisiYaz(kisilerAyir(form).filter((_, j) => j !== i));
+  }
+
   function alan<K extends keyof Ziyaret>(k: K, v: Ziyaret[K]) {
     setForm((f) => ({ ...f, [k]: v }));
   }
@@ -129,6 +147,7 @@ export default function FirmaZiyaretSekme() {
       if (["id", "created_at", "olusturan", "taslak"].includes(k)) return;
       temiz[k] = v === "" ? null : v;
     });
+    Object.assign(temiz, kisilerBirlestir(kisilerAyir(form), true));
     temiz.firma_adi = form.firma_adi.trim() || (taslak ? "(Firma yazılmadı)" : "");
     temiz.taslak = taslak;
     return temiz;
@@ -356,7 +375,7 @@ export default function FirmaZiyaretSekme() {
             Firma: z.firma_adi,
             Tür: z.ziyaret_turu || "",
             Durum: z.durum || "",
-            "Görüşülen": z.firma_yetkilisi || "",
+            "Görüşülen": kisiSatirlari(z).join("; "),
             Amaç: z.ziyaret_amaci || "",
             "Görüşme özeti": z.gorusme_ozeti || "",
             "Alınan kararlar": z.alinan_kararlar || "",
@@ -466,13 +485,22 @@ export default function FirmaZiyaretSekme() {
                 <input className={KUTU} value={form.ziyaret_amaci || ""} onChange={(e) => alan("ziyaret_amaci", e.target.value)} placeholder="Örn. Yeni dorse teklifi görüşmesi, teslimat sonrası memnuniyet" />
               </div>
 
-              <div>
-                <label className={ETIKET}>Görüşülen kişi (firmadan)</label>
-                <input className={KUTU} value={form.firma_yetkilisi || ""} onChange={(e) => alan("firma_yetkilisi", e.target.value)} />
-              </div>
-              <div>
-                <label className={ETIKET}>Unvanı</label>
-                <input className={KUTU} value={form.yetkili_unvani || ""} onChange={(e) => alan("yetkili_unvani", e.target.value)} />
+              <div className="md:col-span-3">
+                <label className={ETIKET}>Görüşülen kişiler (firmadan)</label>
+                <div className="space-y-2">
+                  {kisilerAyir(form).map((k, i, tum) => (
+                    <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2">
+                      <input className={KUTU} placeholder="Ad soyad" value={k.ad} onChange={(e) => kisiDegistir(i, { ...k, ad: e.target.value })} />
+                      <input className={KUTU} placeholder="Unvanı" value={k.unvan} onChange={(e) => kisiDegistir(i, { ...k, unvan: e.target.value })} />
+                      <button type="button" onClick={() => kisiSil(i)} disabled={tum.length === 1 && !k.ad && !k.unvan} className="px-3 py-2 rounded-lg border border-red-300 text-red-700 text-sm disabled:opacity-40">
+                        Kaldır
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" onClick={kisiEkle} className="mt-2 px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold">
+                  + Kişi ekle
+                </button>
               </div>
               <div>
                 <label className={ETIKET}>Telefon</label>
@@ -630,7 +658,7 @@ export default function FirmaZiyaretSekme() {
                         <td className="font-semibold">{z.firma_adi}</td>
                         <td>{z.ziyaret_turu}</td>
                         <td>{z.taslak ? <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-semibold">Taslak</span> : z.durum}</td>
-                        <td>{z.firma_yetkilisi}</td>
+                        <td className="whitespace-pre-line">{kisiSatirlari(z).join("\n")}</td>
                         <td>{z.ziyaret_amaci}</td>
                         <td>
                           <div className="flex flex-wrap gap-1">

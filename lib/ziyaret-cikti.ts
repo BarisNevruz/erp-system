@@ -58,6 +58,31 @@ export const ZIYARET_GRUPLARI: { grup: string; turler: string[] }[] = [
   },
   { grup: "Diğer", turler: ["Fuar / etkinlik", "Diğer"] },
 ];
+export type Gorusulen = { ad: string; unvan: string };
+
+/** Görüşülen kişiler iki alanda satır satır tutulur (firma_yetkilisi: adlar, yetkili_unvani: unvanlar; aynı sırada). Eski tek kişilik kayıtlar aynen çalışır. */
+export function kisilerAyir(z: { firma_yetkilisi?: string | null; yetkili_unvani?: string | null }): Gorusulen[] {
+  const adlar = String(z.firma_yetkilisi ?? "").split("\n");
+  const unvanlar = String(z.yetkili_unvani ?? "").split("\n");
+  const n = Math.max(adlar.length, unvanlar.length);
+  return Array.from({ length: n }, (_, i) => ({ ad: adlar[i] ?? "", unvan: unvanlar[i] ?? "" }));
+}
+
+export function kisilerBirlestir(liste: Gorusulen[], bosAt = false): { firma_yetkilisi: string; yetkili_unvani: string } {
+  const l = bosAt ? liste.filter((k) => k.ad.trim() || k.unvan.trim()) : liste;
+  return {
+    firma_yetkilisi: l.map((k) => k.ad.replace(/\n/g, " ").trim()).join("\n"),
+    yetkili_unvani: l.map((k) => k.unvan.replace(/\n/g, " ").trim()).join("\n"),
+  };
+}
+
+/** "Ad - Unvan" satırları (boş olanlar atlanır). */
+export function kisiSatirlari(z: { firma_yetkilisi?: string | null; yetkili_unvani?: string | null }): string[] {
+  return kisilerAyir(z)
+    .filter((k) => k.ad.trim() || k.unvan.trim())
+    .map((k) => [k.ad.trim(), k.unvan.trim()].filter(Boolean).join(" - "));
+}
+
 export const ZIYARET_TURLERI = ZIYARET_GRUPLARI.flatMap((g) => g.turler);
 export const ZIYARET_DURUMLARI = ["Planlandı", "Yapıldı", "Ertelendi", "İptal"];
 
@@ -103,7 +128,7 @@ ${satir("Ziyaret türü", metin(z.ziyaret_turu))}
 ${satir("Durum", metin(z.durum))}
 ${satir("Ziyaret yeri", metin(z.ziyaret_yeri))}
 ${satir("Ziyaret amacı", metin(z.ziyaret_amaci))}
-${satir("Görüşülen kişi", metin([z.firma_yetkilisi, z.yetkili_unvani].filter(Boolean).join(" - ")))}
+${satir("Görüşülen kişiler", metin(kisiSatirlari(z).join("\n")))}
 ${satir("Telefon / e-posta", metin([z.yetkili_telefon, z.yetkili_mail].filter(Boolean).join(" · ")))}
 ${satir("Katılanlar (bizden)", metin(z.katilanlar))}
 </table>
@@ -205,7 +230,7 @@ export function ziyaretWhatsappMetni(z: Ziyaret) {
     s("Durum", z.durum) +
     s("Yer", z.ziyaret_yeri) +
     s("Amaç", z.ziyaret_amaci) +
-    s("Görüşülen", [z.firma_yetkilisi, z.yetkili_unvani].filter(Boolean).join(" - ")) +
+    (kisiSatirlari(z).length ? `Görüşülen:\n${kisiSatirlari(z).map((x) => "- " + x).join("\n")}\n` : "") +
     s("Katılanlar", z.katilanlar) +
     (z.gorusme_ozeti ? `\n*Görüşme özeti*\n${z.gorusme_ozeti}\n` : "") +
     (z.alinan_kararlar ? `\n*Alınan kararlar*\n${z.alinan_kararlar}\n` : "") +
@@ -237,7 +262,7 @@ export function raporGovde(liste: Ziyaret[]) {
   const tablo = `<table><thead><tr><th>Tarih</th><th>Firma</th><th>Tür</th><th>Durum</th><th>Görüşülen</th><th>Amaç</th><th>Alınan kararlar</th></tr></thead><tbody>${liste
     .map(
       (z) =>
-        `<tr><td>${tarihTr(z.ziyaret_tarihi)}</td><td>${esc(z.firma_adi)}</td><td>${esc(z.ziyaret_turu)}</td><td>${esc(z.durum)}</td><td>${esc(z.firma_yetkilisi)}</td><td>${esc(z.ziyaret_amaci)}</td><td>${metin(z.alinan_kararlar)}</td></tr>`
+        `<tr><td>${tarihTr(z.ziyaret_tarihi)}</td><td>${esc(z.firma_adi)}</td><td>${esc(z.ziyaret_turu)}</td><td>${esc(z.durum)}</td><td>${metin(kisiSatirlari(z).join("\n"))}</td><td>${esc(z.ziyaret_amaci)}</td><td>${metin(z.alinan_kararlar)}</td></tr>`
     )
     .join("")}</tbody></table>`;
   return `<p><b>${liste.length}</b> ziyaret</p>
