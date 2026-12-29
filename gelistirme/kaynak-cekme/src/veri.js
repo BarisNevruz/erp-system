@@ -1,0 +1,40 @@
+/* Senaryolar, doğrulama verileri, standartlar, atölye bilgileri */
+export const KAYNAK = {
+  seong: ["Seong 2019, Materials 12(9) 1435: çok pasolu alın kaynağında açısal çekme", "https://pmc.ncbi.nlm.nih.gov/articles/PMC6539453"],
+  malz: ["Materials 2020 (PMC7142524): çelik, paslanmaz ve alüminyumda açısal çekme ölçümleri", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7142524"],
+  loose: ["Dr. Loose 2013: S355 T birleşimlerinde çarpılma analizi", "https://dr-loose-gmbh.de/onewebmedia/2013-Distortion-Analysis.pdf"],
+  osaka: ["PMC4168243: 9 mm köşe kaynağı ve nervürlü panel, ters analiz", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4168243/"],
+  aws: ["AWS Welding Journal, Kasım 2014 (s421): 1219 mm panellerde ölçülen çekme ve burkulma", "https://s3.amazonaws.com/WJ-www.aws.org/supplement/WJ_2014_11_s421.pdf"],
+  tig: ["PMC6337268: 2,5 mm sacda TIG kaynağı, ölçülen düzlem dışı çarpılma", "https://pmc.ncbi.nlm.nih.gov/articles/PMC6337268/"],
+  twi33: ["TWI Job Knowledge 33: çekme türleri ve payları", "https://twi-global.com/technical-knowledge/job-knowledge/distortion-types-and-causes-033"],
+  twi35: ["TWI Job Knowledge 35: ters açı, ön eğme ve sabitleme", "https://www.twi-global.com/technical-knowledge/job-knowledge/distortion-prevention-by-pre-setting-pre-bending-or-use-of-restraint-035"],
+  twi36: ["TWI Job Knowledge 36: punta, sırt sırta bağlama, kaynak sırası", "https://www.twi-global.com/technical-knowledge/job-knowledge/distortion-control-prevention-by-fabrication-techniques-036"],
+  iccs: ["ICCES 2008: büyük çelik yapılarda çekme formülleri ve büzülme kuvveti (F = 0,2·Q)", "https://www.flair.monash.edu.au/intranet/proceedings/icces08/paper/499.pdf"],
+  nptel: ["NPTEL Welding Metallurgy, ders 43: tutulan köşe kaynakta açı (C = t⁴/(1+w/5))", "http://www.digimat.in/nptel/courses/video/113107092/lec43.pdf"],
+  cold: ["Int. J. Adv. Manuf. Technol. 2019: mengene yeri ve sökme zamanının etkisi", "https://link.springer.com/article/10.1007/s00170-019-03874-0"],
+  iso13920: ["ISO 13920:2023 kaynaklı yapılarda genel toleranslar", "https://www.iso.org/standard/86032.html"],
+  punta: ["TWI Job Knowledge 131: EN 1090-2 imalat şartları", "https://www.twi-global.com/technical-knowledge/job-knowledge/fabrication-requirements-of-bs-en-1090-part-2-131"],
+  lincoln: ["Lincoln Electric: fazla kaynak yapmanın etkisi", "https://www.lincolnelectric.com/en/welding-and-cutting-resource-center/process-and-theory/reducing-your-welding-costs"],
+};
+export const STANDART = [
+  ["ISO 13920", "Kaynaklı parçada izin verilen eğrilik ve ölçü sapması (E, F, G, H ve A, B, C, D sınıfları)", "Sonucun UYGUN / UYGUN DEĞİL kararı bununla verilir. Sınıfı 3. adımda seçersiniz.", "iso13920"],
+  ["EN 1090-2", "Çelik yapıların imalat şartları; punta boyu, sıra ve kontrol", "Punta boyu: kalın parçanın 4 katı veya 50 mm, hangisi küçükse.", "punta"],
+  ["EN 1011-1, ISO/TR 17671-1", "Ark kaynağı genel kuralları, ısı girdisi hesabı", "Q = k × U × I × 60 / hız. k: MIG/MAG ve elektrot 0,8; TIG 0,6; tozaltı 1,0."],
+  ["EN 1011-2", "Ferritik çeliklerin kaynağı, ön ısıtma", "Kalın ya da yüksek dayanımlı çelikte sıkı tutmadan önce ön ısıtmaya bakın (Kaynaklı İmalat Paketi hesaplar)."],
+  ["ISO 9692-1", "Çelikte kaynak ağzı ölçüleri", "Otomatik ağız seçimi: 4 mm'ye kadar düz, 16 mm'ye kadar V, üstü X."],
+  ["ISO 5817", "Kaynak kusurları için kalite düzeyleri (B, C, D)", "Program dikiş kusurunu hesaplamaz, dikişi bu standarda göre muayene edin."],
+  ["ISO 4063", "Kaynak yöntemlerinin numaraları (135 MAG, 141 TIG...)", "Yöntem listesindeki numaralar bundan gelir."],
+  ["ISO 15609-1, ISO 15614-1", "Kaynak yöntem şartnamesi (WPS) ve yöntem sınavı", "Akım, gerilim ve hızı biliyorsanız WPS'ten alıp elle girin."],
+  ["ISO 9606-1", "Elle kaynak yapan kaynakçının belgesi", "\"Elle kaynak\" seçilince geçerlidir."],
+  ["ISO 14732", "Robot ve otomatik kaynak operatörünün belgesi", "\"Robot\" seçilince geçerlidir."],
+  ["AWS D1.1", "Amerikan çelik yapı kaynak kodu", "Otomatik köşe dikişi ölçüsü bu kodun en küçük dikiş tablosuna dayanır (6 mm'ye kadar 3, 13'e kadar 5, 19'a kadar 6, üstü 8 mm)."],
+];
+export const SENARYO = [
+  { ad: "8 mm sac üstüne dik levha", ne: "Atölyede en sık yapılan iş. Tabanın kenarları kalkar.", s: { sablon: "t" }, bak: "Önce \"Serbest\", sonra \"Sökünce\" düğmesine basın. Kalkma yarıdan fazla azalmalı." },
+  { ad: "10 mm iki sacı uç uca", ne: "V ağızlı dikiş, sac çatı gibi kırılır.", s: { sablon: "alin" }, bak: "2. adımda ağzı X yapın: açılma yaklaşık yarıya iner." },
+  { ad: "Treyler ana kirişi (I, 6 m)", ne: "Üst başlık ince: kenarları gövdeye doğru kapanır.", s: { sablon: "ikiris", olc: { L: 6000, h: 400, b1: 150, k1: 16, b2: 150, k2: 8, tw: 8 } }, bak: "6 metreyi birkaç mengene tutamaz, eğrilik pek azalmaz. \"Ne yapmalı?\" kutusundaki ters açıya bak." },
+  { ad: "Taban sacı: 3 mm nervürlü panel", ne: "İnce sac dalgalanır (burkulma).", s: { sablon: "panel", olc: { t: 3, tn: 4 } }, bak: "Burkulma uyarısı çıkmalı. 2. adımda \"Dolu dikiş\" değerini 40 yapın, uyarı azalır." },
+  { ad: "Boruya flanş", ne: "Flanş külah gibi eğilir, conta yüzeyi bozulur.", s: { sablon: "flans" }, bak: "Flanş kalınlığını 14'ten 8'e indirin, eğilmenin arttığını görün." },
+  { ad: "Kalın köşe: 25 mm taban", ne: "Kalın sac az kalkar ama mengeneye çok yük biner.", s: { sablon: "t", olc: { t1: 25, t2: 20, W: 400, e: 200 } }, bak: "\"Ne yapmalı?\" kutusunda gereken kuvvet yazar. 4. adımda \"Mengene gücü\" kutusuna o sayıyı yazın, eğriliğin azaldığını görün." },
+  { ad: "Kendi parçan: basamaklı braket", ne: "Kutucukları ölçüyle dizerek parça kurma.", s: { sablon: "serbest", kutu: [{ ad: "Taban", x: 0, y: 0, z: 0, dx: 400, dy: 250, dz: 10 }, { ad: "Dik levha", x: 0, y: 121, z: 10, dx: 400, dy: 8, dz: 140 }, { ad: "Yan kulak", x: 196, y: 129, z: 10, dx: 8, dy: 110, dz: 100 }] }, bak: "Dikiş yerlerini program kendisi bulur: 3 dikiş görmelisiniz." },
+];
