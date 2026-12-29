@@ -74,6 +74,11 @@ export default function FirmaZiyaretSekme() {
   const [ekSayilari, setEkSayilari] = useState<Record<string, number>>({});
   const [onizle, setOnizle] = useState<{ z: Kayit; html: string } | null>(null);
   const [waDosyalar, setWaDosyalar] = useState<File[]>([]);
+  const [waSecili, setWaSecili] = useState<boolean[]>([]);
+  const [waMetin, setWaMetin] = useState(true);
+  const [waBilgi, setWaBilgi] = useState("");
+  const waOnizleme = useMemo(() => waDosyalar.map((f) => URL.createObjectURL(f)), [waDosyalar]);
+  useEffect(() => () => waOnizleme.forEach((u) => URL.revokeObjectURL(u)), [waOnizleme]);
   const sonKayit = useRef("");
   const olusturuyor = useRef<Promise<string> | null>(null);
 
@@ -83,7 +88,7 @@ export default function FirmaZiyaretSekme() {
   const [bas, setBas] = useState("");
   const [bit, setBit] = useState("");
 
-  const [mail, setMail] = useState<{ z: Kayit; to: string; cc: string; konu: string; not: string } | null>(null);
+  const [mail, setMail] = useState<{ z: Kayit; to: string; cc: string; konu: string; not: string; foto: boolean } | null>(null);
   const [wa, setWa] = useState<{ z: Kayit; tel: string } | null>(null);
   const [gonderiyor, setGonderiyor] = useState(false);
 
@@ -329,6 +334,7 @@ export default function FirmaZiyaretSekme() {
       cc: "",
       konu: `Firma Ziyaret Raporu - ${z.firma_adi} - ${tarihTr(z.ziyaret_tarihi)}`,
       not: "",
+      foto: true,
     });
   }
 
@@ -342,7 +348,7 @@ export default function FirmaZiyaretSekme() {
     const gomulu: { name: string; contentType: string; contentBytes: string; contentId: string }[] = [];
     let toplam = 0;
     for (const e of tumEkler) {
-      if (resimMi(e)) {
+      if (mail.foto && resimMi(e)) {
         const ic = await ekIcerik(e.id);
         if (ic) {
           const k = await resimKucult(ic.base64, ic.tur, 1000, 0.75);
@@ -359,7 +365,7 @@ export default function FirmaZiyaretSekme() {
     }
     const govde =
       (mail.not.trim() ? `<p>${esc(mail.not).replace(/\n/g, "<br>")}</p>` : "") +
-      `<div style="font-family:Arial,sans-serif;font-size:13px"><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2f7}.kutu{border:1px solid #cbd5e1;padding:7px 9px}h2{font-size:14px;margin:14px 0 4px}</style>${ziyaretGovde(mail.z, mailEkleri, true)}</div>`;
+      `<div style="font-family:Arial,sans-serif;font-size:13px"><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2f7}.kutu{border:1px solid #cbd5e1;padding:7px 9px}h2{font-size:14px;margin:14px 0 4px}</style>${ziyaretGovde(mail.z, mailEkleri, true, "word")}</div>`;
     try {
       const res = await fetch("/api/send-mail", {
         method: "POST",
@@ -381,6 +387,9 @@ export default function FirmaZiyaretSekme() {
   async function waAc(z: Kayit) {
     setWa({ z, tel: z.yetkili_telefon || "" });
     setWaDosyalar([]);
+    setWaSecili([]);
+    setWaMetin(true);
+    setWaBilgi("");
     // Fotoğraflar önceden hazırlanır; paylaşım düğmesine basılınca hemen kullanılır.
     const dosyalar: File[] = [];
     for (const e of await ekleriGetir(z.id)) {
@@ -391,30 +400,72 @@ export default function FirmaZiyaretSekme() {
       dosyalar.push(new File([k.blob], e.dosya_adi.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }));
     }
     setWaDosyalar(dosyalar);
+    setWaSecili(dosyalar.map(() => true));
   }
 
+  const waSeciliDosya = waDosyalar.filter((_, i) => waSecili[i]);
   const waPaylasabilir =
-    waDosyalar.length > 0 && typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: waDosyalar });
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    (waSeciliDosya.length === 0 || (typeof navigator.canShare === "function" && navigator.canShare({ files: waSeciliDosya })));
+  const waSecimVar = waMetin || waSeciliDosya.length > 0;
 
-  function waFotoPaylas() {
+  /** Telefon: seçilen yazı ve/veya fotoğrafları paylaşım menüsünden WhatsApp'a gönderir. */
+  function waPaylas() {
+    if (!wa || !waSecimVar) return;
+    navigator
+      .share({
+        ...(waSeciliDosya.length ? { files: waSeciliDosya } : {}),
+        ...(waMetin ? { text: ziyaretWhatsappMetni(wa.z) } : {}),
+      })
+      .catch(() => {
+        /* kullanıcı vazgeçti */
+      });
+  }
+
+  function waGonder() {
     if (!wa) return;
-    navigator.share({ files: waDosyalar, text: ziyaretWhatsappMetni(wa.z) }).catch(() => {
-      /* kullanıcı vazgeçti */
+    const no = whatsappNumara(wa.tel);
+    if (wa.tel.trim() && !no) return alert("Telefon numarası anlaşılamadı. Örnek: 0532 123 45 67");
+    const metin = waMetin ? `?text=${encodeURIComponent(ziyaretWhatsappMetni(wa.z))}` : "";
+    window.open(`https://wa.me/${no}${metin}`, "_blank");
+  }
+
+  /** Bilgisayar: fotoğrafı panoya koyar; WhatsApp Web'de sohbete Ctrl+V ile yapıştırılır. */
+  async function waFotoKopyala(i: number) {
+    try {
+      const bmp = await createImageBitmap(waDosyalar[i]);
+      const cv = document.createElement("canvas");
+      cv.width = bmp.width;
+      cv.height = bmp.height;
+      cv.getContext("2d")?.drawImage(bmp, 0, 0);
+      const png: Blob | null = await new Promise((r) => cv.toBlob(r, "image/png"));
+      if (!png) throw new Error("png");
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      setWaBilgi(`${i + 1}. fotoğraf kopyalandı. WhatsApp'ta sohbeti açıp Ctrl+V ile yapıştırın.`);
+    } catch {
+      setWaBilgi("Bu tarayıcı fotoğrafı panoya kopyalayamadı. 'Seçili fotoğrafları indir' ile kaydedip WhatsApp'a sürükleyin.");
+    }
+  }
+
+  function waFotolariIndir() {
+    waSeciliDosya.forEach((f, i) => {
+      setTimeout(() => {
+        const u = URL.createObjectURL(f);
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = f.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 3000);
+      }, i * 300);
     });
   }
 
   async function onizleAc(z: Kayit) {
     const ekler = await ekleriGetir(z.id);
     setOnizle({ z, html: ziyaretGovde(z, ekler, true) });
-  }
-
-  function waGonder() {
-    if (!wa) return;
-    const metin = encodeURIComponent(ziyaretWhatsappMetni(wa.z));
-    const no = whatsappNumara(wa.tel);
-    if (wa.tel.trim() && !no) return alert("Telefon numarası anlaşılamadı. Örnek: 0532 123 45 67");
-    window.open(`https://wa.me/${no}?text=${metin}`, "_blank");
-    setWa(null);
   }
 
   function excel() {
@@ -775,6 +826,9 @@ export default function FirmaZiyaretSekme() {
               <label className={ETIKET}>Mesajın başına not (isteğe bağlı)</label>
               <textarea rows={3} className={KUTU} value={mail.not} onChange={(e) => setMail({ ...mail, not: e.target.value })} placeholder="Merhaba, ziyaretimizin özeti aşağıdadır." />
             </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={mail.foto} onChange={(e) => setMail({ ...mail, foto: e.target.checked })} /> Fotoğrafları mailin içine ekle
+            </label>
             <p className="text-xs text-slate-500">Ziyaret formunun tamamı mail gövdesine eklenir. Mail, Microsoft hesabınızdan gider.</p>
             <div className="flex justify-end gap-2">
               <button onClick={() => setMail(null)} className={`${DUGME} bg-slate-500`}>Vazgeç</button>
@@ -786,24 +840,67 @@ export default function FirmaZiyaretSekme() {
 
       {wa && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]">
-          <div className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-3 text-slate-900">
+          <div className="bg-white rounded-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto p-6 space-y-3 text-slate-900">
             <h3 className="text-lg font-bold">WhatsApp ile gönder</h3>
             <div>
               <label className={ETIKET}>Telefon (boş bırakırsanız WhatsApp'ta kişiyi kendiniz seçersiniz)</label>
               <input type="tel" className={KUTU} value={wa.tel} onChange={(e) => setWa({ ...wa, tel: e.target.value })} placeholder="0532 123 45 67" />
             </div>
-            {waDosyalar.length > 0 && (
-              <p className="text-xs text-slate-600">
-                {waDosyalar.length} fotoğraf hazır. {waPaylasabilir ? 'Telefonda "Fotoğraflarla gönder"e basıp WhatsApp\'ı seçin.' : "Bu cihaz WhatsApp'a fotoğraf eklemeyi desteklemiyor; metin açılır, fotoğrafları ziyaret ekranından kaydedip WhatsApp'a ekleyebilirsiniz."}
-              </p>
-            )}
-            <pre className="whitespace-pre-wrap text-xs bg-slate-50 border border-slate-200 rounded-lg p-3 max-h-56 overflow-y-auto">{ziyaretWhatsappMetni(wa.z)}</pre>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => setWa(null)} className={`${DUGME} bg-slate-500`}>Vazgeç</button>
-              {waPaylasabilir && (
-                <button onClick={waFotoPaylas} className={`${DUGME} bg-green-700`}>Fotoğraflarla gönder</button>
+
+            <div>
+              <p className={ETIKET}>Ne gönderilsin?</p>
+              <label className="flex items-center gap-2 text-sm mb-2">
+                <input type="checkbox" checked={waMetin} onChange={(e) => setWaMetin(e.target.checked)} /> Ziyaret yazısı
+              </label>
+              {waDosyalar.length > 0 ? (
+                <>
+                  <div className="flex flex-wrap gap-3 mb-1 text-sm">
+                    <button type="button" onClick={() => setWaSecili(waDosyalar.map(() => true))} className="underline">Tüm fotoğrafları seç</button>
+                    <button type="button" onClick={() => setWaSecili(waDosyalar.map(() => false))} className="underline">Hiçbirini seçme</button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {waDosyalar.map((f, i) => (
+                      <div key={i} className={`border rounded-lg p-1 text-xs ${waSecili[i] ? "border-green-600" : "border-slate-200 opacity-60"}`}>
+                        <label className="block cursor-pointer">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={waOnizleme[i]} alt="" className="w-full h-20 object-cover rounded" />
+                          <span className="flex items-center gap-1 mt-1">
+                            <input type="checkbox" checked={!!waSecili[i]} onChange={(e) => setWaSecili((l) => l.map((v, j) => (j === i ? e.target.checked : v)))} /> Fotoğraf {i + 1}
+                          </span>
+                        </label>
+                        {!waPaylasabilir && (
+                          <button type="button" onClick={() => waFotoKopyala(i)} className="mt-1 w-full px-1 py-1 rounded bg-slate-100 border border-slate-300">Panoya kopyala</button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500">Bu ziyarette fotoğraf yok veya yükleniyor.</p>
               )}
-              <button onClick={waGonder} className={`${DUGME} bg-green-600`}>WhatsApp'ı aç (yalnız metin)</button>
+            </div>
+
+            {waMetin && <pre className="whitespace-pre-wrap text-xs bg-slate-50 border border-slate-200 rounded-lg p-3 max-h-40 overflow-y-auto">{ziyaretWhatsappMetni(wa.z)}</pre>}
+
+            <p className="text-xs text-slate-600">
+              {waPaylasabilir
+                ? 'Telefonda "Seçilenleri gönder"e basıp WhatsApp\'ı seçin; yazı ve fotoğraflar birlikte gider.'
+                : "Bilgisayarda WhatsApp bağlantısı yalnız yazı taşır. Fotoğraf için: her fotoğrafın altındaki 'Panoya kopyala'ya basıp WhatsApp Web'de sohbete yapıştırın (Ctrl+V) veya seçili fotoğrafları indirip sürükleyin."}
+            </p>
+            {waBilgi && <p className="text-xs text-green-800 bg-green-50 border border-green-200 rounded p-2">{waBilgi}</p>}
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <button onClick={() => setWa(null)} className={`${DUGME} bg-slate-500`}>Vazgeç</button>
+              {waPaylasabilir ? (
+                <button onClick={waPaylas} disabled={!waSecimVar} className={`${DUGME} bg-green-700 disabled:opacity-50`}>Seçilenleri gönder</button>
+              ) : (
+                <>
+                  {waSeciliDosya.length > 0 && (
+                    <button onClick={waFotolariIndir} className={`${DUGME} bg-slate-700`}>Seçili fotoğrafları indir</button>
+                  )}
+                  <button onClick={waGonder} className={`${DUGME} bg-green-600`}>{waMetin ? "WhatsApp'ı aç (yazıyla)" : "WhatsApp'ı aç"}</button>
+                </>
+              )}
             </div>
           </div>
         </div>

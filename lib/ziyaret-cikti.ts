@@ -112,13 +112,24 @@ function eklerHtml(ekler: Ek[] | undefined, resimle: boolean, mod: "pdf" | "word
   if (!ekler || !ekler.length) return "";
   const resimler = resimle ? ekler.filter((e) => resimMi(e) && e.url) : [];
   const digerleri = ekler.filter((e) => !resimler.includes(e));
-  return `<h2>Ekler (${ekler.length})</h2>` +
-    (resimler.length
-      ? `<div>${resimler.map((e) => mod === "word"
-            ? `<p><img src="${esc(e.url)}" alt="${esc(e.dosya_adi)}" width="420"><br><small>${esc(e.dosya_adi)}</small></p>`
-            : `<img src="${esc(e.url)}" alt="${esc(e.dosya_adi)}" style="width:48%;margin:1%;border:1px solid #cbd5e1;vertical-align:top">`).join("")}</div>`
-      : "") +
-    (digerleri.length ? `<ul>${digerleri.map((e) => `<li>${esc(e.dosya_adi)}</li>`).join("")}</ul>` : "");
+  // Fotoğraflar satırda 3 tane, eşit boyda küçük resimler; dosya adı yazılmaz.
+  const hucre = (e: Ek) =>
+    `<td style="border:none;padding:3px;width:33%;vertical-align:top;text-align:center">` +
+    (mod === "word"
+      ? `<img src="${esc(e.url)}" alt="" width="200">`
+      : `<img src="${esc(e.url)}" alt="" style="width:100%;border:1px solid #cbd5e1;display:block">`) +
+    `</td>`;
+  let izgara = "";
+  for (let i = 0; i < resimler.length; i += 3) {
+    const satir = resimler.slice(i, i + 3);
+    while (satir.length < 3) satir.push(null as unknown as Ek);
+    izgara += `<tr>${satir.map((e) => (e ? hucre(e) : `<td style="border:none;width:33%"></td>`)).join("")}</tr>`;
+  }
+  return (
+    `<h2>Ekler (${ekler.length})</h2>` +
+    (izgara ? `<table style="width:100%;border-collapse:collapse;border:none;table-layout:fixed"><tbody>${izgara}</tbody></table>` : "") +
+    (digerleri.length ? `<ul>${digerleri.filter((e) => !resimMi(e)).map((e) => `<li>${esc(e.dosya_adi)}</li>`).join("")}</ul>` : "")
+  );
 }
 
 export function ziyaretGovde(z: Ziyaret, ekler?: Ek[], resimle = false, mod: "pdf" | "word" = "pdf") {
