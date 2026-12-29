@@ -8,6 +8,7 @@ const SEKMELER: Sekme[] = [
   { anahtar: "gunluk-faaliyet", baslik: "Günlük Faaliyet", simge: "🗓️", yukle: () => import("@/app/daily/page"), yetkiler: ["uretim_yaz"] },
   { anahtar: "uretim-ilerlemesi", baslik: "Üretim İlerlemesi", simge: "📈", yukle: () => import("@/app/production-progress/page"), yetkiler: ["uretim_yaz"] },
   { anahtar: "uretim-asamalari", baslik: "Üretim Aşamaları", simge: "🔧", yukle: () => import("@/app/production-stages/page"), yetkiler: ["uretim_yaz"] },
+  { anahtar: "firma-ziyareti", baslik: "Firma Ziyareti", simge: "🏢", yukle: () => import("@/app/veri-girisi/FirmaZiyaretSekme"), yetkiler: ["veri_yaz"] },
   { anahtar: "excel-aktarimi", baslik: "Excel Aktarımı", simge: "📥", yukle: () => import("@/app/excel-aktar/page"), yetkiler: ["excel_yukle"] },
 ];
 

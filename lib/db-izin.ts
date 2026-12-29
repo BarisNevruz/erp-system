@@ -29,7 +29,7 @@ export const TABLOLAR = new Set([
   "production_area_entries", "production_assignments", "production_plan_tasks",
   "production_progress", "production_projects", "production_tracking", "production_workers",
   "profil_kesim_hesaplar", "profiles", "project_orders", "sac_siparisleri", "ek_kesimler",
-  "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi",
+  "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi", "firma_ziyaretleri",
 ]);
 
 // uretim_yaz yetkisinin yazabildiği tablolar ve eylemler: günlük faaliyet, üretim aşama kaydı.

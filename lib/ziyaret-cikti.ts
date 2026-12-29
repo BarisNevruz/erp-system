@@ -1,0 +1,199 @@
+// Firma ziyareti çıktıları: PDF (yazdırma), Word (.doc), WhatsApp metni, mail gövdesi, rapor.
+import { IMZA_CSS, IMZA_HTML } from "./imza";
+import { disaAktarmaIzni } from "./yetki-istemci";
+
+export type Ziyaret = {
+  id?: string;
+  ziyaret_no?: string | null;
+  firma_adi: string;
+  ziyaret_tarihi: string;
+  baslangic_saati?: string | null;
+  bitis_saati?: string | null;
+  ziyaret_turu?: string | null;
+  ziyaret_yeri?: string | null;
+  ziyaret_amaci?: string | null;
+  firma_yetkilisi?: string | null;
+  yetkili_unvani?: string | null;
+  yetkili_telefon?: string | null;
+  yetkili_mail?: string | null;
+  katilanlar?: string | null;
+  gorusme_ozeti?: string | null;
+  alinan_kararlar?: string | null;
+  aksiyonlar?: string | null;
+  sonraki_ziyaret?: string | null;
+  durum?: string | null;
+  olusturan?: string | null;
+};
+
+export const ZIYARET_TURLERI = ["Müşteri", "Potansiyel müşteri", "Tedarikçi", "Servis / Teknik", "Fuar / Etkinlik", "Diğer"];
+export const ZIYARET_DURUMLARI = ["Planlandı", "Yapıldı", "Ertelendi", "İptal"];
+
+export function esc(v: unknown) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+const metin = (v: unknown) => esc(v).replace(/\n/g, "<br>") || "-";
+
+export function tarihTr(t?: string | null) {
+  if (!t) return "-";
+  const [y, m, g] = String(t).slice(0, 10).split("-");
+  return y && m && g ? `${g}.${m}.${y}` : String(t);
+}
+
+function saatAraligi(z: Ziyaret) {
+  if (z.baslangic_saati && z.bitis_saati) return `${z.baslangic_saati} - ${z.bitis_saati}`;
+  return z.baslangic_saati || z.bitis_saati || "-";
+}
+
+/** Tek ziyaretin rapor gövdesi (PDF, Word ve mail aynı içeriği kullanır). */
+export function ziyaretGovde(z: Ziyaret) {
+  const satir = (a: string, d: string) => `<tr><th style="width:32%">${esc(a)}</th><td>${d}</td></tr>`;
+  return `<table class="bilgi">
+${satir("Ziyaret no", metin(z.ziyaret_no))}
+${satir("Firma", metin(z.firma_adi))}
+${satir("Tarih / saat", `${tarihTr(z.ziyaret_tarihi)} · ${esc(saatAraligi(z))}`)}
+${satir("Ziyaret türü", metin(z.ziyaret_turu))}
+${satir("Durum", metin(z.durum))}
+${satir("Ziyaret yeri", metin(z.ziyaret_yeri))}
+${satir("Ziyaret amacı", metin(z.ziyaret_amaci))}
+${satir("Görüşülen kişi", metin([z.firma_yetkilisi, z.yetkili_unvani].filter(Boolean).join(" - ")))}
+${satir("Telefon / e-posta", metin([z.yetkili_telefon, z.yetkili_mail].filter(Boolean).join(" · ")))}
+${satir("Katılanlar (bizden)", metin(z.katilanlar))}
+</table>
+<h2>Görüşme özeti</h2><div class="kutu">${metin(z.gorusme_ozeti)}</div>
+<h2>Alınan kararlar</h2><div class="kutu">${metin(z.alinan_kararlar)}</div>
+<h2>Aksiyonlar</h2><div class="kutu">${metin(z.aksiyonlar)}</div>
+<p class="alt">Sonraki ziyaret: ${tarihTr(z.sonraki_ziyaret)}${z.olusturan ? " · Kaydeden: " + esc(z.olusturan) : ""}</p>`;
+}
+
+const STIL = `
+body{font-family:Arial,Helvetica,sans-serif;color:#111827;margin:0;padding:18px;font-size:12px}
+h1{font-size:20px;margin:0 0 2px}h2{font-size:13px;margin:14px 0 4px;color:#1e293b;border-bottom:1px solid #cbd5e1;padding-bottom:2px}
+.alt{color:#475569;font-size:11px;margin:10px 0 0}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top;font-size:12px}
+th{background:#eef2f7;font-weight:bold}
+.kutu{border:1px solid #cbd5e1;padding:7px 9px;min-height:36px;font-size:12px;line-height:1.45}
+thead{display:table-header-group}tr{page-break-inside:avoid}`;
+
+function belge(baslik: string, govde: string, yazdir: boolean) {
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(baslik)}</title>
+<style>@page{size:A4 portrait;margin:12mm}${STIL}${IMZA_CSS}</style></head><body>${yazdir ? IMZA_HTML : ""}
+<h1>${esc(baslik)}</h1>
+<p class="alt">Rapor tarihi: ${new Date().toLocaleDateString("tr-TR")}</p>
+${govde}
+${yazdir ? '<script>window.onload=function(){setTimeout(function(){window.print();},300);};</script>' : ""}
+</body></html>`;
+}
+
+function yazdirPenceresi(html: string) {
+  const win = window.open("", "_blank");
+  if (!win) {
+    alert("PDF penceresi açılamadı. Tarayıcınızın açılır pencere engelini bu site için kapatın.");
+    return;
+  }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+}
+
+/** Tek ziyaret: yazdırma penceresi açılır, "PDF olarak kaydet" seçilir. */
+export function ziyaretPdf(z: Ziyaret) {
+  if (!disaAktarmaIzni()) return;
+  yazdirPenceresi(belge(`Firma Ziyaret Formu - ${z.firma_adi}`, ziyaretGovde(z), true));
+}
+
+function dosyaAdi(s: string) {
+  return (
+    s
+      .toLocaleLowerCase("tr-TR")
+      .replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ç/g, "c")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "ziyaret"
+  );
+}
+
+/** Word'ün açabildiği .doc dosyası indirir (HTML tabanlı; Word'de biçimiyle açılır). */
+export function wordIndir(baslik: string, govde: string, ad: string) {
+  if (!disaAktarmaIzni()) return;
+  const icerik =
+    `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">` +
+    belge(baslik, govde, false).replace(/^<!doctype html><html lang="tr">/, "");
+  const blob = new Blob(["\ufeff", icerik], { type: "application/msword" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = dosyaAdi(ad) + ".doc";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export function ziyaretWord(z: Ziyaret) {
+  wordIndir(`Firma Ziyaret Formu - ${z.firma_adi}`, ziyaretGovde(z), `ziyaret-${z.firma_adi}-${z.ziyaret_tarihi}`);
+}
+
+/** WhatsApp için düz metin özet. */
+export function ziyaretWhatsappMetni(z: Ziyaret) {
+  const s = (a: string, d?: string | null) => (d && String(d).trim() ? `${a}: ${String(d).trim()}\n` : "");
+  return (
+    `*FİRMA ZİYARET RAPORU*\n` +
+    s("Firma", z.firma_adi) +
+    s("Tarih", `${tarihTr(z.ziyaret_tarihi)} ${saatAraligi(z) !== "-" ? saatAraligi(z) : ""}`.trim()) +
+    s("Tür", z.ziyaret_turu) +
+    s("Durum", z.durum) +
+    s("Yer", z.ziyaret_yeri) +
+    s("Amaç", z.ziyaret_amaci) +
+    s("Görüşülen", [z.firma_yetkilisi, z.yetkili_unvani].filter(Boolean).join(" - ")) +
+    s("Katılanlar", z.katilanlar) +
+    (z.gorusme_ozeti ? `\n*Görüşme özeti*\n${z.gorusme_ozeti}\n` : "") +
+    (z.alinan_kararlar ? `\n*Alınan kararlar*\n${z.alinan_kararlar}\n` : "") +
+    (z.aksiyonlar ? `\n*Aksiyonlar*\n${z.aksiyonlar}\n` : "") +
+    (z.sonraki_ziyaret ? `\nSonraki ziyaret: ${tarihTr(z.sonraki_ziyaret)}` : "")
+  ).trim();
+}
+
+/** Türkiye numarasını wa.me biçimine çevirir; geçersizse boş döner. */
+export function whatsappNumara(tel?: string | null) {
+  let d = String(tel ?? "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.length === 11 && d.startsWith("0")) d = "9" + d; // 05xx -> 905xx
+  if (d.length === 10) d = "90" + d;
+  return d.length >= 11 && d.length <= 15 ? d : "";
+}
+
+/** Ziyaret listesi raporu: özet sayıları + tablo. */
+export function raporGovde(liste: Ziyaret[]) {
+  const say = (anahtar: (z: Ziyaret) => string) => {
+    const m = new Map<string, number>();
+    liste.forEach((z) => m.set(anahtar(z) || "-", (m.get(anahtar(z) || "-") || 0) + 1));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const ozet = (baslik: string, kayit: [string, number][]) =>
+    `<table style="margin-bottom:10px"><thead><tr><th>${esc(baslik)}</th><th style="width:60px">Adet</th></tr></thead><tbody>${kayit
+      .map(([a, n]) => `<tr><td>${esc(a)}</td><td>${n}</td></tr>`)
+      .join("")}</tbody></table>`;
+  const tablo = `<table><thead><tr><th>Tarih</th><th>Firma</th><th>Tür</th><th>Durum</th><th>Görüşülen</th><th>Amaç</th><th>Alınan kararlar</th></tr></thead><tbody>${liste
+    .map(
+      (z) =>
+        `<tr><td>${tarihTr(z.ziyaret_tarihi)}</td><td>${esc(z.firma_adi)}</td><td>${esc(z.ziyaret_turu)}</td><td>${esc(z.durum)}</td><td>${esc(z.firma_yetkilisi)}</td><td>${esc(z.ziyaret_amaci)}</td><td>${metin(z.alinan_kararlar)}</td></tr>`
+    )
+    .join("")}</tbody></table>`;
+  return `<p><b>${liste.length}</b> ziyaret</p>
+<h2>Duruma göre</h2>${ozet("Durum", say((z) => z.durum || ""))}
+<h2>Türe göre</h2>${ozet("Tür", say((z) => z.ziyaret_turu || ""))}
+<h2>Firmaya göre</h2>${ozet("Firma", say((z) => z.firma_adi))}
+<h2>Ziyaret listesi</h2>${tablo}`;
+}
+
+export function raporPdf(liste: Ziyaret[], not: string) {
+  if (!disaAktarmaIzni()) return;
+  yazdirPenceresi(belge("Firma Ziyaret Raporu" + (not ? " - " + not : ""), raporGovde(liste), true).replace("size:A4 portrait", "size:A4 landscape"));
+}
+
+export function raporWord(liste: Ziyaret[], not: string) {
+  wordIndir("Firma Ziyaret Raporu" + (not ? " - " + not : ""), raporGovde(liste), "ziyaret-raporu");
+}
