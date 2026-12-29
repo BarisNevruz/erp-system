@@ -3,6 +3,7 @@
 import { build } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 const B = import.meta.dirname, K = path.dirname(B), C = path.join(B, "cikti");
 const [tohum, cikti, bayrak] = process.argv.slice(2);
@@ -28,5 +29,9 @@ fs.writeFileSync(path.join(B, "stil.gecici.css"), fs.readFileSync(K + "/app/glob
 execFileSync("npx", ["@tailwindcss/cli", "-i", "stil.gecici.css", "-o", "cikti/stil.css", "--minify"], { cwd: B, stdio: "pipe" });
 fs.rmSync(path.join(B, "stil.gecici.css"));
 const g = (s) => s.replace(/<\/script/gi, "<\\/script"), o = (f) => fs.readFileSync(f, "utf8");
-fs.writeFileSync(cikti, `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BARIŞ NEVRUZ ERP - Deneme</title><style>${o(C + "/stil.css")}</style></head><body class="min-h-full flex flex-col"><div id="kok">Yükleniyor...</div><script>try{var t=localStorage.getItem("erp-tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}window.__TOHUM=${g(o(tohum)).replace(/\u2028|\u2029/g, " ").replace(/<!--/g, "<\\u0021--")}</script><script>${g(o(K + "/public/vendor/jszip.min.js"))}</script><script>${g(o(K + "/public/vendor/pptxgen.bundle.js"))}</script><script>${g(o(C + "/ana.js"))}</script></body></html>`);
+// Araçlar: yetki betiği denemede çalışmaz (sunucu yok), çıkarılır.
+const gz = (b) => gzipSync(b, { level: 9 }).toString("base64"), P = path.join(K, "public");
+const arac = JSON.stringify(Object.fromEntries(fs.readdirSync(P).filter((f) => f.endsWith(".html")).map((f) => ["/" + f, gz(o(path.join(P, f)).replace('<script src="/yetki-kisit.js"></script>', ""))])));
+const occt = JSON.stringify({ js: gz(fs.readFileSync(P + "/vendor/occt-import-js.js")), wasm: gz(fs.readFileSync(P + "/vendor/occt-import-js.wasm")) });
+fs.writeFileSync(cikti, `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BARIŞ NEVRUZ ERP - Deneme</title><style>${o(C + "/stil.css")}</style></head><body class="min-h-full flex flex-col"><div id="kok">Yükleniyor...</div><script>try{var t=localStorage.getItem("erp-tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}window.__TOHUM=${g(o(tohum)).replace(/\u2028|\u2029/g, " ").replace(/<!--/g, "<\\u0021--")}</script><script>${g(o(K + "/public/vendor/jszip.min.js"))}</script><script>${g(o(K + "/public/vendor/pptxgen.bundle.js"))}</script><script>window.__ARAC=${arac};window.__OCCT=${occt}</script><script>${g(o(C + "/ana.js"))}</script></body></html>`);
 console.log(cikti, (fs.statSync(cikti).size / 1e6).toFixed(2) + " MB");

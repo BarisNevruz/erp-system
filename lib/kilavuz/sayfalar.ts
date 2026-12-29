@@ -696,6 +696,28 @@ export const SAYFALAR: KilavuzSayfa[] = [
   },
 
   /* ───────── Araçlar ───────── */
+  {
+    id: "araclar--kaynak-cekme",
+    bolum: "Araçlar",
+    ad: "Kaynak Çekmesi ve Sabitleme",
+    simge: "🗜️",
+    yol: "/araclar#kaynak-cekme",
+    ozet: "Kaynaklanacak parça nereden, kaç mengeneyle ve ne kadar kuvvetle tutulursa çekmez, resimle gösterir.",
+    adim: [
+      "\"1. Parça\" kutusunda şekli seçip ölçüleri yazın ya da \"Dosyadan al\" ile STEP dosyasını bırakın.",
+      "\"2. Kaynak\" kutusunda usta mı robot mu kaynatacak, hangi yöntem ve malzeme, onu seçin. Dikiş ve makine değerlerini program bulur, isterseniz elle yazarsınız.",
+      "\"3. İzin verilen eğrilik\" kutusunda ISO 13920 sınıfını seçin. Bilmiyorsanız F'de bırakın.",
+      "\"4. Sabitleme\" kutusunda \"Yerini program bulsun\" seçiliyken kırmızı numaralar mengene yerleridir. \"Ben koyacağım\" ile kendi yerinizi parçaya tıklayarak deneyin.",
+      "Resmin altındaki Serbest, Mengeneler takılı ve Sökünce kalan düğmelerine sırayla basın. \"Kaynağı izle\" kaynağı baştan sona oynatır.",
+      "Ustaya vermek için Usta kartı'nı yazdırın ya da PDF, Word, Excel raporu alın.",
+    ],
+    dikkat: [
+      "Sonuç tahmindir. Aynı koşulda yapılan ölçümler bile %10-30 oynar. Seri işten önce bir deneme parçası ölçün.",
+      "SolidWorks montajı (.SLDASM) doğrudan okunmaz, yalnız resmi görünür. SolidWorks'te Farklı Kaydet > STEP yapıp onu yükleyin.",
+      "Girdiler bu tarayıcıda saklanır. Başka bilgisayara taşımak için Projeyi kaydet ve Proje aç düğmelerini kullanın.",
+      "Buradaki hesaplar sipariş, üretim ve ana sayfa rakamlarını değiştirmez.",
+    ],
+  },
   ...(
     [
       ["kaynakli-imalat", "Kaynaklı İmalat Paketi", "🔩", "Kaynaklı tasarım ve kaynak hesapları."],

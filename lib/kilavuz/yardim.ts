@@ -57,6 +57,19 @@ export const SENARYOLAR: Senaryo[] = [
     temizlik: ["Kapasite Planlama'daki kaydı silin.", "Ayarlar > Resmi Tatiller'den ORNEK TATİL'i silin."],
   },
   {
+    id: "kaynak-sabitleme",
+    ad: "Parçayı çekmeden kaynatma",
+    sure: "Kısa",
+    amac: "Mengene yerinin ve kaynak seçiminin eğriliği nasıl değiştirdiğini görmek.",
+    adimlar: [
+      ["Araçlar > Kaynak Çekmesi ve Sabitleme'yi açın, Senaryolar'dan 1. örneği (8 mm sac üstüne dik levha) açın.", "Hiç tutmazsan 3,6 mm, 8 noktadan tutup sökersen 1,3 mm yazar. İzin verilen 3 mm.", "araclar--kaynak-cekme"],
+      ["\"4. Sabitleme\"de Ben koyacağım'a, sonra Hepsini kaldır'a basın.", "Sonuç kırmızı olur: UYGUN DEĞİL.", "araclar--kaynak-cekme"],
+      ["\"Yerini program bulsun\"a basın, sonra Seçenekleri karşılaştır'a basın.", "Dikişi 2 mm büyütmek eğriliği 3,6 mm'den 4,3 mm'ye çıkarır.", "araclar--kaynak-cekme"],
+      ["Senaryolar'dan 2. örneği açın, \"2. Kaynak\"ta dikişleri Elle seç yapıp ağzı X seçin.", "Tutmadan eğrilik 5,7 mm'den 3,2 mm'ye iner.", "araclar--kaynak-cekme"],
+      ["Sağlama bölümünü açın.", "Yayımlanmış deney sonuçları ile programın sonuçları yan yana durur.", "araclar--kaynak-cekme"],
+    ],
+  },
+  {
     id: "karar",
     ad: "Karar girme ve takip etme",
     sure: "Kısa",
@@ -115,6 +128,8 @@ export const SORUNLAR: [string, string, string][] = [
 ];
 
 export const SOZLUK: [string, string][] = [
+  ["Kaynak çekmesi", "Kaynak soğurken büzülür, parçayı eğer. Mengene, ters açı ve az ısı bunu azaltır."],
+  ["Ters açı", "Parçayı kaynaktan önce, çekeceği yönün tersine hafif eğmek."],
   ["Müşteri siparişi", "Müşterinin bizden istediği araçlar."],
   ["Proje siparişi", "O araçların projesi ve dışarıya verilen kesim/büküm siparişi."],
   ["İş emri no", "Siparişin iç numarası. STR ile başlar, örnek STR260400."],
@@ -136,6 +151,12 @@ export const SOZLUK: [string, string][] = [
 
 /** En yeni üstte. HER YENİ ÖZELLİKTE buraya bir kayıt ekleyin. [tarih, başlık, maddeler, ilgili sayfa id'leri] */
 export const YENILIKLER: [string, string, string[], string[]][] = [
+  [
+    "2026-12-29",
+    "Kaynak Çekmesi ve Sabitleme programı",
+    ["Araçlar'a eklendi. Parçayı nereden tutunca çekmeyeceğini resimle gösterir.", "STEP dosyası yüklenir ya da parça ölçüyle kurulur.", "Usta kartı, PDF, Word ve Excel raporu alınır."],
+    ["araclar--kaynak-cekme"],
+  ],
   [
     "2026-12-29",
     "Program Kullanımı kılavuzu",
