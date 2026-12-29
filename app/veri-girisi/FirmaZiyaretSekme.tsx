@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSession } from "next-auth/react";
 import Sidebar from "@/components/Sidebar";
 import KisiSecici from "@/components/KisiSecici";
 import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp } from "@/lib/export";
+import { ekSil, ekYukle, ekleriGetir, resimMi, ziyaretiSil, type Ek } from "@/lib/ziyaret-dosya-istemci";
 import {
   ZIYARET_DURUMLARI,
   ZIYARET_GRUPLARI,
@@ -23,6 +24,11 @@ import {
 } from "@/lib/ziyaret-cikti";
 
 type Kayit = Ziyaret & { id: string };
+
+const ICERIK_ALANLARI: (keyof Ziyaret)[] = [
+  "firma_adi", "ziyaret_amaci", "ziyaret_yeri", "firma_yetkilisi", "yetkili_unvani", "yetkili_telefon",
+  "yetkili_mail", "katilanlar", "gorusme_ozeti", "alinan_kararlar", "aksiyonlar",
+];
 
 const BOS: Ziyaret = {
   ziyaret_no: "",
@@ -58,6 +64,12 @@ export default function FirmaZiyaretSekme() {
   const [yukleniyor, setYukleniyor] = useState(true);
   const [kaydediyor, setKaydediyor] = useState(false);
   const [kullanici, setKullanici] = useState("");
+  const [taslakMi, setTaslakMi] = useState(false);
+  const [ekler, setEkler] = useState<Ek[]>([]);
+  const [ekYukleniyor, setEkYukleniyor] = useState(false);
+  const [taslakDurum, setTaslakDurum] = useState("");
+  const sonKayit = useRef("");
+  const olusturuyor = useRef<Promise<string> | null>(null);
 
   const [ara, setAra] = useState("");
   const [durumSuz, setDurumSuz] = useState("Tümü");
@@ -69,8 +81,8 @@ export default function FirmaZiyaretSekme() {
   const [wa, setWa] = useState<{ z: Kayit; tel: string } | null>(null);
   const [gonderiyor, setGonderiyor] = useState(false);
 
-  async function yukle() {
-    setYukleniyor(true);
+  async function yukle(sessiz = false) {
+    if (!sessiz) setYukleniyor(true);
     const { data, error } = await supabase
       .from("firma_ziyaretleri")
       .select("*")
@@ -87,6 +99,7 @@ export default function FirmaZiyaretSekme() {
       setHata("");
       setListe((data || []) as Kayit[]);
     }
+    if (sessiz) return;
     const f = await supabase.from("customer_list").select("name").eq("active", true).order("name", { ascending: true });
     setFirmalar(((f.data || []) as { name: string }[]).map((x) => x.name).filter(Boolean));
     setYukleniyor(false);
@@ -110,18 +123,70 @@ export default function FirmaZiyaretSekme() {
     return `ZYR-${yil}-${String(en + 1).padStart(3, "0")}`;
   }
 
+  function formVeri(taslak: boolean) {
+    const temiz: Record<string, unknown> = {};
+    Object.entries(form).forEach(([k, v]) => {
+      if (["id", "created_at", "olusturan", "taslak"].includes(k)) return;
+      temiz[k] = v === "" ? null : v;
+    });
+    temiz.firma_adi = form.firma_adi.trim() || (taslak ? "(Firma yazılmadı)" : "");
+    temiz.taslak = taslak;
+    return temiz;
+  }
+
+  /** Yarım kalan formu taslak olarak kaydeder; ilk seferde kayıt açar ve kimliğini döndürür. */
+  async function taslakKaydet(): Promise<string> {
+    if (duzenlenen) {
+      if (!taslakMi) return duzenlenen; // kesinleşmiş kayıt otomatik değiştirilmez
+      const { error } = await supabase.from("firma_ziyaretleri").update(formVeri(true)).eq("id", duzenlenen);
+      if (!error) {
+        sonKayit.current = JSON.stringify(form);
+        setTaslakDurum("Taslak kaydedildi " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }));
+      }
+      return duzenlenen;
+    }
+    if (olusturuyor.current) return olusturuyor.current;
+    olusturuyor.current = (async () => {
+      const { data, error } = await supabase
+        .from("firma_ziyaretleri")
+        .insert([{ ...formVeri(true), olusturan: kullanici || null }])
+        .select("id")
+        .single();
+      olusturuyor.current = null;
+      if (error || !data) {
+        setTaslakDurum("Taslak kaydedilemedi");
+        return "";
+      }
+      sonKayit.current = JSON.stringify(form);
+      setDuzenlenen(data.id);
+      setTaslakMi(true);
+      setTaslakDurum("Taslak kaydedildi " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }));
+      return data.id as string;
+    })();
+    return olusturuyor.current;
+  }
+
+  // Yazarken 2 sn durunca taslak otomatik kaydedilir (yalnız yeni veya taslak kayıtlarda).
+  useEffect(() => {
+    if (duzenlenen && !taslakMi) return;
+    if (!ICERIK_ALANLARI.some((k) => String(form[k] ?? "").trim())) return;
+    if (JSON.stringify(form) === sonKayit.current) return;
+    const t = setTimeout(() => {
+      taslakKaydet().then(() => yukle(true));
+    }, 2000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, duzenlenen, taslakMi]);
+
   async function kaydet() {
     if (!form.firma_adi.trim()) return alert("Firma adı zorunludur.");
     if (!form.ziyaret_tarihi) return alert("Ziyaret tarihi zorunludur.");
     setKaydediyor(true);
-    const temiz: Record<string, unknown> = {};
-    Object.entries(form).forEach(([k, v]) => {
-      if (k === "id") return;
-      temiz[k] = v === "" ? null : v;
-    });
-    temiz.firma_adi = form.firma_adi.trim();
+    if (olusturuyor.current) await olusturuyor.current;
+    const temiz = formVeri(false);
     let hataMesaji = "";
     if (duzenlenen) {
+      if (taslakMi) temiz.ziyaret_no = form.ziyaret_no?.trim() || yeniNo();
       const { error } = await supabase.from("firma_ziyaretleri").update(temiz).eq("id", duzenlenen);
       if (error) hataMesaji = error.message;
     } else {
@@ -132,8 +197,55 @@ export default function FirmaZiyaretSekme() {
     }
     setKaydediyor(false);
     if (hataMesaji) return alert("Kaydedilemedi: " + hataMesaji);
+    formuSifirla();
+    await yukle();
+  }
+
+  function formuSifirla() {
     setForm({ ...BOS, ziyaret_tarihi: new Date().toISOString().slice(0, 10) });
     setDuzenlenen(null);
+    setTaslakMi(false);
+    setEkler([]);
+    setTaslakDurum("");
+    sonKayit.current = "";
+  }
+
+  async function ekleriYenile(id: string) {
+    setEkler(await ekleriGetir(id));
+  }
+
+  async function dosyalarSecildi(dosyalar: FileList | null) {
+    if (!dosyalar || dosyalar.length === 0) return;
+    setEkYukleniyor(true);
+    const id = await taslakKaydet();
+    if (!id) {
+      setEkYukleniyor(false);
+      return alert("Dosya eklemek için önce ziyaret taslağı kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.");
+    }
+    const hatalar: string[] = [];
+    for (const f of Array.from(dosyalar)) {
+      const r = await ekYukle(id, f);
+      if (r.hata) hatalar.push(`${f.name}: ${r.hata}`);
+    }
+    await ekleriYenile(id);
+    await yukle(true);
+    setEkYukleniyor(false);
+    if (hatalar.length) alert("Bazı dosyalar eklenemedi:\n" + hatalar.join("\n"));
+  }
+
+  async function ekiSil(e: Ek) {
+    if (!confirm(`"${e.dosya_adi}" kalıcı olarak silinsin mi? Depodan da kaldırılır, geri alınamaz.`)) return;
+    const h = await ekSil(e.id);
+    if (h) return alert("Silinemedi: " + h);
+    setEkler((l) => l.filter((x) => x.id !== e.id));
+  }
+
+  async function taslagiSil() {
+    if (!duzenlenen) return formuSifirla();
+    if (!confirm("Bu taslak ve eklenen tüm fotoğraf/belgeler kalıcı olarak silinsin mi? Geri alınamaz.")) return;
+    const h = await ziyaretiSil(duzenlenen);
+    if (h) return alert("Silinemedi: " + h);
+    formuSifirla();
     await yukle();
   }
 
@@ -141,19 +253,23 @@ export default function FirmaZiyaretSekme() {
     const kopya: Record<string, unknown> = {};
     Object.entries(z).forEach(([k, v]) => (kopya[k] = v ?? ""));
     setForm(kopya as unknown as Ziyaret);
+    sonKayit.current = JSON.stringify(kopya);
     setDuzenlenen(z.id);
+    setTaslakMi(!!z.taslak);
+    setTaslakDurum("");
+    setEkler([]);
+    ekleriYenile(z.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function vazgec() {
-    setForm({ ...BOS, ziyaret_tarihi: new Date().toISOString().slice(0, 10) });
-    setDuzenlenen(null);
+    formuSifirla();
   }
 
   async function sil(z: Kayit) {
-    if (!confirm(`${z.firma_adi} (${tarihTr(z.ziyaret_tarihi)}) ziyaret kaydı silinsin mi?`)) return;
-    const { error } = await supabase.from("firma_ziyaretleri").delete().eq("id", z.id);
-    if (error) return alert("Silinemedi: " + error.message);
+    if (!confirm(`${z.firma_adi} (${tarihTr(z.ziyaret_tarihi)}) ziyaret kaydı ve tüm ekleri kalıcı olarak silinsin mi? Geri alınamaz.`)) return;
+    const h = await ziyaretiSil(z.id);
+    if (h) return alert("Silinemedi: " + h);
     if (duzenlenen === z.id) vazgec();
     await yukle();
   }
@@ -173,6 +289,9 @@ export default function FirmaZiyaretSekme() {
     });
   }, [liste, ara, durumSuz, turSuz, bas, bit]);
 
+  const raporListesi = useMemo(() => suzulmus.filter((z) => !z.taslak), [suzulmus]);
+  const taslaklar = useMemo(() => liste.filter((z) => z.taslak), [liste]);
+
   const raporNotu = [bas && `Başlangıç ${tarihTr(bas)}`, bit && `Bitiş ${tarihTr(bit)}`, durumSuz !== "Tümü" && durumSuz, turSuz !== "Tümü" && turSuz]
     .filter(Boolean)
     .join(", ");
@@ -191,9 +310,10 @@ export default function FirmaZiyaretSekme() {
     if (!mail) return;
     if (!mail.to.trim()) return alert("En az bir alıcı mail adresi yazın.");
     setGonderiyor(true);
+    const mailEkleri = await ekleriGetir(mail.z.id);
     const govde =
       (mail.not.trim() ? `<p>${esc(mail.not).replace(/\n/g, "<br>")}</p>` : "") +
-      `<div style="font-family:Arial,sans-serif;font-size:13px"><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2f7}.kutu{border:1px solid #cbd5e1;padding:7px 9px}h2{font-size:14px;margin:14px 0 4px}</style>${ziyaretGovde(mail.z)}</div>`;
+      `<div style="font-family:Arial,sans-serif;font-size:13px"><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2f7}.kutu{border:1px solid #cbd5e1;padding:7px 9px}h2{font-size:14px;margin:14px 0 4px}</style>${ziyaretGovde(mail.z, mailEkleri, false)}</div>`;
     try {
       const res = await fetch("/api/send-mail", {
         method: "POST",
@@ -230,7 +350,7 @@ export default function FirmaZiyaretSekme() {
       [
         {
           name: "Firma Ziyaretleri",
-          rows: suzulmus.map((z) => ({
+          rows: raporListesi.map((z) => ({
             "Ziyaret No": z.ziyaret_no || "",
             Tarih: tarihTr(z.ziyaret_tarihi),
             Firma: z.firma_adi,
@@ -259,15 +379,30 @@ export default function FirmaZiyaretSekme() {
             <p className="text-slate-600 mt-1">
               Yapılan veya planlanan firma ziyaretlerini kaydedin. Kayıtlı ziyareti mail, WhatsApp, PDF ve Word olarak paylaşabilir, liste raporu alabilirsiniz.
             </p>
+            {taslaklar.length > 0 && !duzenlenen && (
+              <div className="mt-3 rounded-lg bg-sky-50 border border-sky-300 text-sky-900 text-sm px-3 py-2">
+                <b>Yarım kalan {taslaklar.length} taslağınız var.</b>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {taslaklar.map((z) => (
+                    <button key={z.id} onClick={() => duzenle(z)} className="px-2 py-1 rounded bg-white border border-sky-400 text-xs">
+                      Devam et: {z.firma_adi} ({tarihTr(z.ziyaret_tarihi)})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {hata && <p className="mt-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-sm px-3 py-2">{hata}</p>}
           </div>
 
           <div data-yaz="veri_yaz" className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">{duzenlenen ? "Ziyareti düzenle" : "Yeni ziyaret"}</h2>
+              <h2 className="text-lg font-bold">
+                {duzenlenen ? (taslakMi ? "Taslak ziyaret" : "Ziyareti düzenle") : "Yeni ziyaret"}
+                {taslakDurum && <span className="ml-3 text-xs font-normal text-slate-500">{taslakDurum}</span>}
+              </h2>
               {duzenlenen && (
                 <button onClick={vazgec} className="text-sm text-slate-600 underline">
-                  Düzenlemeden vazgeç
+                  {taslakMi ? "Taslağı kapat (kayıtlı kalır)" : "Düzenlemeden vazgeç"}
                 </button>
               )}
             </div>
@@ -370,12 +505,55 @@ export default function FirmaZiyaretSekme() {
               </div>
             </div>
 
+            <div className="mt-5">
+              <label className={ETIKET}>Fotoğraf ve belgeler</label>
+              <p className="text-xs text-slate-500 mb-2">
+                Fotoğraflar otomatik küçültülür. Belgeler (PDF, Word, Excel, PowerPoint, metin) dosya başına en fazla 4 MB. Ekleyince ziyaret taslak olarak kaydedilir.
+              </p>
+              <div className="flex flex-wrap gap-2 mb-3">
+                <label className={`${DUGME} bg-slate-700 hover:bg-slate-800 cursor-pointer`}>
+                  Dosya seç
+                  <input type="file" multiple className="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" onChange={(e) => { dosyalarSecildi(e.target.files); e.target.value = ""; }} />
+                </label>
+                <label className={`${DUGME} bg-slate-700 hover:bg-slate-800 cursor-pointer`}>
+                  Fotoğraf çek
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { dosyalarSecildi(e.target.files); e.target.value = ""; }} />
+                </label>
+                {ekYukleniyor && <span className="text-sm text-slate-600 self-center">Yükleniyor...</span>}
+              </div>
+              {ekler.length > 0 && (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {ekler.map((e) => (
+                    <div key={e.id} className="border border-slate-200 rounded-lg p-2 text-xs">
+                      {resimMi(e) && e.url ? (
+                        <a href={e.url} target="_blank" rel="noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={e.url} alt={e.dosya_adi} className="w-full h-24 object-cover rounded" />
+                        </a>
+                      ) : (
+                        <a href={e.url} target="_blank" rel="noreferrer" className="block h-24 flex items-center justify-center bg-slate-50 rounded text-slate-600 underline break-all p-1">
+                          📄 Aç
+                        </a>
+                      )}
+                      <div className="mt-1 break-all">{e.dosya_adi}</div>
+                      <button data-yaz="veri_yaz" onClick={() => ekiSil(e)} className="mt-1 text-red-700 underline">Sil</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="mt-5 flex flex-wrap gap-2">
               <button onClick={kaydet} disabled={kaydediyor} className={`${DUGME} bg-blue-700 hover:bg-blue-800 disabled:opacity-60`}>
-                {kaydediyor ? "Kaydediliyor..." : duzenlenen ? "Değişiklikleri kaydet" : "Ziyareti kaydet"}
+                {kaydediyor ? "Kaydediliyor..." : duzenlenen && !taslakMi ? "Değişiklikleri kaydet" : "Ziyareti kaydet"}
               </button>
+              {taslakMi && (
+                <button onClick={taslagiSil} className={`${DUGME} bg-red-700 hover:bg-red-800`}>
+                  Taslağı sil
+                </button>
+              )}
               {!duzenlenen && (
-                <button onClick={() => setForm({ ...BOS, ziyaret_tarihi: new Date().toISOString().slice(0, 10) })} className={`${DUGME} bg-slate-500 hover:bg-slate-600`}>
+                <button onClick={formuSifirla} className={`${DUGME} bg-slate-500 hover:bg-slate-600`}>
                   Formu temizle
                 </button>
               )}
@@ -384,12 +562,12 @@ export default function FirmaZiyaretSekme() {
 
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <h2 className="text-lg font-bold">Ziyaret kayıtları ({suzulmus.length})</h2>
+              <h2 className="text-lg font-bold">Ziyaret kayıtları ({suzulmus.length}{taslaklar.length ? `, ${taslaklar.length} taslak` : ""})</h2>
               <div className="flex flex-wrap gap-2">
-                <button data-yaz="disa_aktar" onClick={() => raporPdf(suzulmus, raporNotu)} className={`${DUGME} bg-rose-600 hover:bg-rose-700`}>
+                <button data-yaz="disa_aktar" onClick={() => raporPdf(raporListesi, raporNotu)} className={`${DUGME} bg-rose-600 hover:bg-rose-700`}>
                   Rapor (PDF)
                 </button>
-                <button data-yaz="disa_aktar" onClick={() => raporWord(suzulmus, raporNotu)} className={`${DUGME} bg-indigo-600 hover:bg-indigo-700`}>
+                <button data-yaz="disa_aktar" onClick={() => raporWord(raporListesi, raporNotu)} className={`${DUGME} bg-indigo-600 hover:bg-indigo-700`}>
                   Rapor (Word)
                 </button>
                 <button data-yaz="disa_aktar" onClick={excel} className={`${DUGME} bg-emerald-700 hover:bg-emerald-800`}>
@@ -451,16 +629,22 @@ export default function FirmaZiyaretSekme() {
                         <td className="whitespace-nowrap">{tarihTr(z.ziyaret_tarihi)}</td>
                         <td className="font-semibold">{z.firma_adi}</td>
                         <td>{z.ziyaret_turu}</td>
-                        <td>{z.durum}</td>
+                        <td>{z.taslak ? <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-semibold">Taslak</span> : z.durum}</td>
                         <td>{z.firma_yetkilisi}</td>
                         <td>{z.ziyaret_amaci}</td>
                         <td>
                           <div className="flex flex-wrap gap-1">
+                            {z.taslak ? (
+                              <button data-yaz="veri_yaz" onClick={() => duzenle(z)} className="px-2 py-1 rounded bg-sky-600 text-white text-xs">Devam et</button>
+                            ) : (
+                              <>
                             <button data-yaz="mail_gonder" onClick={() => mailAc(z)} className="px-2 py-1 rounded bg-sky-600 text-white text-xs">Mail</button>
                             <button onClick={() => waAc(z)} className="px-2 py-1 rounded bg-green-600 text-white text-xs">WhatsApp</button>
-                            <button data-yaz="disa_aktar" onClick={() => ziyaretPdf(z)} className="px-2 py-1 rounded bg-rose-600 text-white text-xs">PDF</button>
-                            <button data-yaz="disa_aktar" onClick={() => ziyaretWord(z)} className="px-2 py-1 rounded bg-indigo-600 text-white text-xs">Word</button>
+                            <button data-yaz="disa_aktar" onClick={() => ziyaretPdf(z, ekleriGetir(z.id))} className="px-2 py-1 rounded bg-rose-600 text-white text-xs">PDF</button>
+                            <button data-yaz="disa_aktar" onClick={() => ziyaretWord(z, ekleriGetir(z.id))} className="px-2 py-1 rounded bg-indigo-600 text-white text-xs">Word</button>
                             <button data-yaz="veri_yaz" onClick={() => duzenle(z)} className="px-2 py-1 rounded bg-slate-600 text-white text-xs">Düzenle</button>
+                              </>
+                            )}
                             <button data-yaz="veri_yaz" onClick={() => sil(z)} className="px-2 py-1 rounded bg-red-700 text-white text-xs">Sil</button>
                           </div>
                         </td>

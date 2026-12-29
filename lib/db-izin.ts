@@ -29,7 +29,7 @@ export const TABLOLAR = new Set([
   "production_area_entries", "production_assignments", "production_plan_tasks",
   "production_progress", "production_projects", "production_tracking", "production_workers",
   "profil_kesim_hesaplar", "profiles", "project_orders", "sac_siparisleri", "ek_kesimler",
-  "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi", "firma_ziyaretleri",
+  "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi", "firma_ziyaretleri", "firma_ziyaret_dosyalari",
 ]);
 
 // uretim_yaz yetkisinin yazabildiği tablolar ve eylemler: günlük faaliyet, üretim aşama kaydı.
@@ -57,6 +57,9 @@ export function okuyabilirMi(y: Yetkiler, tablo: string): boolean {
 export function yazabilirMi(y: Yetkiler, tablo: string, eylem: Eylem): boolean {
   if (YASAK.has(tablo) || !TABLOLAR.has(tablo)) return false;
   if (tablo === "degisiklik_gecmisi") return false;
+  // Ziyaret silme ve ekleri (dosyalar) yalnız /api/ziyaret-dosya üzerinden yönetilir; böylece depodaki dosyalar da silinir.
+  if (tablo === "firma_ziyaret_dosyalari") return false;
+  if (tablo === "firma_ziyaretleri" && eylem === "delete") return false;
   if (tablo === "profiles") return y.has("kullanici_yonet");
   if (KISI_YAZ.has(tablo)) return y.has("kisi_yaz");
   if (tablo === "meeting_decisions") return y.has("karar_yaz");

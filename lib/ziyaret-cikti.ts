@@ -1,6 +1,7 @@
 // Firma ziyareti çıktıları: PDF (yazdırma), Word (.doc), WhatsApp metni, mail gövdesi, rapor.
 import { IMZA_CSS, IMZA_HTML } from "./imza";
 import { disaAktarmaIzni } from "./yetki-istemci";
+import { resimMi, type Ek } from "./ziyaret-dosya-istemci";
 
 export type Ziyaret = {
   id?: string;
@@ -23,6 +24,7 @@ export type Ziyaret = {
   sonraki_ziyaret?: string | null;
   durum?: string | null;
   olusturan?: string | null;
+  taslak?: boolean | null;
 };
 
 // Gruplar: müşteriye satış/teslim, tedarikçi kontrol ve denetimleri, hizmet alınan firmalar.
@@ -80,7 +82,18 @@ function saatAraligi(z: Ziyaret) {
 }
 
 /** Tek ziyaretin rapor gövdesi (PDF, Word ve mail aynı içeriği kullanır). */
-export function ziyaretGovde(z: Ziyaret) {
+function eklerHtml(ekler: Ek[] | undefined, resimle: boolean) {
+  if (!ekler || !ekler.length) return "";
+  const resimler = resimle ? ekler.filter((e) => resimMi(e) && e.url) : [];
+  const digerleri = ekler.filter((e) => !resimler.includes(e));
+  return `<h2>Ekler (${ekler.length})</h2>` +
+    (resimler.length
+      ? `<div>${resimler.map((e) => `<img src="${esc(e.url)}" alt="${esc(e.dosya_adi)}" style="width:48%;margin:1%;border:1px solid #cbd5e1;vertical-align:top">`).join("")}</div>`
+      : "") +
+    (digerleri.length ? `<ul>${digerleri.map((e) => `<li>${esc(e.dosya_adi)}</li>`).join("")}</ul>` : "");
+}
+
+export function ziyaretGovde(z: Ziyaret, ekler?: Ek[], resimle = false) {
   const satir = (a: string, d: string) => `<tr><th style="width:32%">${esc(a)}</th><td>${d}</td></tr>`;
   return `<table class="bilgi">
 ${satir("Ziyaret no", metin(z.ziyaret_no))}
@@ -97,6 +110,7 @@ ${satir("Katılanlar (bizden)", metin(z.katilanlar))}
 <h2>Görüşme özeti</h2><div class="kutu">${metin(z.gorusme_ozeti)}</div>
 <h2>Alınan kararlar</h2><div class="kutu">${metin(z.alinan_kararlar)}</div>
 <h2>Aksiyonlar</h2><div class="kutu">${metin(z.aksiyonlar)}</div>
+${eklerHtml(ekler, resimle)}
 <p class="alt">Sonraki ziyaret: ${tarihTr(z.sonraki_ziyaret)}${z.olusturan ? " · Kaydeden: " + esc(z.olusturan) : ""}</p>`;
 }
 
@@ -120,21 +134,31 @@ ${yazdir ? '<script>window.onload=function(){setTimeout(function(){window.print(
 </body></html>`;
 }
 
-function yazdirPenceresi(html: string) {
+// Pencere, tıklamanın hemen içinde açılır (açılır pencere engeline takılmaması için); içerik hazır olunca yazılır.
+async function yazdirPenceresi(html: string | Promise<string>) {
   const win = window.open("", "_blank");
   if (!win) {
     alert("PDF penceresi açılamadı. Tarayıcınızın açılır pencere engelini bu site için kapatın.");
     return;
   }
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
+  win.document.write("<p style='font-family:Arial'>Rapor hazırlanıyor...</p>");
+  try {
+    const icerik = await html;
+    win.document.open();
+    win.document.write(icerik);
+    win.document.close();
+  } catch {
+    win.close();
+    alert("Rapor hazırlanamadı.");
+  }
 }
 
 /** Tek ziyaret: yazdırma penceresi açılır, "PDF olarak kaydet" seçilir. */
-export function ziyaretPdf(z: Ziyaret) {
+export function ziyaretPdf(z: Ziyaret, ekler?: Promise<Ek[]>) {
   if (!disaAktarmaIzni()) return;
-  yazdirPenceresi(belge(`Firma Ziyaret Formu - ${z.firma_adi}`, ziyaretGovde(z), true));
+  yazdirPenceresi(
+    (async () => belge(`Firma Ziyaret Formu - ${z.firma_adi}`, ziyaretGovde(z, ekler ? await ekler : [], true), true))()
+  );
 }
 
 function dosyaAdi(s: string) {
@@ -163,8 +187,11 @@ export function wordIndir(baslik: string, govde: string, ad: string) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export function ziyaretWord(z: Ziyaret) {
-  wordIndir(`Firma Ziyaret Formu - ${z.firma_adi}`, ziyaretGovde(z), `ziyaret-${z.firma_adi}-${z.ziyaret_tarihi}`);
+/** Word çıktısında ekler yalnız dosya adı olarak listelenir (resimler dosyaya gömülmez). */
+export async function ziyaretWord(z: Ziyaret, ekler?: Promise<Ek[]>) {
+  if (!disaAktarmaIzni()) return;
+  const liste = ekler ? await ekler : [];
+  wordIndir(`Firma Ziyaret Formu - ${z.firma_adi}`, ziyaretGovde(z, liste, false), `ziyaret-${z.firma_adi}-${z.ziyaret_tarihi}`);
 }
 
 /** WhatsApp için düz metin özet. */
