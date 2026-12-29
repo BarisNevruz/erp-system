@@ -1,4 +1,4 @@
--- ERP altyapı güncellemesi. CANLIYA HENÜZ UYGULANMADI; onaydan sonra tek seferde çalıştırılır.
+-- ERP altyapı güncellemesi. 29.12.2026 tarihinde canlıya uygulandı.
 -- Yalnızca ekleme yapar: hiçbir tablo, sütun veya kayıt silinmez.
 begin;
 

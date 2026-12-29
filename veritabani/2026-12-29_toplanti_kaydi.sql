@@ -1,4 +1,4 @@
--- Toplantı ses kaydı. CANLIYA HENÜZ UYGULANMADI. Yalnızca ekleme yapar.
+-- Toplantı ses kaydı. 29.12.2026 tarihinde canlıya uygulandı. Yalnızca ekleme yapar.
 begin;
 create table if not exists public.toplanti_kayitlari (
   id uuid primary key default gen_random_uuid(),
