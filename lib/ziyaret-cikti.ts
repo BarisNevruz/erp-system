@@ -25,7 +25,38 @@ export type Ziyaret = {
   olusturan?: string | null;
 };
 
-export const ZIYARET_TURLERI = ["Müşteri", "Potansiyel müşteri", "Tedarikçi", "Servis / Teknik", "Fuar / Etkinlik", "Diğer"];
+// Gruplar: müşteriye satış/teslim, tedarikçi kontrol ve denetimleri, hizmet alınan firmalar.
+// Tedarikçi türleri kalite literatüründeki ziyaret ve kontrol çeşitlerine dayanır (ilk numune, üretim sırasında, final, mal kabul; sistem/proses/ürün/uygunluk denetimi).
+export const ZIYARET_GRUPLARI: { grup: string; turler: string[] }[] = [
+  {
+    grup: "Müşteri (sattığımız / teslim ettiğimiz)",
+    turler: ["Ürün teslimi", "Satış / teklif görüşmesi", "Satış sonrası servis / garanti", "Müşteri memnuniyeti ziyareti"],
+  },
+  {
+    grup: "Tedarikçi kontrolü",
+    turler: [
+      "Tedarikçi - ilk numune / ilk parça kontrolü",
+      "Tedarikçi - ara kontrol (üretim sırasında)",
+      "Tedarikçi - final kontrol (sevkiyat öncesi)",
+      "Tedarikçi - mal kabul / teslim alma",
+    ],
+  },
+  {
+    grup: "Tedarikçi denetimi",
+    turler: [
+      "Tedarikçi denetimi - sistem (kalite yönetim sistemi)",
+      "Tedarikçi denetimi - proses",
+      "Tedarikçi denetimi - ürün",
+      "Tedarikçi denetimi - uygunluk (mevzuat, sertifika)",
+    ],
+  },
+  {
+    grup: "Hizmet aldığımız firma",
+    turler: ["Fason imalat / hizmet firması ziyareti", "Test / muayene / belgelendirme kuruluşu"],
+  },
+  { grup: "Diğer", turler: ["Fuar / etkinlik", "Diğer"] },
+];
+export const ZIYARET_TURLERI = ZIYARET_GRUPLARI.flatMap((g) => g.turler);
 export const ZIYARET_DURUMLARI = ["Planlandı", "Yapıldı", "Ertelendi", "İptal"];
 
 export function esc(v: unknown) {

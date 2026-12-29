@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp } from "@/lib/export";
 import {
   ZIYARET_DURUMLARI,
+  ZIYARET_GRUPLARI,
   ZIYARET_TURLERI,
   esc,
   raporPdf,
@@ -29,7 +30,7 @@ const BOS: Ziyaret = {
   ziyaret_tarihi: new Date().toISOString().slice(0, 10),
   baslangic_saati: "",
   bitis_saati: "",
-  ziyaret_turu: "Müşteri",
+  ziyaret_turu: "Ürün teslimi",
   ziyaret_yeri: "",
   ziyaret_amaci: "",
   firma_yetkilisi: "",
@@ -302,8 +303,13 @@ export default function FirmaZiyaretSekme() {
               <div>
                 <label className={ETIKET}>Ziyaret türü</label>
                 <select className={KUTU} value={form.ziyaret_turu || ""} onChange={(e) => alan("ziyaret_turu", e.target.value)}>
-                  {ZIYARET_TURLERI.map((t) => (
-                    <option key={t}>{t}</option>
+                  {form.ziyaret_turu && !ZIYARET_TURLERI.includes(form.ziyaret_turu) && <option>{form.ziyaret_turu}</option>}
+                  {ZIYARET_GRUPLARI.map((g) => (
+                    <optgroup key={g.grup} label={g.grup}>
+                      {g.turler.map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </div>
@@ -402,8 +408,17 @@ export default function FirmaZiyaretSekme() {
               </select>
               <select className={KUTU} value={turSuz} onChange={(e) => setTurSuz(e.target.value)}>
                 <option>Tümü</option>
-                {ZIYARET_TURLERI.map((d) => (
-                  <option key={d}>{d}</option>
+                {[...new Set(liste.map((z) => z.ziyaret_turu || ""))]
+                  .filter((t) => t && !ZIYARET_TURLERI.includes(t))
+                  .map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                {ZIYARET_GRUPLARI.map((g) => (
+                  <optgroup key={g.grup} label={g.grup}>
+                    {g.turler.map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <input type="date" className={KUTU} value={bas} onChange={(e) => setBas(e.target.value)} title="Başlangıç tarihi" />
