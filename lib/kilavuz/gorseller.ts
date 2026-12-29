@@ -17,10 +17,12 @@ export const GORSELLER: Record<string, string> = {
   "uretim--projeler": "/kilavuz/uretim--projeler.webp",
   "uretim--takip": "/kilavuz/uretim--takip.webp",
   "veri-girisi--excel-aktarimi": "/kilavuz/veri-girisi--excel-aktarimi.webp",
+  "veri-girisi--firma-ziyareti": "/kilavuz/veri-girisi--firma-ziyareti.webp",
   "veri-girisi--gunluk-faaliyet": "/kilavuz/veri-girisi--gunluk-faaliyet.webp",
   "veri-girisi--musteri-siparisi": "/kilavuz/veri-girisi--musteri-siparisi.webp",
   "veri-girisi--proje-siparisi": "/kilavuz/veri-girisi--proje-siparisi.webp",
   "veri-girisi--toplanti-karari": "/kilavuz/veri-girisi--toplanti-karari.webp",
+  "veri-girisi--toplanti-kaydi": "/kilavuz/veri-girisi--toplanti-kaydi.webp",
   "veri-girisi--uretim-asamalari": "/kilavuz/veri-girisi--uretim-asamalari.webp",
   "veri-girisi--uretim-ilerlemesi": "/kilavuz/veri-girisi--uretim-ilerlemesi.webp",
 };

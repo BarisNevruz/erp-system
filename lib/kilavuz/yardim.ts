@@ -57,6 +57,21 @@ export const SENARYOLAR: Senaryo[] = [
     temizlik: ["Kapasite Planlama'daki kaydı silin.", "Ayarlar > Resmi Tatiller'den ORNEK TATİL'i silin."],
   },
   {
+    id: "toplanti-sesi",
+    ad: "Toplantıyı kaydedip karar çıkarma",
+    sure: "Kısa",
+    amac: "Konuşmadan karara giden yolu görmek.",
+    adimlar: [
+      ["Veri Girişi > Toplantı Ses Kaydı'nda no: ORNEK-SES-1 yazın, onay kutusunu işaretleyip Toplantı kaydını aç'a basın.", "Kayıt ekranı açılır.", "veri-girisi--toplanti-kaydi"],
+      ["Kaydı başlat'a basıp mikrofona izin verin, 20 saniye konuşun, Kaydı bitir'e basın.", "Konuşurken yeşil çubuk oynar. Bitince ses çaları görünür, kendinizi dinleyebilirsiniz.", "veri-girisi--toplanti-kaydi"],
+      ["Metne çevir'e basın. Deneme dosyasında ses servisi bağlı değilse sarı kutudan örnek metni getirin.", "Konuşmalar satır satır görünür.", "veri-girisi--toplanti-kaydi"],
+      ["Konuşan 1'e bir ad yazın.", "Ad bütün satırlarında değişir.", "veri-girisi--toplanti-kaydi"],
+      ["Bir satırda Karar yap'a basın, termin seçip Kararı kaydet'e basın.", "Satır yeşil olur, \"✓ Karar yapıldı\" yazar.", "veri-girisi--toplanti-kaydi"],
+      ["Kayıtlar > Toplantı Kararları'nda ORNEK-SES-1 arayın.", "Karar listededir.", "kayitlar--toplanti-kararlari"],
+    ],
+    temizlik: ["Toplantı Ses Kaydı listesinden ORNEK-SES-1'i silin.", "Kayıtlar > Toplantı Kararları'ndan kararı silin."],
+  },
+  {
     id: "kaynak-sabitleme",
     ad: "Parçayı çekmeden kaynatma",
     sure: "Kısa",
@@ -107,6 +122,8 @@ export const ORNEK_EXCEL: (string | number)[][] = [
 
 /** [ekrandaki mesaj veya durum, anlamı, ne yapmalı] */
 export const SORUNLAR: [string, string, string][] = [
+  ["Mikrofona izin verilmedi", "Tarayıcıda bu site için mikrofon kapalı.", "Adres çubuğundaki kilit simgesine basın, Mikrofon'u İzin ver yapın, Kaydı başlat'a yeniden basın."],
+  ["Seste konuşma bulunamadı", "Mikrofon sesi almamış ya da çok uzakta kalmış.", "Kaydı çalardan dinleyin. Ses yoksa Windows'ta doğru mikrofonu seçip yeniden kaydedin."],
   ["Bu siparişin proje siparişi girilmemiş", "Sipariş üretime alınmak istendi ama ikinci adım atlanmış.", "Veri Girişi > Proje Siparişi'nden projeyi girin, sonra Üretime Al'a basın."],
   ["Bu projede 'Satın almaları yapıldı' işaretli değil", "Malzemelerin alındığı işaretlenmemiş.", "Alındıysa İptal deyip işareti verin. Alınmadan başlanacaksa Tamam deyin."],
   ["Bu sipariş numarası başka bir kayıtta zaten var", "Aynı numarayla sipariş girilmiş.", "Kayıtlar > Müşteri Siparişleri'nde numarayı arayın ve o kaydı düzenleyin."],
@@ -151,6 +168,12 @@ export const SOZLUK: [string, string][] = [
 
 /** En yeni üstte. HER YENİ ÖZELLİKTE buraya bir kayıt ekleyin. [tarih, başlık, maddeler, ilgili sayfa id'leri] */
 export const YENILIKLER: [string, string, string[], string[]][] = [
+  [
+    "2026-12-29",
+    "Toplantı Ses Kaydı ve Firma Ziyareti",
+    ["Toplantı kaydedilir ya da ses dosyası yüklenir, konuşmalar yazıya çevrilir.", "Kararlar metinden seçilip Toplantı Kararları'na eklenir.", "Tutanak PDF, Word ve Excel olarak alınır.", "Firma Ziyareti sekmesinin anlatımı kılavuza eklendi."],
+    ["veri-girisi--toplanti-kaydi", "veri-girisi--firma-ziyareti"],
+  ],
   [
     "2026-12-29",
     "Kaynak Çekmesi ve Sabitleme programı",

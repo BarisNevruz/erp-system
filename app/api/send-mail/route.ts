@@ -113,7 +113,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Mail göndermek için yetkiniz yok." }, { status: 403 });
   }
 
-  const { to, cc, subject, body } = await req.json();
+  const { to, cc, subject, body, attachments } = await req.json();
 
   const toRecipients = String(to || "")
     .split(/[;,]/)
@@ -147,6 +147,22 @@ export async function POST(req: Request) {
       },
       toRecipients,
       ccRecipients,
+      // Satır içi resimler (ör. firma ziyareti fotoğrafları): gövdede <img src="cid:..."> ile gösterilir.
+      ...(Array.isArray(attachments) && attachments.length
+        ? {
+            attachments: attachments
+              .slice(0, 30)
+              .filter((a: any) => a && typeof a.name === "string" && typeof a.contentBytes === "string" && typeof a.contentId === "string")
+              .map((a: any) => ({
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                name: a.name,
+                contentType: typeof a.contentType === "string" ? a.contentType : "image/jpeg",
+                contentBytes: a.contentBytes,
+                isInline: true,
+                contentId: a.contentId,
+              })),
+          }
+        : {}),
     },
     saveToSentItems: true,
   };

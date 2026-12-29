@@ -24,6 +24,9 @@ export const KAYITLAR = {
   whatsapp_contacts: "WhatsApp kişileri listesi",
   profiles: "Kullanıcı listesi",
   degisiklik_gecmisi: "Değişiklik geçmişi",
+  toplanti_kayitlari: "Toplantı ses kayıtlarının metni",
+  firma_ziyaretleri: "Firma ziyaretleri",
+  firma_ziyaret_dosyalari: "Ziyaret fotoğraf ve belgeleri",
 } as const;
 export type KayitAnahtari = keyof typeof KAYITLAR;
 
@@ -242,6 +245,77 @@ export const SAYFALAR: KilavuzSayfa[] = [
     dikkat: [
       "Mail Gönder, kararı kaydetmez. Kaydetmek için ayrıca Kararı Kaydet'e basılır.",
       "Mail göndermeden önce soldaki menüden \"Mail için Microsoft'a bağlan\" yapılmış olmalıdır.",
+    ],
+  },
+  {
+    id: "veri-girisi--toplanti-kaydi",
+    bolum: "Veri Girişi",
+    ad: "Toplantı Ses Kaydı",
+    simge: "🎙️",
+    yol: "/veri-girisi#toplanti-kaydi",
+    ozet: "Toplantı kaydedilir, konuşmalar kimin söylediğiyle birlikte yazıya çevrilir, kararlar metinden seçilip kaydedilir.",
+    yetki: "karar_yaz",
+    isaret: [
+      ["label:has-text('Ses dosyası yükle')", "Telefonla kaydedilmiş toplantıyı yükler. Yanındaki Kaydı başlat, bilgisayarın mikrofonuyla kaydeder."],
+      ["text=/^Konuşanlar$/", "Konuşanlara burada ad verin. Adı bir kez yazınca bütün satırlarda değişir."],
+      ["button:has-text('Seçilenleri karar yap')", "İşaretlediğiniz konuşmaları birleştirip karar formunu açar."],
+      ["button:has-text('PDF indir')", "Tutanağı alır. Word ve Excel düğmeleri yanındadır."],
+      ["textarea[aria-label^='2. konuşma']", "Yazı yanlışsa üstüne basıp düzeltin. Kendiliğinden kaydedilir."],
+      ["button:text-is('Karar yap')", "Yalnız bu konuşmayı karar yapar."],
+    ],
+    adim: [
+      "Toplantı numarasını, tarihi ve katılanları girin.",
+      "Sarı kutudaki yazıyı toplantıda okuyun. Herkes kabul ederse kutuyu işaretleyip Toplantı kaydını aç'a basın.",
+      "Kaydı başlat'a basın. Konuşurken yeşil çubuk oynamalı. Toplantı bitince Kaydı bitir'e basın.",
+      "Metne çevir'e basın ve bekleyin. Çeviri bitene kadar sayfayı kapatmayın.",
+      "Konuşanlara ad verin. Dakikaya basıp o yeri dinleyin, yanlış yazıları düzeltin.",
+      "Karar olan konuşmada Karar yap'a basın. Cümleyi kısaltın, sorumluyu ve termini seçip kaydedin.",
+      "Tutanağı PDF, Word veya Excel olarak alın.",
+    ],
+    alan: [
+      ["Toplantı no", true, "Örnek: TPL-2026-011", "Kararlar bu numarayla kaydedilir"],
+      ["Katılanlar", false, "Kişi listesinden", "Adların doğru yazılması ve konuşanlara ad verme"],
+      ["Onay kutusu", true, "Herkes kabul ettiyse", "İşaretlenmeden kayıt açılmaz"],
+      ["Özel kelimeler", false, "Ürün, malzeme, firma adları", "Bu kelimelerin doğru yazılması"],
+    ],
+    yazar: ["toplanti_kayitlari", "meeting_decisions"],
+    okur: ["production_workers"],
+    etki: [
+      ["kayitlar--toplanti-kararlari", "Metinden yapılan karar listeye eklenir"],
+      ["dashboard", "Toplam ve açık karar sayısı artar"],
+    ],
+    dikkat: [
+      "Yazı hatasız olmaz. Sayıları, tarihleri ve adları kontrol etmeden karar yapmayın.",
+      "Ses, çeviri için yurt dışındaki servise gönderilir. Metin kaydedilince sunucudan ve servisten silinir.",
+      "Kaydı yapan bilgisayarda ses 7 gün durur, sonra silinir. Başka bilgisayardan yalnız metin görünür.",
+      "Kayıt sırasında bilgisayarı uykuya almayın. Sayfa kapanırsa o ana kadarki ses durur, kaydı açıp devam edebilirsiniz.",
+      "Bir saati geçen kayıt bölümlere ayrılır. Aynı kişi her bölümde ayrı numara alır.",
+    ],
+  },
+  {
+    id: "veri-girisi--firma-ziyareti",
+    bolum: "Veri Girişi",
+    ad: "Firma Ziyareti",
+    simge: "🏢",
+    yol: "/veri-girisi#firma-ziyareti",
+    ozet: "Müşteri ve tedarikçi ziyaretleri fotoğraflarıyla kaydedilir, mail, WhatsApp, PDF ve Word olarak paylaşılır.",
+    yetki: "veri_yaz",
+    isaret: [
+      ["[placeholder^='Listeden seçin veya yeni firma']", "Ziyaret edilen firma."],
+      ["text=Ziyaret türü >> nth=0", "Müşteri, tedarikçi kontrolü, denetim ya da hizmet firması."],
+      ["button:has-text('Kişi ekle')", "Birden fazla görüşülen kişi için yeni satır açar."],
+    ],
+    adim: [
+      "Firmayı, tarihi ve ziyaret türünü girin.",
+      "Görüşülen kişileri, özeti, kararları ve yapılacak işleri yazın. Form yazarken taslak olarak kendiliğinden kaydedilir.",
+      "Fotoğraf ve belgeleri ekleyip kaydedin.",
+      "Listeden ziyareti mail, WhatsApp, PDF veya Word olarak paylaşın.",
+    ],
+    yazar: ["firma_ziyaretleri", "firma_ziyaret_dosyalari"],
+    okur: ["customer_list", "production_workers"],
+    dikkat: [
+      "Buraya yazılan kararlar Toplantı Kararları listesine düşmez.",
+      "Ziyaret silinince fotoğraf ve belgeleri de kalıcı olarak silinir.",
     ],
   },
   {

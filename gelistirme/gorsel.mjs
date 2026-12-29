@@ -32,6 +32,7 @@ const HAZIRLIK = {
   "veri-girisi--musteri-siparisi": [["[placeholder^='İş Emri No']", "STR269100"], ["[placeholder^='Başlangıç İmalat']", "26970"], ["[placeholder='Adet']", "3"]],
   "veri-girisi--proje-siparisi": [["#ps-siparis", 1]],
   "veri-girisi--toplanti-karari": [["[placeholder^='Toplantı kararını']", "Örnek karar metni"]],
+  "veri-girisi--toplanti-kaydi": [["text=/^Aç$/", "tik"]],
   "veri-girisi--excel-aktarimi": [["input[type=file]", "dosya"]],
   "veri-girisi--uretim-ilerlemesi": [["section select", 4]],
   "veri-girisi--uretim-asamalari": [["section select", 4]],
@@ -45,7 +46,7 @@ for (const s of SAYFALAR) {
   await p.waitForTimeout(500);
   // Formların dolu hali anlatımı kolaylaştırır.
   for (const [w, v] of HAZIRLIK[s.id] || []) { const l = p.locator(w).first(); if (v === "dosya") await l.setInputFiles(B + "/cikti/ornek-imalat-takip.xlsx"); else (await l.evaluate((e) => e.tagName)) === "SELECT" ? await l.selectOption({ index: v }) : v === "tik" ? await l.click() : await l.fill(v); await p.clock.runFor(500); await p.waitForTimeout(150); }
-  await p.addStyleTag({ content: "#deneme-serit{display:none!important}" });
+  await p.addStyleTag({ content: "#deneme-serit,#deneme-ses{display:none!important}" });
   // Geniş tablolarda sağdaki düğmeler sığana kadar pencere genişletilir.
   let kutu = [], W = 0;
   for (W of [1240, 1500, 1800, 2100, 2400]) {

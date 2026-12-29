@@ -70,7 +70,8 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
       const simdi = Date.now();
       if (onceki && onceki !== bul.anahtar) gizlenme.current[onceki] = simdi;
       const gizliKaldi = gizlenme.current[bul.anahtar];
-      if (gizliKaldi && simdi - gizliKaldi > YENILEME_MS) {
+      // Ses kaydı ya da çeviri sürerken sekme yenilenmez.
+      if (gizliKaldi && simdi - gizliKaldi > YENILEME_MS && !(window as any).__sesKaydiSuruyor) {
         setSurum((v) => ({ ...v, [bul.anahtar]: (v[bul.anahtar] || 0) + 1 }));
       }
       delete gizlenme.current[bul.anahtar];

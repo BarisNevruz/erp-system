@@ -9,7 +9,7 @@ const B = import.meta.dirname, K = path.dirname(B), C = path.join(B, "cikti");
 const [tohum, cikti, bayrak] = process.argv.slice(2);
 if (!tohum || !cikti) { console.error("Kullanım: node kur.mjs <tohum.json> <cikti.html>"); process.exit(1); }
 fs.mkdirSync(C, { recursive: true });
-const es = { "next/navigation": "yol.ts", "next/link": "link.tsx", "next-auth/react": "auth.tsx", "@/lib/supabase": "supabase.ts" };
+const es = { "next/navigation": "yol.ts", "next/link": "link.tsx", "next-auth/react": "auth.tsx", "@/lib/supabase": "supabase.ts", "@/lib/toplanti-ses": "toplanti-ses.tsx" };
 const bul = (p) => { for (const u of ["", ".ts", ".tsx", "/index.ts"]) if (fs.existsSync(p + u) && fs.statSync(p + u).isFile()) return p + u; };
 // Kılavuz görselleri tek dosyada çalışsın diye içine gömülür.
 const gorseller = () => {

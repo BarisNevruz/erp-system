@@ -25,7 +25,8 @@ import Sac from "@/app/sac-siparisleri/page";
 import Araclar from "@/app/araclar/page";
 const Bilgi = ({ m }: { m: string }) => <main className="min-h-screen bg-slate-100 flex"><Sidebar /><section className="p-8 text-slate-900"><div className="bg-white border border-slate-200 rounded-2xl p-6 max-w-xl">{m}</div></section></main>;
 const SAYFA: Record<string, any> = { "/dashboard": Dashboard, "/kullanim": Kullanim, "/veri-girisi": Veri, "/kayitlar": Kayitlar, "/uretim": Uretim, "/settings": Ayarlar, "/degisiklik-gecmisi": Gecmis, "/customer-orders": Musteri, "/proje-siparis-kayitlari": ProjeK, "/decision-records": KararK, "/meeting": Karar, "/production-tracking": Takip, "/activity-records": Faaliyet, "/siparis-akisi": Akis, "/sac-siparisleri": Sac, "/araclar": Araclar };
-window.fetch = async (u: any) => new Response(JSON.stringify({ ok: false, error: "Deneme sürümünde mail ve şifre işlemleri kapalıdır." }), { status: 503, headers: { "Content-Type": "application/json" } });
+(window as any).__fetch0 = window.fetch.bind(window);
+window.fetch = async (u: any) => new Response(JSON.stringify({ ok: false, error: "Deneme sürümünde mail, şifre ve dosya ekleme işlemleri kapalıdır." }), { status: 503, headers: { "Content-Type": "application/json" } });
 // Araçlar tek dosyada çalışsın: public/*.html dosyaları sıkıştırılıp içine gömülür, iframe'e metin olarak verilir.
 const ARAC: Record<string, string> = (window as any).__ARAC || {};
 const ac = async (ad: string) => new Response(new Blob([Uint8Array.from(atob(ARAC[ad]), (c) => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"))).text();

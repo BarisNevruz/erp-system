@@ -4,6 +4,7 @@ const ANAHTAR = "erp-deneme-db-v1";
 const kopya = (x: any) => JSON.parse(JSON.stringify(x));
 let db: Record<string, any[]>;
 try { db = JSON.parse(localStorage.getItem(ANAHTAR) || "null") || kopya((window as any).__TOHUM); } catch { db = kopya((window as any).__TOHUM); }
+for (const t of ["firma_ziyaretleri", "firma_ziyaret_dosyalari", "toplanti_kayitlari"]) db[t] ||= [];
 const kaydet = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(db)); } catch (e) { console.warn("Deneme verisi saklanamadı", e); } };
 export const sifirla = () => { try { localStorage.removeItem(ANAHTAR); } catch {} location.reload(); };
 const SAYISAL = new Set(["mail_groups", "profiles", "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi"]);
