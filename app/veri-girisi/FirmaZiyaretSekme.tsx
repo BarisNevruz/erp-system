@@ -404,7 +404,12 @@ export default function FirmaZiyaretSekme() {
   }
 
   const waSeciliDosya = waDosyalar.filter((_, i) => waSecili[i]);
+  // Paylaşım menüsü yalnız telefon/tablette kullanılır. Windows/Mac'te tarayıcı program seçtirir; orada pano yöntemi sunulur.
+  const telefonMu =
+    typeof navigator !== "undefined" &&
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1));
   const waPaylasabilir =
+    telefonMu &&
     typeof navigator !== "undefined" &&
     typeof navigator.share === "function" &&
     (waSeciliDosya.length === 0 || (typeof navigator.canShare === "function" && navigator.canShare({ files: waSeciliDosya })));
@@ -429,6 +434,16 @@ export default function FirmaZiyaretSekme() {
     if (wa.tel.trim() && !no) return alert("Telefon numarası anlaşılamadı. Örnek: 0532 123 45 67");
     const metin = waMetin ? `?text=${encodeURIComponent(ziyaretWhatsappMetni(wa.z))}` : "";
     window.open(`https://wa.me/${no}${metin}`, "_blank");
+  }
+
+  async function waYaziKopyala() {
+    if (!wa) return;
+    try {
+      await navigator.clipboard.writeText(ziyaretWhatsappMetni(wa.z));
+      setWaBilgi("Yazı kopyalandı. WhatsApp'ta sohbeti açıp Ctrl+V ile yapıştırın.");
+    } catch {
+      setWaBilgi("Yazı kopyalanamadı. Kutudaki metni elle seçip kopyalayın.");
+    }
   }
 
   /** Bilgisayar: fotoğrafı panoya koyar; WhatsApp Web'de sohbete Ctrl+V ile yapıştırılır. */
@@ -885,7 +900,7 @@ export default function FirmaZiyaretSekme() {
             <p className="text-xs text-slate-600">
               {waPaylasabilir
                 ? 'Telefonda "Seçilenleri gönder"e basıp WhatsApp\'ı seçin; yazı ve fotoğraflar birlikte gider.'
-                : "Bilgisayarda WhatsApp bağlantısı yalnız yazı taşır. Fotoğraf için: her fotoğrafın altındaki 'Panoya kopyala'ya basıp WhatsApp Web'de sohbete yapıştırın (Ctrl+V) veya seçili fotoğrafları indirip sürükleyin."}
+                : "Bilgisayarda: 'Yazıyı panoya kopyala' veya bir fotoğrafın altındaki 'Panoya kopyala'ya basın, WhatsApp'ta sohbete Ctrl+V ile yapıştırıp gönderin. Her seferinde bir tane kopyalanır; sırayla tekrarlayın."}
             </p>
             {waBilgi && <p className="text-xs text-green-800 bg-green-50 border border-green-200 rounded p-2">{waBilgi}</p>}
 
@@ -895,6 +910,9 @@ export default function FirmaZiyaretSekme() {
                 <button onClick={waPaylas} disabled={!waSecimVar} className={`${DUGME} bg-green-700 disabled:opacity-50`}>Seçilenleri gönder</button>
               ) : (
                 <>
+                  {waMetin && (
+                    <button onClick={waYaziKopyala} className={`${DUGME} bg-sky-700`}>Yazıyı panoya kopyala</button>
+                  )}
                   {waSeciliDosya.length > 0 && (
                     <button onClick={waFotolariIndir} className={`${DUGME} bg-slate-700`}>Seçili fotoğrafları indir</button>
                   )}
