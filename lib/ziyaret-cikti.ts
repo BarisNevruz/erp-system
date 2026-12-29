@@ -71,8 +71,9 @@ export function kisilerAyir(z: { firma_yetkilisi?: string | null; yetkili_unvani
 export function kisilerBirlestir(liste: Gorusulen[], bosAt = false): { firma_yetkilisi: string; yetkili_unvani: string } {
   const l = bosAt ? liste.filter((k) => k.ad.trim() || k.unvan.trim()) : liste;
   return {
-    firma_yetkilisi: l.map((k) => k.ad.replace(/\n/g, " ").trim()).join("\n"),
-    yetkili_unvani: l.map((k) => k.unvan.replace(/\n/g, " ").trim()).join("\n"),
+    // Yazarken boşluklar korunur; baştaki/sondaki boşluk yalnız kaydederken (bosAt) temizlenir.
+    firma_yetkilisi: l.map((k) => (bosAt ? k.ad.replace(/\n/g, " ").trim() : k.ad.replace(/\n/g, " "))).join("\n"),
+    yetkili_unvani: l.map((k) => (bosAt ? k.unvan.replace(/\n/g, " ").trim() : k.unvan.replace(/\n/g, " "))).join("\n"),
   };
 }
 
