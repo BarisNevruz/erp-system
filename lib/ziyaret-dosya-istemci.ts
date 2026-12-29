@@ -78,3 +78,51 @@ export async function ziyaretiSil(ziyaretId: string): Promise<string> {
   });
   return r.ok ? "" : ((await json(r)) as any).error || "Silinemedi.";
 }
+
+/** Resim ekinin baytları (sunucudan; tarayıcı bağlantı kısıtlarına takılmaz). */
+export async function ekIcerik(id: string): Promise<{ tur: string; base64: string } | null> {
+  try {
+    const r = await fetch("/api/ziyaret-dosya", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ islem: "icerik", id }),
+    });
+    if (!r.ok) return null;
+    const j: any = await json(r);
+    return j.base64 ? { tur: j.tur || "image/jpeg", base64: j.base64 } : null;
+  } catch {
+    return null;
+  }
+}
+
+function base64Blob(b64: string, tur: string): Blob {
+  const ikili = atob(b64);
+  const dizi = new Uint8Array(ikili.length);
+  for (let i = 0; i < ikili.length; i++) dizi[i] = ikili.charCodeAt(i);
+  return new Blob([dizi], { type: tur });
+}
+
+/** Resmi en uzun kenarı maxKenar olacak şekilde yeniden JPEG'ler (mail ve paylaşım için küçük boyut). */
+export async function resimKucult(b64: string, tur: string, maxKenar: number, kalite: number): Promise<{ base64: string; bytes: number; blob: Blob }> {
+  const kaynak = base64Blob(b64, tur);
+  try {
+    const bmp = await createImageBitmap(kaynak);
+    const oran = Math.min(1, maxKenar / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(bmp.width * oran);
+    cv.height = Math.round(bmp.height * oran);
+    const ctx = cv.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob: Blob | null = await new Promise((r) => cv.toBlob(r, "image/jpeg", kalite));
+    if (!blob) throw new Error("blob");
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let s = "";
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return { base64: btoa(s), bytes: blob.size, blob };
+  } catch {
+    return { base64: b64, bytes: Math.round((b64.length * 3) / 4), blob: kaynak };
+  }
+}

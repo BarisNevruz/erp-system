@@ -127,6 +127,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ dosyalar: cikti });
   }
 
+  if (islem === "icerik") {
+    // Resim ekinin baytlarını (Word, mail ve paylaşım için) döndürür. Yalnız küçültülmüş resimler.
+    const k = await yetkiKontrol(false);
+    if ("hata" in k) return k.hata;
+    if (!UUID.test(String(g.id))) return hata("Geçersiz dosya.", 400);
+    const { data: d } = await k.db.from("firma_ziyaret_dosyalari").select("dosya_yolu, dosya_adi, icerik_turu, boyut").eq("id", g.id).maybeSingle();
+    if (!d) return hata("Dosya bulunamadı.", 404);
+    if (!/\.(jpe?g|png|webp|gif)$/i.test(d.dosya_adi)) return hata("Yalnız resimler alınabilir.", 415);
+    if ((d.boyut ?? 0) > 2.5 * 1024 * 1024) return hata("Resim çok büyük.", 413);
+    const ind = await k.db.storage.from(KOVA).download(d.dosya_yolu);
+    if (ind.error || !ind.data) return hata("Dosya okunamadı.", 500);
+    const buf = Buffer.from(await ind.data.arrayBuffer());
+    return NextResponse.json({ tur: d.icerik_turu || "image/jpeg", base64: buf.toString("base64") });
+  }
+
   if (islem === "sil") {
     // Tek eki depodan ve kayıttan siler.
     const k = await yetkiKontrol(true);

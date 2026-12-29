@@ -6,7 +6,7 @@ import Sidebar from "@/components/Sidebar";
 import KisiSecici from "@/components/KisiSecici";
 import { supabase } from "@/lib/supabase";
 import { exportXlsx, fileStamp } from "@/lib/export";
-import { ekSil, ekYukle, ekleriGetir, resimMi, ziyaretiSil, type Ek } from "@/lib/ziyaret-dosya-istemci";
+import { ekIcerik, ekSil, ekYukle, ekleriGetir, resimKucult, resimMi, ziyaretiSil, type Ek } from "@/lib/ziyaret-dosya-istemci";
 import {
   ZIYARET_DURUMLARI,
   ZIYARET_GRUPLARI,
@@ -71,6 +71,9 @@ export default function FirmaZiyaretSekme() {
   const [ekler, setEkler] = useState<Ek[]>([]);
   const [ekYukleniyor, setEkYukleniyor] = useState(false);
   const [taslakDurum, setTaslakDurum] = useState("");
+  const [ekSayilari, setEkSayilari] = useState<Record<string, number>>({});
+  const [onizle, setOnizle] = useState<{ z: Kayit; html: string } | null>(null);
+  const [waDosyalar, setWaDosyalar] = useState<File[]>([]);
   const sonKayit = useRef("");
   const olusturuyor = useRef<Promise<string> | null>(null);
 
@@ -102,6 +105,10 @@ export default function FirmaZiyaretSekme() {
       setHata("");
       setListe((data || []) as Kayit[]);
     }
+    const ek = await supabase.from("firma_ziyaret_dosyalari").select("ziyaret_id");
+    const sayi: Record<string, number> = {};
+    ((ek.data || []) as { ziyaret_id: string }[]).forEach((x) => (sayi[x.ziyaret_id] = (sayi[x.ziyaret_id] || 0) + 1));
+    setEkSayilari(sayi);
     if (sessiz) return;
     const f = await supabase.from("customer_list").select("name").eq("active", true).order("name", { ascending: true });
     setFirmalar(((f.data || []) as { name: string }[]).map((x) => x.name).filter(Boolean));
@@ -233,8 +240,8 @@ export default function FirmaZiyaretSekme() {
     setEkler(await ekleriGetir(id));
   }
 
-  async function dosyalarSecildi(dosyalar: FileList | null) {
-    if (!dosyalar || dosyalar.length === 0) return;
+  async function dosyalarSecildi(dosyalar: File[]) {
+    if (dosyalar.length === 0) return;
     setEkYukleniyor(true);
     const id = await taslakKaydet();
     if (!id) {
@@ -242,7 +249,7 @@ export default function FirmaZiyaretSekme() {
       return alert("Dosya eklemek için önce ziyaret taslağı kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.");
     }
     const hatalar: string[] = [];
-    for (const f of Array.from(dosyalar)) {
+    for (const f of dosyalar) {
       const r = await ekYukle(id, f);
       if (r.hata) hatalar.push(`${f.name}: ${r.hata}`);
     }
@@ -329,15 +336,35 @@ export default function FirmaZiyaretSekme() {
     if (!mail) return;
     if (!mail.to.trim()) return alert("En az bir alıcı mail adresi yazın.");
     setGonderiyor(true);
-    const mailEkleri = await ekleriGetir(mail.z.id);
+    // Fotoğraflar küçültülüp mailin içine gömülür (toplam ~2,5 MB'a kadar); sığmayanlar ve belgeler ad olarak listelenir.
+    const tumEkler = await ekleriGetir(mail.z.id);
+    const mailEkleri: Ek[] = [];
+    const gomulu: { name: string; contentType: string; contentBytes: string; contentId: string }[] = [];
+    let toplam = 0;
+    for (const e of tumEkler) {
+      if (resimMi(e)) {
+        const ic = await ekIcerik(e.id);
+        if (ic) {
+          const k = await resimKucult(ic.base64, ic.tur, 1000, 0.75);
+          if (toplam + k.bytes <= 2.5 * 1024 * 1024) {
+            toplam += k.bytes;
+            const cid = `ek${gomulu.length + 1}`;
+            gomulu.push({ name: e.dosya_adi.replace(/\.\w+$/, "") + ".jpg", contentType: "image/jpeg", contentBytes: k.base64, contentId: cid });
+            mailEkleri.push({ ...e, url: "cid:" + cid });
+            continue;
+          }
+        }
+      }
+      mailEkleri.push({ ...e, url: undefined });
+    }
     const govde =
       (mail.not.trim() ? `<p>${esc(mail.not).replace(/\n/g, "<br>")}</p>` : "") +
-      `<div style="font-family:Arial,sans-serif;font-size:13px"><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2f7}.kutu{border:1px solid #cbd5e1;padding:7px 9px}h2{font-size:14px;margin:14px 0 4px}</style>${ziyaretGovde(mail.z, mailEkleri, false)}</div>`;
+      `<div style="font-family:Arial,sans-serif;font-size:13px"><style>table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2f7}.kutu{border:1px solid #cbd5e1;padding:7px 9px}h2{font-size:14px;margin:14px 0 4px}</style>${ziyaretGovde(mail.z, mailEkleri, true)}</div>`;
     try {
       const res = await fetch("/api/send-mail", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: mail.to, cc: mail.cc, subject: mail.konu, body: govde }),
+        body: JSON.stringify({ to: mail.to, cc: mail.cc, subject: mail.konu, body: govde, attachments: gomulu }),
       });
       const sonuc = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -351,8 +378,34 @@ export default function FirmaZiyaretSekme() {
     }
   }
 
-  function waAc(z: Kayit) {
+  async function waAc(z: Kayit) {
     setWa({ z, tel: z.yetkili_telefon || "" });
+    setWaDosyalar([]);
+    // Fotoğraflar önceden hazırlanır; paylaşım düğmesine basılınca hemen kullanılır.
+    const dosyalar: File[] = [];
+    for (const e of await ekleriGetir(z.id)) {
+      if (!resimMi(e)) continue;
+      const ic = await ekIcerik(e.id);
+      if (!ic) continue;
+      const k = await resimKucult(ic.base64, ic.tur, 1200, 0.8);
+      dosyalar.push(new File([k.blob], e.dosya_adi.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }));
+    }
+    setWaDosyalar(dosyalar);
+  }
+
+  const waPaylasabilir =
+    waDosyalar.length > 0 && typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: waDosyalar });
+
+  function waFotoPaylas() {
+    if (!wa) return;
+    navigator.share({ files: waDosyalar, text: ziyaretWhatsappMetni(wa.z) }).catch(() => {
+      /* kullanıcı vazgeçti */
+    });
+  }
+
+  async function onizleAc(z: Kayit) {
+    const ekler = await ekleriGetir(z.id);
+    setOnizle({ z, html: ziyaretGovde(z, ekler, true) });
   }
 
   function waGonder() {
@@ -541,11 +594,11 @@ export default function FirmaZiyaretSekme() {
               <div className="flex flex-wrap gap-2 mb-3">
                 <label className={`${DUGME} bg-slate-700 hover:bg-slate-800 cursor-pointer`}>
                   Dosya seç
-                  <input type="file" multiple className="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" onChange={(e) => { dosyalarSecildi(e.target.files); e.target.value = ""; }} />
+                  <input type="file" multiple className="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" onChange={(e) => { const secilen = Array.from(e.target.files || []); e.target.value = ""; dosyalarSecildi(secilen); }} />
                 </label>
                 <label className={`${DUGME} bg-slate-700 hover:bg-slate-800 cursor-pointer`}>
                   Fotoğraf çek
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { dosyalarSecildi(e.target.files); e.target.value = ""; }} />
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const secilen = Array.from(e.target.files || []); e.target.value = ""; dosyalarSecildi(secilen); }} />
                 </label>
                 {ekYukleniyor && <span className="text-sm text-slate-600 self-center">Yükleniyor...</span>}
               </div>
@@ -647,6 +700,7 @@ export default function FirmaZiyaretSekme() {
                       <th>Durum</th>
                       <th>Görüşülen</th>
                       <th>Amaç</th>
+                      <th>Ekler</th>
                       <th>İşlemler</th>
                     </tr>
                   </thead>
@@ -660,12 +714,14 @@ export default function FirmaZiyaretSekme() {
                         <td>{z.taslak ? <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-semibold">Taslak</span> : z.durum}</td>
                         <td className="whitespace-pre-line">{kisiSatirlari(z).join("\n")}</td>
                         <td>{z.ziyaret_amaci}</td>
+                        <td>{ekSayilari[z.id] ? `📎 ${ekSayilari[z.id]}` : ""}</td>
                         <td>
                           <div className="flex flex-wrap gap-1">
                             {z.taslak ? (
-                              <button data-yaz="veri_yaz" onClick={() => duzenle(z)} className="px-2 py-1 rounded bg-sky-600 text-white text-xs">Devam et</button>
+                              <button data-yaz="veri_yaz" onClick={() => duzenle(z)} className="px-2 py-1 rounded bg-sky-600 text-white text-xs">Devam et{ekSayilari[z.id] ? ` (📎${ekSayilari[z.id]})` : ""}</button>
                             ) : (
                               <>
+                            <button onClick={() => onizleAc(z)} className="px-2 py-1 rounded bg-teal-600 text-white text-xs">Göster</button>
                             <button data-yaz="mail_gonder" onClick={() => mailAc(z)} className="px-2 py-1 rounded bg-sky-600 text-white text-xs">Mail</button>
                             <button onClick={() => waAc(z)} className="px-2 py-1 rounded bg-green-600 text-white text-xs">WhatsApp</button>
                             <button data-yaz="disa_aktar" onClick={() => ziyaretPdf(z, ekleriGetir(z.id))} className="px-2 py-1 rounded bg-rose-600 text-white text-xs">PDF</button>
@@ -685,6 +741,19 @@ export default function FirmaZiyaretSekme() {
           </div>
         </div>
       </section>
+
+      {onizle && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]">
+          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 text-slate-900">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-bold">{onizle.z.firma_adi} - {tarihTr(onizle.z.ziyaret_tarihi)}</h3>
+              <button onClick={() => setOnizle(null)} className={`${DUGME} bg-slate-500`}>Kapat</button>
+            </div>
+            <style>{`.zv table{border-collapse:collapse;width:100%}.zv th,.zv td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top;font-size:13px}.zv th{background:#eef2f7}.zv h2{font-size:14px;font-weight:700;margin:14px 0 4px}.zv .kutu{border:1px solid #cbd5e1;padding:7px 9px;font-size:13px}.zv .alt{color:#475569;font-size:12px;margin-top:10px}.zv img{max-width:100%}`}</style>
+            <div className="zv" dangerouslySetInnerHTML={{ __html: onizle.html }} />
+          </div>
+        </div>
+      )}
 
       {mail && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]">
@@ -723,10 +792,18 @@ export default function FirmaZiyaretSekme() {
               <label className={ETIKET}>Telefon (boş bırakırsanız WhatsApp'ta kişiyi kendiniz seçersiniz)</label>
               <input type="tel" className={KUTU} value={wa.tel} onChange={(e) => setWa({ ...wa, tel: e.target.value })} placeholder="0532 123 45 67" />
             </div>
+            {waDosyalar.length > 0 && (
+              <p className="text-xs text-slate-600">
+                {waDosyalar.length} fotoğraf hazır. {waPaylasabilir ? 'Telefonda "Fotoğraflarla gönder"e basıp WhatsApp\'ı seçin.' : "Bu cihaz WhatsApp'a fotoğraf eklemeyi desteklemiyor; metin açılır, fotoğrafları ziyaret ekranından kaydedip WhatsApp'a ekleyebilirsiniz."}
+              </p>
+            )}
             <pre className="whitespace-pre-wrap text-xs bg-slate-50 border border-slate-200 rounded-lg p-3 max-h-56 overflow-y-auto">{ziyaretWhatsappMetni(wa.z)}</pre>
             <div className="flex justify-end gap-2">
               <button onClick={() => setWa(null)} className={`${DUGME} bg-slate-500`}>Vazgeç</button>
-              <button onClick={waGonder} className={`${DUGME} bg-green-600`}>WhatsApp'ı aç</button>
+              {waPaylasabilir && (
+                <button onClick={waFotoPaylas} className={`${DUGME} bg-green-700`}>Fotoğraflarla gönder</button>
+              )}
+              <button onClick={waGonder} className={`${DUGME} bg-green-600`}>WhatsApp'ı aç (yalnız metin)</button>
             </div>
           </div>
         </div>

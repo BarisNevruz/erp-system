@@ -1,7 +1,7 @@
 // Firma ziyareti çıktıları: PDF (yazdırma), Word (.doc), WhatsApp metni, mail gövdesi, rapor.
 import { IMZA_CSS, IMZA_HTML } from "./imza";
 import { disaAktarmaIzni } from "./yetki-istemci";
-import { resimMi, type Ek } from "./ziyaret-dosya-istemci";
+import { ekIcerik, resimMi, type Ek } from "./ziyaret-dosya-istemci";
 
 export type Ziyaret = {
   id?: string;
@@ -108,18 +108,20 @@ function saatAraligi(z: Ziyaret) {
 }
 
 /** Tek ziyaretin rapor gövdesi (PDF, Word ve mail aynı içeriği kullanır). */
-function eklerHtml(ekler: Ek[] | undefined, resimle: boolean) {
+function eklerHtml(ekler: Ek[] | undefined, resimle: boolean, mod: "pdf" | "word" = "pdf") {
   if (!ekler || !ekler.length) return "";
   const resimler = resimle ? ekler.filter((e) => resimMi(e) && e.url) : [];
   const digerleri = ekler.filter((e) => !resimler.includes(e));
   return `<h2>Ekler (${ekler.length})</h2>` +
     (resimler.length
-      ? `<div>${resimler.map((e) => `<img src="${esc(e.url)}" alt="${esc(e.dosya_adi)}" style="width:48%;margin:1%;border:1px solid #cbd5e1;vertical-align:top">`).join("")}</div>`
+      ? `<div>${resimler.map((e) => mod === "word"
+            ? `<p><img src="${esc(e.url)}" alt="${esc(e.dosya_adi)}" width="420"><br><small>${esc(e.dosya_adi)}</small></p>`
+            : `<img src="${esc(e.url)}" alt="${esc(e.dosya_adi)}" style="width:48%;margin:1%;border:1px solid #cbd5e1;vertical-align:top">`).join("")}</div>`
       : "") +
     (digerleri.length ? `<ul>${digerleri.map((e) => `<li>${esc(e.dosya_adi)}</li>`).join("")}</ul>` : "");
 }
 
-export function ziyaretGovde(z: Ziyaret, ekler?: Ek[], resimle = false) {
+export function ziyaretGovde(z: Ziyaret, ekler?: Ek[], resimle = false, mod: "pdf" | "word" = "pdf") {
   const satir = (a: string, d: string) => `<tr><th style="width:32%">${esc(a)}</th><td>${d}</td></tr>`;
   return `<table class="bilgi">
 ${satir("Ziyaret no", metin(z.ziyaret_no))}
@@ -136,7 +138,7 @@ ${satir("Katılanlar (bizden)", metin(z.katilanlar))}
 <h2>Görüşme özeti</h2><div class="kutu">${metin(z.gorusme_ozeti)}</div>
 <h2>Alınan kararlar</h2><div class="kutu">${metin(z.alinan_kararlar)}</div>
 <h2>Aksiyonlar</h2><div class="kutu">${metin(z.aksiyonlar)}</div>
-${eklerHtml(ekler, resimle)}
+${eklerHtml(ekler, resimle, mod)}
 <p class="alt">Sonraki ziyaret: ${tarihTr(z.sonraki_ziyaret)}${z.olusturan ? " · Kaydeden: " + esc(z.olusturan) : ""}</p>`;
 }
 
@@ -213,11 +215,59 @@ export function wordIndir(baslik: string, govde: string, ad: string) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-/** Word çıktısında ekler yalnız dosya adı olarak listelenir (resimler dosyaya gömülmez). */
+function utf8Base64(metinVeri: string) {
+  const buf = new TextEncoder().encode(metinVeri);
+  let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const satirla = (b64: string) => b64.replace(/(.{76})/g, "$1\r\n");
+
+/** Resimleri içine gömen tek dosyalık Word belgesi (MHTML; Word'de doğrudan açılır). */
+function wordResimliIndir(baslik: string, govde: string, ad: string, resimler: { loc: string; tur: string; base64: string }[]) {
+  const sinir = "----=_ERP_" + Math.random().toString(36).slice(2);
+  const html = belge(baslik, govde, false);
+  const parcalar = [
+    `MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="${sinir}"; type="text/html"\r\n\r\n`,
+    `--${sinir}\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/ziyaret.htm\r\n\r\n${satirla(utf8Base64(html))}\r\n`,
+    ...resimler.map((r) => `--${sinir}\r\nContent-Type: ${r.tur}\r\nContent-Transfer-Encoding: base64\r\nContent-Location: ${r.loc}\r\n\r\n${satirla(r.base64)}\r\n`),
+    `--${sinir}--\r\n`,
+  ];
+  const blob = new Blob(parcalar, { type: "application/msword" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = dosyaAdi(ad) + ".doc";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/** Word: fotoğraflar belgeye gömülür; diğer ekler dosya adı olarak listelenir. */
 export async function ziyaretWord(z: Ziyaret, ekler?: Promise<Ek[]>) {
   if (!disaAktarmaIzni()) return;
   const liste = ekler ? await ekler : [];
-  wordIndir(`Firma Ziyaret Formu - ${z.firma_adi}`, ziyaretGovde(z, liste, false), `ziyaret-${z.firma_adi}-${z.ziyaret_tarihi}`);
+  const baslik = `Firma Ziyaret Formu - ${z.firma_adi}`;
+  const ad = `ziyaret-${z.firma_adi}-${z.ziyaret_tarihi}`;
+  const gomulu: { loc: string; tur: string; base64: string }[] = [];
+  const isleyen: Ek[] = [];
+  let n = 0;
+  for (const e of liste) {
+    if (resimMi(e)) {
+      const ic = await ekIcerik(e.id);
+      if (ic) {
+        n++;
+        const loc = `file:///C:/ek${n}.jpg`;
+        gomulu.push({ loc, tur: ic.tur, base64: ic.base64 });
+        isleyen.push({ ...e, url: loc });
+        continue;
+      }
+    }
+    isleyen.push({ ...e, url: undefined });
+  }
+  if (gomulu.length) return wordResimliIndir(baslik, ziyaretGovde(z, isleyen, true, "word"), ad, gomulu);
+  wordIndir(baslik, ziyaretGovde(z, isleyen, false), ad);
 }
 
 /** WhatsApp için düz metin özet. */
