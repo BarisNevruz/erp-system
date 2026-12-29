@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Sidebar from "@/components/Sidebar";
+import YardimBaglantisi from "@/components/YardimBaglantisi";
 import { supabase } from "@/lib/supabase";
 
 type Kayit = {
@@ -82,6 +83,7 @@ export default function DegisiklikGecmisiPage() {
         <div className="max-w-7xl mx-auto space-y-5">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Değişiklik Geçmişi</h1>
+            <YardimBaglantisi id="sistem--degisiklik-gecmisi" />
             <p className="text-slate-600">
               Siparişlerde ve üretim kayıtlarında yapılan her ekleme, güncelleme ve silme: ne zaman, kim, eski ve yeni değer. Yalnızca yönetici görür, kayıtlar silinemez ve değiştirilemez.
             </p>

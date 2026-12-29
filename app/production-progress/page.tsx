@@ -385,7 +385,7 @@ export default function ProductionProjectsPage() {
         <div className="max-w-7xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">
-              Üretim Projeleri
+              Üretim İlerlemesi
             </h1>
             <p className="text-slate-500">
               Üretim numarası bazlı ilerleme, aşama, sorumlu ve not girişi.

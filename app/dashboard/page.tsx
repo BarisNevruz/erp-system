@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Sidebar from "@/components/Sidebar";
+import AnaSayfaSekmeleri from "@/components/AnaSayfaSekmeleri";
 import { exportXlsx, fileStamp, printRapor, raporTablo } from "@/lib/export";
 import { htmlOlarak } from "@/lib/html-uret";
 import { sunumIndir } from "@/lib/pptx-sunum";
@@ -856,6 +857,7 @@ function mapDecision(r: any): Decision {
       <Sidebar fullName={fullName} role={role} />
 
       <section className="flex-1 p-6 overflow-x-hidden">
+        <AnaSayfaSekmeleri />
         <div className="bg-white rounded-xl border border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
             <h2 className="text-xl font-bold text-slate-900">ERP Dashboard</h2>

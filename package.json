@@ -4,9 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
+    "prebuild": "node gelistirme/kilavuz-denetle.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "kilavuz-denetle": "node gelistirme/kilavuz-denetle.mjs",
+    "kilavuz-onayla": "node gelistirme/kilavuz-denetle.mjs --onayla"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

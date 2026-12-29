@@ -90,6 +90,7 @@ export default function Sidebar({
 
   const mainMenu: MenuItem[] = [
     { label: "Ana Sayfa", icon: "🏠", path: "/dashboard" },
+    { label: "Program Kullanımı", icon: "📖", path: "/kullanim" },
     { label: "Veri Girişi", icon: "✍️", path: "/veri-girisi", yetkiler: ["veri_yaz", "uretim_yaz", "karar_yaz", "excel_yukle"] },
     { label: "Kayıtlar", icon: "📁", path: "/kayitlar" },
     { label: "Üretim", icon: "🏭", path: "/uretim" },

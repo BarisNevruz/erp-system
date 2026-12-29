@@ -1,0 +1,15 @@
+{
+  "name": "erp-gelistirme",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gorsel": "node gorsel.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "tailwindcss": "^4.3.5"
+  }
+}

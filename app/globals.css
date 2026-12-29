@@ -297,7 +297,7 @@ html[data-theme="dark"] :is(.text-blue-600, .text-blue-700, .text-blue-800, .tex
 html[data-theme="dark"] :is(.bg-blue-50, .bg-green-50, .bg-red-50, .bg-yellow-50, .bg-amber-50, .bg-emerald-50, .bg-indigo-50, .bg-orange-50, .bg-cyan-50, .bg-rose-50) { background-color: #1e293b; }
 html[data-theme="dark"] :is(.bg-blue-100, .bg-green-100, .bg-red-100, .bg-yellow-100, .bg-amber-100, .bg-emerald-100, .bg-indigo-100, .bg-orange-100, .bg-cyan-100, .bg-rose-100) { background-color: #2b3a52; color: #e2e8f0; }
 html[data-theme="dark"] :is(.bg-blue-100, .bg-green-100, .bg-red-100, .bg-emerald-100, .bg-indigo-100, .bg-cyan-100, .bg-rose-100):hover { background-color: #354764; }
-html[data-theme="dark"] :is(.text-blue-900, .text-emerald-900, .text-rose-900, .text-indigo-900, .text-cyan-900) { color: #e2e8f0; }
+html[data-theme="dark"] :is(.text-blue-900, .text-emerald-900, .text-rose-900, .text-indigo-900, .text-cyan-900, .text-red-900, .text-amber-950, .text-blue-950, .text-emerald-950, .text-orange-950, .text-red-950) { color: #e2e8f0; }
 html[data-theme="dark"] .theme-switch-btn { color: #cbd5e1; }
 html[data-theme="dark"] .theme-switch-btn.is-on { background: #334155; color: #fff; }
 

@@ -307,15 +307,31 @@ export default function CustomerOrdersPage() {
   async function deleteOrder(id: string) {
     const { data: bagliUretim } = await supabase
       .from("production_tracking")
-      .select("id")
+      .select("id, uretim_durumu")
       .eq("customer_order_id", id);
-    const uretimSayisi = (bagliUretim || []).length;
-    if (uretimSayisi > 0) {
+    const birimler = (bagliUretim || []) as { id: string; uretim_durumu: string | null }[];
+    const alinan = birimler.filter((b) => uretimeAlindiMi(b.uretim_durumu)).length;
+    if (alinan > 0) {
       return alert(
-        `Bu siparişin ${uretimSayisi} üretim kaydı var. Siparişi silmek bu kayıtları ve aşamalarını da siler. Önce Üretim bölümünden ilgili kayıtları silin.`
+        `Bu siparişin ${alinan} aracı üretime alınmış. Siparişi silmek bu kayıtları ve aşamalarını da siler. Önce Üretim > Üretim Projeleri'nden ilgili kayıtları silin.`
       );
     }
-    if (!confirm("Bu müşteri siparişini silmek istiyor musunuz?")) return;
+    // Üretime alınmamış (Beklemede) kayıtlar üretim listelerinde silinemediği için siparişle birlikte silinir.
+    if (
+      !confirm(
+        birimler.length
+          ? `Bu siparişin ${birimler.length} aracı Beklemede, üretime alınmamış. Sipariş ve bekleyen kayıtlar birlikte silinsin mi?`
+          : "Bu müşteri siparişini silmek istiyor musunuz?"
+      )
+    )
+      return;
+    if (birimler.length) {
+      const { error: birimHata } = await supabase
+        .from("production_tracking")
+        .delete()
+        .in("id", birimler.map((b) => b.id));
+      if (birimHata) return alert("Silme hatası: " + birimHata.message);
+    }
 
     const { error } = await supabase
       .from("customer_orders")
@@ -482,33 +498,42 @@ export default function CustomerOrdersPage() {
                 className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
               />
 
-              <input
-                type="date"
-                value={form.siparis_tarihi}
-                onChange={(e) =>
-                  setForm({ ...form, siparis_tarihi: e.target.value })
-                }
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
-              />
+              <label className="text-xs text-slate-600">
+                Sipariş tarihi
+                <input
+                  type="date"
+                  value={form.siparis_tarihi}
+                  onChange={(e) =>
+                    setForm({ ...form, siparis_tarihi: e.target.value })
+                  }
+                  className="mt-1 w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
+                />
+              </label>
 
-              <input
-                type="date"
-                value={form.termin_tarihi}
-                onChange={(e) =>
-                  setForm({ ...form, termin_tarihi: e.target.value })
-                }
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
-              />
+              <label className="text-xs text-slate-600">
+                Termin (teslim) tarihi
+                <input
+                  type="date"
+                  value={form.termin_tarihi}
+                  onChange={(e) =>
+                    setForm({ ...form, termin_tarihi: e.target.value })
+                  }
+                  className="mt-1 w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
+                />
+              </label>
 
-              <select
-                value={form.durum}
-                onChange={(e) => setForm({ ...form, durum: e.target.value })}
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
-              >
-                <option>Aktif</option>
-                <option>Pasif</option>
-                <option>İptal</option>
-              </select>
+              <label className="text-xs text-slate-600">
+                Durum
+                <select
+                  value={form.durum}
+                  onChange={(e) => setForm({ ...form, durum: e.target.value })}
+                  className="mt-1 w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
+                >
+                  <option>Aktif</option>
+                  <option>Pasif</option>
+                  <option>İptal</option>
+                </select>
+              </label>
 
               <div className="md:col-span-4 border-t border-slate-200 pt-3 mt-1">
                 <p className="text-sm font-semibold text-slate-700 mb-2">Ağırlık ve malzeme (kg) — Excel'deki tüm alanlar; raporlar bu kayıttan beslenir</p>

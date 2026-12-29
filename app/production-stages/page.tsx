@@ -123,7 +123,7 @@ export default function ProductionStagesPage() {
 
             {!loading && projects.length === 0 && (
               <p className="text-sm text-red-600 mt-2">
-                Üretim kaydı bulunamadı. Önce müşteri siparişini üretime aktarın.
+                Üretime alınmış kayıt yok. Önce proje siparişini girin, sonra siparişi üretime alın.
               </p>
             )}
           </div>

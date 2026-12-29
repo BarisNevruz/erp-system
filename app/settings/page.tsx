@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useYetki } from "@/lib/yetki-istemci";
 import { HAZIR_TATILLER, tatilleriGetir, type Tatil } from "@/lib/takvim";
 import { GomuluContext } from "@/components/GomuluContext";
+import YardimBaglantisi from "@/components/YardimBaglantisi";
 import ProductionWorkersPage from "@/app/production-workers/page";
 import MailSettingsPage from "@/app/mail-settings/page";
 import { supabase } from "@/lib/supabase";
@@ -884,7 +885,10 @@ export default function SettingsPage() {
 
       <section className="flex-1 p-8 overflow-x-hidden">
         <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-8 mb-6 text-slate-900">
-          <h1 className="text-3xl font-bold">Ayarlar</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold">Ayarlar</h1>
+            <YardimBaglantisi id={`settings--${sekme}`} />
+          </div>
           <p className="text-slate-600 mt-2">
             Sistem kullanıcıları, müşteri listesi, ürün tipleri, WhatsApp, mail
             ve genel ayarlar.

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
-import { tarihMetni } from "@/lib/takvim";
+import { uretimiTamamla } from "@/lib/asama";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionDone, isProductionLate } from "@/lib/production-status";
 import { uretimeAl, uretimeAlindiMi } from "@/lib/uretime-al";
@@ -100,22 +100,9 @@ export default function ProductionTrackingPage() {
 
     if (!ok) return;
 
-    const today = tarihMetni(new Date());
-
-    const { error } = await supabase
-      .from("production_tracking")
-      .update({
-        uretim_yuzdesi: 100,
-        uretim_durumu: "Tamamlandı",
-        son_asama: "Sevk",
-        bitis_tarihi: today,
-      })
-      .eq("id", row.id);
-
-    if (error) {
-      alert("Tamamlandı yapılamadı: " + error.message);
-      return;
-    }
+    // Durum, yüzde ve aşamalar birbirini tutsun: 13 aşama da kapatılır (Üretim İlerlemesi ile aynı kural).
+    const hata = await uretimiTamamla(row.id, row.uretim_no || "");
+    if (hata) return alert("Tamamlandı yapılamadı: " + hata);
 
     alert("Üretim tamamlandı olarak işaretlendi.");
     loadData();
@@ -224,7 +211,7 @@ export default function ProductionTrackingPage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Üretim Takip</h1>
             <p className="text-slate-500">
-              Sipariş girilince her ürün için kayıt otomatik oluşur ve 'Beklemede' görünür. 'Üretime Al' ile üretim girişleri açılır.
+              Proje siparişi girilince her ürün için kayıt otomatik oluşur ve 'Beklemede' görünür. 'Üretime Al' ile üretim girişleri açılır.
             </p>
           </div>
 

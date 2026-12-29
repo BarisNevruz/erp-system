@@ -4,6 +4,8 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentTyp
 import { getSession } from "next-auth/react";
 import Sidebar from "@/components/Sidebar";
 import { GomuluContext } from "@/components/GomuluContext";
+import YardimBaglantisi from "@/components/YardimBaglantisi";
+import { usePathname } from "next/navigation";
 
 export type Sekme = {
   /** Adres çubuğundaki #anahtar (yalnızca harf, rakam, tire) */
@@ -24,6 +26,7 @@ type Props = { baslik: string; aciklama: string; sekmeler: Sekme[] };
 // Mevcut sayfaları değiştirmeden sekmeler içinde gösterir. Sekmeler ilk açılışta yüklenir,
 // sonra gizlenir; böylece sekme değiştirince yarım kalan girişler silinmez.
 export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
+  const yol = usePathname();
   const [yetkiler, setYetkiler] = useState<string[] | null>(null);
   const [secili, setSecili] = useState("");
   const [acilmis, setAcilmis] = useState<string[]>([]);
@@ -94,6 +97,7 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
         <div className="md:sticky top-0 z-30 bg-white border-b border-slate-200 px-4 pt-3 text-slate-900" data-tf-skip="1" data-tf-noprint="1">
           <div className="flex items-baseline gap-3 flex-wrap">
             <h1 className="text-xl font-bold">{baslik}</h1>
+            {secili && <YardimBaglantisi id={`${yol.slice(1)}--${secili}`} />}
             <span className="text-sm text-slate-500">{aciklama}</span>
           </div>
 
