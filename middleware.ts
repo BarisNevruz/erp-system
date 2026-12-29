@@ -40,6 +40,7 @@ export const config = {
     "/profil-kesim.html",
     "/eklemli-vinc-hesabi.html",
     "/sasi-isiyla-duzeltme.html",
+    "/kaynak-cekme.html",
     "/sac-yerlesim.html",
     "/treyler-piston-hesabi.html",
     "/civata-hesabi.html",
