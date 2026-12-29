@@ -1,5 +1,5 @@
 // Firma ziyareti ekleri: fotoğraf/belge yükleme, bağlantı alma, silme.
-// Dosyalar özel bir depoda tutulur; tarayıcıya yalnız kısa süreli bağlantı verilir.
+// Dosyalar özel bir depoda tutulur; tarayıcıya yalnız tek dosyaya özel, süreli bağlantı verilir.
 // Silinen ek veya ziyaret, depodan da silinir (depoda yetim dosya kalmaz).
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 const KOVA = "ziyaret-dosyalari";
 const MAX_BOYUT = 4 * 1024 * 1024; // Vercel istek gövdesi sınırı (4,5 MB) altında kalır
 const MAX_EK = 30;
+const BAGLANTI_SN = 24 * 60 * 60; // bağlantı 24 saat geçerli; her bağlantı yalnız tek bir dosyayı açar
 const UZANTILAR = new Set(["jpg", "jpeg", "png", "webp", "gif", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -112,7 +113,7 @@ export async function POST(req: Request) {
   const islem = String(g?.islem ?? "");
 
   if (islem === "liste") {
-    // Ekleri, açılabilir kısa süreli bağlantılarıyla (10 dk) döndürür.
+    // Ekleri, açılabilir 24 saatlik bağlantılarıyla döndürür.
     const k = await yetkiKontrol(false);
     if ("hata" in k) return k.hata;
     if (!UUID.test(String(g.ziyaret_id))) return hata("Geçersiz ziyaret.", 400);
@@ -120,7 +121,7 @@ export async function POST(req: Request) {
     if (error) return hata("Ekler alınamadı: " + error.message, 500);
     const cikti = [];
     for (const d of data) {
-      const imza = await k.db.storage.from(KOVA).createSignedUrl(d.dosya_yolu, 600);
+      const imza = await k.db.storage.from(KOVA).createSignedUrl(d.dosya_yolu, BAGLANTI_SN);
       cikti.push({ id: d.id, dosya_adi: d.dosya_adi, icerik_turu: d.icerik_turu, boyut: d.boyut, url: imza.data?.signedUrl || "" });
     }
     return NextResponse.json({ dosyalar: cikti });
