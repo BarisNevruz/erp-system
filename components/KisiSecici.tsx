@@ -18,18 +18,23 @@ type Props = {
   /** Birden fazla kişi seçilebilsin mi */
   coklu?: boolean;
   placeholder?: string;
+  /** Verilirse kişiler yeniden okunmaz (aynı sayfada çok seçici varken). */
+  liste?: Kisi[];
 };
 
 // Kişi listesinden seçim: yaka türüne göre süzülür, arama yapılır. Elle ad yazılmaz.
-export default function KisiSecici({ value, onChange, coklu = true, placeholder = "Kişi seçiniz" }: Props) {
-  const [liste, setListe] = useState<Kisi[]>([]);
+export default function KisiSecici({ value, onChange, coklu = true, placeholder = "Kişi seçiniz", liste: hazir }: Props) {
+  const [okunan, setListe] = useState<Kisi[]>([]);
   const [hata, setHata] = useState("");
-  const [yukleniyor, setYukleniyor] = useState(true);
+  const [yukleniyor, setYukleniyor] = useState(!hazir);
+  const liste = hazir || okunan;
+  const okuma = !hazir;
   const [acik, setAcik] = useState(false);
   const [yaka, setYaka] = useState<YakaFiltre>("tumu");
   const [ara, setAra] = useState("");
 
   useEffect(() => {
+    if (!okuma) return;
     let iptal = false;
     kisileriGetir(true).then((r) => {
       if (iptal) return;
@@ -40,7 +45,7 @@ export default function KisiSecici({ value, onChange, coklu = true, placeholder 
     return () => {
       iptal = true;
     };
-  }, []);
+  }, [okuma]);
 
   const secili = useMemo(() => kisiDegeriniAyir(value), [value]);
   // Listede karşılığı olmayan eski kayıtlı adlar (örn. pasif yapılmış kişi) düzenlemede kaybolmasın.

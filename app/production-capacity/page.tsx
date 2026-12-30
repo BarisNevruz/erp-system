@@ -6,11 +6,14 @@ import { supabase } from "@/lib/supabase";
 import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
 import TakvimSeridi, { useTatiller } from "@/components/TakvimSeridi";
+import AdamSaatOzeti from "@/components/AdamSaatOzeti";
+import { hepsiniGetir } from "@/lib/calisma";
 import TatilCalismalari from "@/components/TatilCalismalari";
 import { GUN_RENGI, gunAciklamasi, gunTuru } from "@/lib/takvim";
 
 export default function ProductionCapacityPage() {
   const [projects, setProjects] = useState<any[]>([]);
+  const [isAdlari, setIsAdlari] = useState<Map<string, string>>(new Map());
   const [workers, setWorkers] = useState<any[]>([]);
   const [assignments, setAssignments] = useState<any[]>([]);
 
@@ -36,22 +39,27 @@ export default function ProductionCapacityPage() {
     const hatalar: string[] = [];
 
     // Planlanacak işler: tamamlanmamış üretim kayıtları (Üretim Takip).
-    const { data: u, error: e1 } = await supabase
+    const { data: u, error: e1 } = await hepsiniGetir((a, b) => supabase
       .from("production_tracking")
       .select("id, uretim_no, uretim_durumu, customer_order_id")
-      .neq("uretim_durumu", "Tamamlandı")
-      .order("uretim_no", { ascending: false });
+      .order("uretim_no", { ascending: false })
+      .order("id", { ascending: true })
+      .range(a, b));
     if (e1) hatalar.push("Üretim kayıtları: " + e1.message);
 
-    const { data: siparisler } = await supabase
+    const { data: siparisler } = await hepsiniGetir((a, b) => supabase
       .from("customer_orders")
-      .select("id, musteri, proje_adi");
-    const sMap = new Map<string, any>((siparisler || []).map((x: any) => [x.id, x]));
-    const liste = (u || []).filter((x: any) => uretimeAlindiMi(x.uretim_durumu)).map((x: any) => {
+      .select("id, musteri, proje_adi")
+      .order("id", { ascending: true })
+      .range(a, b));
+    const sMap = new Map<string, any>(siparisler.map((x: any) => [x.id, x]));
+    const adli = u.map((x: any) => {
       const sp = sMap.get(x.customer_order_id);
       const ek = [sp?.musteri, sp?.proje_adi].filter(Boolean).join(" · ");
       return { ...x, ad: `${x.uretim_no || "-"}${ek ? " · " + ek : ""}` };
     });
+    setIsAdlari(new Map(adli.map((x: any) => [x.id, x.ad])));
+    const liste = adli.filter((x: any) => uretimeAlindiMi(x.uretim_durumu) && x.uretim_durumu !== "Tamamlandı");
 
     const { data: w, error: e2 } = await supabase
       .from("production_workers")
@@ -59,10 +67,12 @@ export default function ProductionCapacityPage() {
       .eq("active", true);
     if (e2) hatalar.push("Personel: " + e2.message);
 
-    const { data: a, error: e3 } = await supabase
+    const { data: a, error: e3 } = await hepsiniGetir((x, y) => supabase
       .from("production_assignments")
       .select("*, production_tracking(uretim_no), production_workers(full_name, name)")
-      .order("work_date", { ascending: false });
+      .order("work_date", { ascending: false })
+      .order("id", { ascending: true })
+      .range(x, y));
     if (e3) hatalar.push("Planlar: " + e3.message);
 
     setProjects(liste);
@@ -178,6 +188,7 @@ export default function ProductionCapacityPage() {
 
           <div className="mt-6 space-y-3">
             <TakvimSeridi />
+            <AdamSaatOzeti satirlar={assignments.map((a) => ({ tarih: a.work_date, is: isAdlari.get(a.production_id) || "Araçla ilgili olmayan iş", asama: a.stage_name || "Aşama seçilmemiş", kisi: a.production_workers?.full_name || a.production_workers?.name || "Silinmiş personel", saat: Number(a.actual_hours || 0) }))} />
             <TatilCalismalari yenile={assignments.length} />
           </div>
 
@@ -271,7 +282,7 @@ export default function ProductionCapacityPage() {
           </button>
 
           <div className="overflow-x-auto mt-10">
-            <table className="w-full border border-slate-300">
+            <table data-tf-page="15" className="w-full border border-slate-300">
               <thead className="bg-slate-800 text-white">
                 <tr>
                   <th className="border p-3">Tarih</th>
@@ -280,6 +291,7 @@ export default function ProductionCapacityPage() {
                   <th className="border p-3">Aşama</th>
                   <th className="border p-3">Plan</th>
                   <th className="border p-3">Gerçek</th>
+                  <th className="border p-3">Nereden girildi</th>
                   <th className="border p-3">İşlem</th>
                 </tr>
               </thead>
@@ -295,7 +307,7 @@ export default function ProductionCapacityPage() {
                     </td>
 
                     <td className="border p-3">
-                      {a.production_tracking?.uretim_no}
+                      {a.production_tracking?.uretim_no || "-"}
                     </td>
 
                     <td className="border p-3">
@@ -314,13 +326,15 @@ export default function ProductionCapacityPage() {
                       {a.actual_hours}
                     </td>
 
+                    <td className="border p-3">{a.faaliyet_id ? "Günlük Faaliyet" : a.alan_kaydi_id ? "Üretim Planlama" : "Bu sayfa"}</td>
+
                     <td className="border p-3">
-                      <button data-yaz="veri_yaz"
+                      {a.faaliyet_id || a.alan_kaydi_id ? <span className="text-sm text-slate-600">Girildiği yerden düzeltin</span> : <button data-yaz="veri_yaz"
                         onClick={() => sil(a.id)}
                         className="bg-red-600 text-white px-3 py-1 rounded-lg"
                       >
                         Sil
-                      </button>
+                      </button>}
                     </td>
                   </tr>
                 ))}

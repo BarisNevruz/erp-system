@@ -57,6 +57,19 @@ export const SENARYOLAR: Senaryo[] = [
     temizlik: ["Kapasite Planlama'daki kaydı silin.", "Ayarlar > Resmi Tatiller'den ORNEK TATİL'i silin."],
   },
   {
+    id: "adam-saat",
+    ad: "İşin adam-saatini girme",
+    sure: "Kısa",
+    amac: "Kim, hangi araçta, kaç saat çalıştı sorusunun cevabını görmek.",
+    adimlar: [
+      ["Veri Girişi > Günlük Faaliyet'te 1. satıra ORNEK IS yazın, bir araç ve aşama seçin.", "Araç üretime alınmışsa listede görünür.", "veri-girisi--gunluk-faaliyet"],
+      ["Yapanlar'dan 3 kişi seçin, kişi başı saate 4 yazın.", "Adam-saat 12 olur.", "veri-girisi--gunluk-faaliyet"],
+      ["Günlük Faaliyet Kaydet'e basın.", "\"1 faaliyet kaydedildi, 12 adam-saat işlendi\" yazar.", "veri-girisi--gunluk-faaliyet"],
+      ["Üretim > Kapasite Planlama'yı açın.", "Adam-saat özetinde aracın saati 12 artmıştır. Kişi bazında'ya basınca her kişide 4 saat görünür.", "uretim--kapasite"],
+    ],
+    temizlik: ["Kayıtlar > Faaliyet Kayıtları'ndan ORNEK IS maddesini silin. Saatler de silinir."],
+  },
+  {
     id: "toplanti-sesi",
     ad: "Toplantıyı kaydedip karar çıkarma",
     sure: "Kısa",
@@ -158,6 +171,7 @@ export const SORUNLAR: [string, string, string][] = [
 ];
 
 export const SOZLUK: [string, string][] = [
+  ["Adam-saat", "Çalışan kişi sayısı ile kişi başı saatin çarpımı. 3 kişi 4 saat çalışırsa 12 adam-saat."],
   ["Kaynak çekmesi", "Kaynak soğurken büzülür, parçayı eğer. Mengene, ters açı ve az ısı bunu azaltır."],
   ["Ters açı", "Parçayı kaynaktan önce, çekeceği yönün tersine hafif eğmek."],
   ["Müşteri siparişi", "Müşterinin bizden istediği araçlar."],
@@ -181,6 +195,12 @@ export const SOZLUK: [string, string][] = [
 
 /** En yeni üstte. HER YENİ ÖZELLİKTE buraya bir kayıt ekleyin. [tarih, başlık, maddeler, ilgili sayfa id'leri] */
 export const YENILIKLER: [string, string, string[], string[]][] = [
+  [
+    "2026-12-30",
+    "İşi kim, kaç saat yaptı: adam-saat",
+    ["Günlük Faaliyet'te araç, aşama, yapanlar ve kişi başı saat seçilir, adam-saat kendiliğinden hesaplanır.", "Aynı alanlar Üretim İlerlemesi ve Üretim Planlama'da da var.", "Kapasite Planlama'da adam-saat iş, aşama ve kişi bazında toplanır, Excel ve PDF alınır.", "Üretim Planlama'daki yüzdesiz giriş artık aracın durumunu geri düşürmez."],
+    ["veri-girisi--gunluk-faaliyet", "veri-girisi--uretim-ilerlemesi", "uretim--planlama", "uretim--kapasite", "kayitlar--faaliyet-kayitlari"],
+  ],
   [
     "2026-12-30",
     "Araçlar'da tam sayfa PDF, treyler programında Word",

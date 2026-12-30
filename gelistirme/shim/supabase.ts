@@ -5,6 +5,12 @@ const kopya = (x: any) => JSON.parse(JSON.stringify(x));
 let db: Record<string, any[]>;
 try { db = JSON.parse(localStorage.getItem(ANAHTAR) || "null") || kopya((window as any).__TOHUM); } catch { db = kopya((window as any).__TOHUM); }
 for (const t of ["firma_ziyaretleri", "firma_ziyaret_dosyalari", "toplanti_kayitlari"]) db[t] ||= [];
+// Veritabanındaki calisma_saati_esle tetikleyicisinin karşılığı
+function saatEsle(t: string, r: any) {
+  const fk = t === "daily_activities" ? "faaliyet_id" : t === "production_area_entries" ? "alan_kaydi_id" : ""; if (!fk) return;
+  db.production_assignments = db.production_assignments.filter((x) => x[fk] !== r.id);
+  if (r.kisi_saati) for (const ad of new Set<string>(r.worker_names || [])) db.production_assignments.push({ id: yeniId("production_assignments"), created_at: new Date().toISOString(), production_id: r.production_id ?? null, worker_id: db.production_workers.find((w) => (w.full_name || w.name) === ad)?.id ?? null, stage_name: r.stage_name ?? null, work_date: r.activity_date || r.entry_date, planned_hours: 0, actual_hours: r.kisi_saati, [fk]: r.id });
+}
 const kaydet = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(db)); } catch (e) { console.warn("Deneme verisi saklanamadı", e); } };
 export const sifirla = () => { try { localStorage.removeItem(ANAHTAR); } catch {} location.reload(); };
 const SAYISAL = new Set(["mail_groups", "profiles", "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi"]);
@@ -43,6 +49,8 @@ function sil(t: string, ids: Set<any>) {
   const bos = (c: string, k: string) => db[c].forEach((r) => { if (ids.has(r[k])) r[k] = null; });
   if (t === "customer_orders") { alt("production_tracking", "customer_order_id"); ["project_orders", "sac_siparisleri", "ek_kesimler"].forEach((c) => bos(c, "customer_order_id")); }
   if (t === "production_tracking") { alt("production_plan_tasks", "production_id"); alt("production_assignments", "production_id"); }
+  if (t === "daily_activities") alt("production_assignments", "faaliyet_id");
+  if (t === "production_area_entries") alt("production_assignments", "alan_kaydi_id");
   if (t === "production_workers") bos("production_assignments", "worker_id");
 }
 function calis(t: string, adimlar: [string, any[]][]) {
@@ -70,10 +78,10 @@ function calis(t: string, adimlar: [string, any[]][]) {
       tetik(t, r); const h = denetle(t, r); if (h) return { data: null, error: { message: h }, count: null, status: 409 };
       out.push(r);
     }
-    out.forEach((r) => { db[t].push(r); gecmis(t, "ekleme", null, r); }); kaydet();
+    out.forEach((r) => { db[t].push(r); gecmis(t, "ekleme", null, r); saatEsle(t, r); }); kaydet();
   } else if (eylem === "update") {
     out = uyan();
-    for (const r of out) { const y = { ...r, ...arg[0] }; tetik(t, y); const h = denetle(t, y); if (h) return { data: null, error: { message: h }, count: null, status: 409 }; gecmis(t, "güncelleme", r, y); Object.assign(r, y); }
+    for (const r of out) { const y = { ...r, ...arg[0] }; tetik(t, y); const h = denetle(t, y); if (h) return { data: null, error: { message: h }, count: null, status: 409 }; gecmis(t, "güncelleme", r, y); Object.assign(r, y); saatEsle(t, r); }
     kaydet();
   } else if (eylem === "delete") { out = uyan(); sil(t, new Set(out.map((r) => r.id))); kaydet(); }
   else out = uyan();

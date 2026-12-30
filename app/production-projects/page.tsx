@@ -346,19 +346,25 @@ export default function ProductionProjectsPage() {
                 ))}
               </select>
 
+              <label className="text-sm font-semibold text-slate-700">
+                Üretim başlangıcı
               <input
                 type="date"
                 value={baslamaTarihi}
                 onChange={(e) => setBaslamaTarihi(e.target.value)}
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
+                className="block w-full border border-slate-300 rounded-xl px-4 py-2 text-slate-900"
               />
+              </label>
 
+              <label className="text-sm font-semibold text-slate-700">
+                Üretim bitişi
               <input
                 type="date"
                 value={bitisTarihi}
                 onChange={(e) => setBitisTarihi(e.target.value)}
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
+                className="block w-full border border-slate-300 rounded-xl px-4 py-2 text-slate-900"
               />
+              </label>
 
               <button data-yaz="veri_yaz"
                 onClick={saveProgress}

@@ -6,6 +6,9 @@ import { supabase } from "@/lib/supabase";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionLate } from "@/lib/production-status";
+import CalismaAlani from "@/components/CalismaAlani";
+import { tarihMetni } from "@/lib/takvim";
+import { adamSaat, bosCalisma, calismaHatasi, calismaUyarisi, faaliyetKaydet, hepsiniGetir, saatYaz } from "@/lib/calisma";
 import AsamaDiyagrami from "@/components/AsamaDiyagrami";
 import { ASAMALAR, durumOf, tumAsamalariGetir, uretimiTamamla, type AsamaKayit } from "@/lib/asama";
 
@@ -85,6 +88,17 @@ export default function ProductionProjectsPage() {
   const [notlar, setNotlar] = useState("");
   const [baslamaTarihi, setBaslamaTarihi] = useState("");
   const [bitisTarihi, setBitisTarihi] = useState("");
+  // Yapılan iş: kim, kaç saat. Günlük Faaliyet kaydı olarak yazılır.
+  const [calisma, setCalisma] = useState(bosCalisma);
+  const [calismaTarihi, setCalismaTarihi] = useState(tarihMetni(new Date()));
+  const [calismaMetni, setCalismaMetni] = useState("");
+  const [toplamSaat, setToplamSaat] = useState<number | null>(null);
+
+  async function toplamOku(id: string) {
+    setToplamSaat(null);
+    const { data, error } = await hepsiniGetir((a, b) => supabase.from("production_assignments").select("id, actual_hours").eq("production_id", id).order("id", { ascending: true }).range(a, b));
+    if (!error) setToplamSaat(data.reduce((t, x) => t + Number(x.actual_hours || 0), 0));
+  }
 
   useEffect(() => {
     loadData();
@@ -146,6 +160,9 @@ export default function ProductionProjectsPage() {
 
   function selectProduction(id: string) {
     setSelectedProductionId(id);
+    setCalisma(bosCalisma());
+    setCalismaMetni("");
+    if (id) void toplamOku(id);
 
     const selected = rows.find((r) => r.id === id);
 
@@ -165,12 +182,29 @@ export default function ProductionProjectsPage() {
       return;
     }
 
+    const is = { ...calisma, production_id: selectedProductionId, stage_name: calisma.stage_name || sonAsama };
+    const isVar = !!(calisma.kisiler || calisma.saat || calismaMetni.trim());
+    if (isVar) {
+      const h = calismaHatasi(is) || (!adamSaat(is) ? "Yapan kişi ve kişi başı saati girin." : !calismaTarihi ? "Çalışma tarihini seçin." : "");
+      if (h) return alert("Yapılan iş: " + h);
+      const u = await calismaUyarisi(calismaTarihi, [is]);
+      if (u.hata) return alert("Önceki saatler okunamadı: " + u.hata);
+      if (u.uyari && !confirm(u.uyari + "\n\nYine de kaydedilsin mi?")) return;
+    }
+
     // Yüzde elle girilmez: aşama diyagramından hesaplanır, burada değiştirilmez.
     const finalStatus = uretimDurumu;
 
     // "Tamamlandı" / "Sevk Edildi" seçilirse tüm aşamalar da kapatılır; böylece durum, yüzde ve aşamalar birbirini tutar.
     if (finalStatus === "Tamamlandı" || finalStatus === "Sevk Edildi") {
       const secili = rows.find((r) => r.id === selectedProductionId);
+      // Zaten bitmiş araca yalnız çalışma saati ekleniyorsa bitiş tarihi ve aşamalar değişmez.
+      if (isVar && secili?.uretim_durumu === finalStatus && Number(secili?.uretim_yuzdesi) >= 100) {
+        if (!(await isYaz(is))) return;
+        alert(`${saatYaz(adamSaat(is))} adam-saat işlendi.`);
+        loadData();
+        return;
+      }
       if (!confirm(`${secili?.uretim_no || "Bu üretim"} için tüm aşamalar "Yapıldı" yapılacak ve üretim Tamamlandı (Sevk) olacak. Devam edilsin mi?`)) return;
       const hata = await uretimiTamamla(selectedProductionId, secili?.uretim_no || "");
       if (hata) {
@@ -178,6 +212,7 @@ export default function ProductionProjectsPage() {
         return;
       }
       setAsamaSurum((v) => v + 1);
+      if (isVar && !(await isYaz(is))) return;
       alert("Üretim tamamlandı olarak işaretlendi.");
       loadData();
       return;
@@ -200,8 +235,17 @@ export default function ProductionProjectsPage() {
       return;
     }
 
-    alert("Üretim ilerlemesi güncellendi.");
+    if (isVar && !(await isYaz(is))) return;
+    alert(isVar ? `Üretim ilerlemesi güncellendi, ${saatYaz(adamSaat(is))} adam-saat işlendi.` : "Üretim ilerlemesi güncellendi.");
     loadData();
+  }
+
+  async function isYaz(is: typeof calisma) {
+    const uretim_no = rows.find((r) => r.id === is.production_id)?.uretim_no || "";
+    const r = await faaliyetKaydet(calismaTarihi, [{ metin: calismaMetni.trim() || `${uretim_no} ${is.stage_name}`, calisma: is }], [{ id: is.production_id, uretim_no, ad: "", son_asama: "" }]);
+    if (r.hata) { alert("İlerleme kaydedildi ama çalışma saati kaydedilemedi: " + r.hata); return false; }
+    setCalisma(bosCalisma()); setCalismaMetni(""); void toplamOku(is.production_id);
+    return true;
   }
 
   async function tamamla(r: Row) {
@@ -472,19 +516,25 @@ export default function ProductionProjectsPage() {
                 ))}
               </select>
 
-              <input
-                type="date"
-                value={baslamaTarihi}
-                onChange={(e) => setBaslamaTarihi(e.target.value)}
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
-              />
+              <label className="text-sm font-semibold text-slate-700">
+                Üretim başlangıcı
+                <input
+                  type="date"
+                  value={baslamaTarihi}
+                  onChange={(e) => setBaslamaTarihi(e.target.value)}
+                  className="block w-full border border-slate-300 rounded-xl px-4 py-2 text-slate-900"
+                />
+              </label>
 
-              <input
-                type="date"
-                value={bitisTarihi}
-                onChange={(e) => setBitisTarihi(e.target.value)}
-                className="border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
-              />
+              <label className="text-sm font-semibold text-slate-700">
+                Üretim bitişi
+                <input
+                  type="date"
+                  value={bitisTarihi}
+                  onChange={(e) => setBitisTarihi(e.target.value)}
+                  className="block w-full border border-slate-300 rounded-xl px-4 py-2 text-slate-900"
+                />
+              </label>
 
               <button
                 onClick={saveProgress}
@@ -501,6 +551,18 @@ export default function ProductionProjectsPage() {
                 className="md:col-span-4 border border-slate-300 rounded-xl px-4 py-3 text-slate-900"
               />
             </div>
+
+            {selectedRow && (
+              <div className="mt-4 border border-blue-300 rounded-xl p-4">
+                <h3 className="font-bold text-slate-900">Yapılan iş ve çalışanlar <span className="font-normal text-slate-600">(isteğe bağlı{toplamSaat !== null ? `, bu araca şimdiye kadar ${saatYaz(toplamSaat)} adam-saat girilmiş` : ""})</span></h3>
+                <div className="grid md:grid-cols-[180px_1fr] gap-3 my-3 text-sm font-semibold text-slate-900">
+                  <label>Çalışma tarihi<input type="date" value={calismaTarihi} onChange={(e) => setCalismaTarihi(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3 py-3 mt-2" /></label>
+                  <label>Yapılan iş<input value={calismaMetni} onChange={(e) => setCalismaMetni(e.target.value)} placeholder="Örnek: Yan duvar sacları birleştirildi" className="w-full border border-slate-300 rounded-xl px-3 py-3 mt-2 font-normal" /></label>
+                </div>
+                <CalismaAlani deger={{ ...calisma, stage_name: calisma.stage_name || sonAsama }} onChange={setCalisma} isler={[]} isSec={false} />
+                <p className="text-xs text-slate-600 mt-2">İlerlemeyi Kaydet&apos;e basınca Günlük Faaliyet&apos;e de yazılır. Aynı işi orada yeniden girmeyin.</p>
+              </div>
+            )}
 
             {selectedRow && (
               <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-700">

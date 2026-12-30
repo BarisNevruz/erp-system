@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { exportXlsx } from "@/lib/export";
+import { hepsiniGetir } from "@/lib/calisma";
 import { useTatiller } from "@/components/TakvimSeridi";
 import { GUN_ADI, gunAciklamasi, gunTuru, type GunTuru } from "@/lib/takvim";
 
@@ -13,7 +14,7 @@ const f = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 1 })
 
 /**
  * Hafta sonu ve resmi tatilde yapılan çalışmalar: ay ve yıl bazında adam-saat.
- * Saat kaynağı Kapasite Planlama'daki "Gerçekleşen Saat". Üretim Planlama girişlerinde saat yoktur; orada yalnız kişi-gün sayılır.
+ * Saat kaynağı production_assignments. Saati yazılmamış kroki girişleri yalnız kişi-gün sayılır.
  */
 export default function TatilCalismalari({ yenile = 0 }: { yenile?: number }) {
   const { harita } = useTatiller();
@@ -26,8 +27,8 @@ export default function TatilCalismalari({ yenile = 0 }: { yenile?: number }) {
     let iptal = false;
     (async () => {
       const [a, g] = await Promise.all([
-        supabase.from("production_assignments").select("work_date, actual_hours, production_workers(full_name, name)"),
-        supabase.from("production_area_entries").select("entry_date, worker_names"),
+        hepsiniGetir((x, y) => supabase.from("production_assignments").select("id, work_date, actual_hours, production_workers(full_name, name)").order("id", { ascending: true }).range(x, y)),
+        hepsiniGetir((x, y) => supabase.from("production_area_entries").select("id, entry_date, worker_names").order("id", { ascending: true }).range(x, y)),
       ]);
       if (iptal) return;
       setHata([a.error?.message, g.error?.message].filter(Boolean).join(" | "));
@@ -148,7 +149,7 @@ export default function TatilCalismalari({ yenile = 0 }: { yenile?: number }) {
           </table>
         </div>
       )}
-      <p className="mt-2 text-xs text-slate-600">Saatler Kapasite Planlama&apos;daki &quot;Gerçekleşen Saat&quot;ten gelir. Üretim Planlama&apos;da saat tutulmadığı için oradaki girişler yalnız kişi-gün sayılır.</p>
+      <p className="mt-2 text-xs text-slate-600">Saatler Günlük Faaliyet, Üretim İlerlemesi, Üretim Planlama ve Kapasite Planlama&apos;ya girilen gerçekleşen saatlerden gelir. Saati yazılmamış girişler yalnız kişi-gün sayılır.</p>
     </div>
   );
 }
