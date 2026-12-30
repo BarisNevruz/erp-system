@@ -1,4 +1,4 @@
--- İşi kim, kaç saat yaptı. Yalnızca ekleme yapar.
+-- İşi kim, kaç saat yaptı. 30.12.2026 tarihinde canlıya uygulandı. Yalnızca ekleme yapar.
 -- Günlük Faaliyet ve kroki girişine yazılan kişi ve saat, tek saat defteri olan production_assignments'a kendiliğinden işlenir.
 alter table public.daily_activities
   add column if not exists production_id uuid references public.production_tracking(id) on delete set null,
