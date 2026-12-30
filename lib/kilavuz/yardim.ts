@@ -72,6 +72,19 @@ export const SENARYOLAR: Senaryo[] = [
     temizlik: ["Toplantı Ses Kaydı listesinden ORNEK-SES-1'i silin.", "Kayıtlar > Toplantı Kararları'ndan kararı silin."],
   },
   {
+    id: "treyler-yuk",
+    ad: "Yükü treylere doğru yerleştirme",
+    sure: "Kısa",
+    amac: "Yükün yerinin dingil ve king pimi yükünü nasıl değiştirdiğini görmek.",
+    adimlar: [
+      ["Araçlar > Treyler Yük ve Şasi Analizi'ni açın, Sağlama sekmesinin altından \"Yük öne yığılmış\" senaryosunu yükleyin.", "Üstteki kutu kırmızı olur: Uygun değil.", "araclar--treyler-yuk"],
+      ["Yük dağılımı sekmesine basın.", "Çekici arka dingilinde 15.844 kg yazar, sınır 11.500 kg.", "araclar--treyler-yuk"],
+      ["Resmin altındaki Kaydır düğmesine basın.", "Yük yaklaşık 2 metre arkaya gider, çekici arka dingili 10.565 kg olur.", "araclar--treyler-yuk"],
+      ["Soldan 5 Şasi'ye, sonra en alttaki Şasiyi yeterli hâle getir'e basın.", "Program neyi büyüttüğünü yazar ve üstteki kutu yeşile döner.", "araclar--treyler-yuk"],
+    ],
+    temizlik: ["Kayıt oluşmaz. 1 Treyler kutusundan tipi yeniden seçince başlangıç değerleri gelir."],
+  },
+  {
     id: "kaynak-sabitleme",
     ad: "Parçayı çekmeden kaynatma",
     sure: "Kısa",
@@ -168,6 +181,12 @@ export const SOZLUK: [string, string][] = [
 
 /** En yeni üstte. HER YENİ ÖZELLİKTE buraya bir kayıt ekleyin. [tarih, başlık, maddeler, ilgili sayfa id'leri] */
 export const YENILIKLER: [string, string, string[], string[]][] = [
+  [
+    "2026-12-30",
+    "Treyler Yük ve Şasi Analizi programı",
+    ["Araçlar'a eklendi. Yükün king pimine ve dingillere ne kadar bindiğini hesaplar.", "Şasiyi çukur, fren ve virajda 3 boyutlu gösterir; kaynağı ve yük bağlamayı kontrol eder.", "Usta reçetesi, yükleme reçetesi, mühendis raporu ve Excel alınır."],
+    ["araclar--treyler-yuk"],
+  ],
   [
     "2026-12-29",
     "Toplantı Ses Kaydı ve Firma Ziyareti",

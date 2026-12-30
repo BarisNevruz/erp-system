@@ -771,6 +771,29 @@ export const SAYFALAR: KilavuzSayfa[] = [
 
   /* ───────── Araçlar ───────── */
   {
+    id: "araclar--treyler-yuk",
+    bolum: "Araçlar",
+    ad: "Treyler Yük ve Şasi Analizi",
+    simge: "🚛",
+    yol: "/araclar#treyler-yuk",
+    ozet: "Yük, king pimine ve dingillere ne kadar biniyor, şasi ve kaynak buna dayanır mı; hesaplar ve 3 boyutlu gösterir.",
+    adim: [
+      "\"1 Treyler\" kutusunda tipi seçin, ölçüleri kendi treylerinize göre yazın. \"2 Dingil\" ve \"3 Çekici\" kutularında etiket ve kantar değerlerini girin.",
+      "\"4 Yük\" kutusunda + Yük ekle'ye basıp resminden seçin. Ölçü ve ağırlığı yazın. Yükü resimde tutup kaydırabilirsiniz. Silmek için Sil düğmesine ya da resimdeki kırmızı × işaretine basın.",
+      "\"5 Şasi\", \"6 Malzeme\" ve \"7 Kaynak\" kutularında kiriş tipini, çeliği veya alüminyumu ve kaynağı seçin. Gövde sacı ile üst ve alt plaka ayrı malzemeden olabilir.",
+      "Üstteki yeşil ya da kırmızı kutuya bakın. Geçmeyen kontrole basınca nedeni, hesabı ve standart maddesi açılır.",
+      "\"Analiz (3B)\" sekmesinde Çukur, Ani fren ve Viraj düğmelerine basın. Kırmızı yerler en çok zorlanan yerlerdir. Canlandır hareketi oynatır.",
+      "\"Usta reçetesi\" sekmesinden şasi yapım reçetesini, yükleme reçetesini veya mühendis raporunu yazdırın, Excel'i indirin.",
+    ],
+    dikkat: [
+      "Tip seçince gelen ölçü ve boş ağırlıklar başlangıç değeridir, kendi ürününüz değildir. Kendi değerlerinizi yazın.",
+      "Delik, cıvata ve askı ayağı köşesi gibi yerel noktalar hesaba girmez. İmalattan önce mühendis onayı ve araç tip onayı gerekir.",
+      "Alüminyumda kaynak yanı yumuşadığı için izin verilen gerilme düşüktür. Malzemeyi değiştirince treylerin boş ağırlığını da güncelleyin.",
+      "Girdiler bu tarayıcıda saklanır. Başka bilgisayara taşımak için \"10 Proje\" kutusundaki kaydet ve aç düğmelerini kullanın.",
+      "Buradaki hesaplar sipariş, üretim ve ana sayfa rakamlarını değiştirmez.",
+    ],
+  },
+  {
     id: "araclar--kaynak-cekme",
     bolum: "Araçlar",
     ad: "Kaynak Çekmesi ve Sabitleme",

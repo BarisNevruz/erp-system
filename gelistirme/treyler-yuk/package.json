@@ -1,0 +1,7 @@
+{
+  "name": "treyler-yuk",
+  "private": true,
+  "type": "module",
+  "scripts": { "derle": "node derle.mjs" },
+  "dependencies": { "three": "0.150.1" }
+}

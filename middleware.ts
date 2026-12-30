@@ -41,6 +41,7 @@ export const config = {
     "/eklemli-vinc-hesabi.html",
     "/sasi-isiyla-duzeltme.html",
     "/kaynak-cekme.html",
+    "/treyler-yuk-hesabi.html",
     "/sac-yerlesim.html",
     "/treyler-piston-hesabi.html",
     "/civata-hesabi.html",
