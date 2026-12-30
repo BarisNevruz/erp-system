@@ -183,6 +183,12 @@ export const SOZLUK: [string, string][] = [
 export const YENILIKLER: [string, string, string[], string[]][] = [
   [
     "2026-12-30",
+    "Araçlar'da tam sayfa PDF, treyler programında Word",
+    ["Sağ alttaki Sayfayı PDF indir düğmesi, Araçlar'daki programlarda artık yalnız ekranda görünen kısmı değil programın raporunun tamamını verir.", "Treyler Yük ve Şasi Analizi raporları PDF ve Word dosyası olarak doğrudan iner."],
+    ["araclar--treyler-yuk"],
+  ],
+  [
+    "2026-12-30",
     "Treyler Yük ve Şasi Analizi programı",
     ["Araçlar'a eklendi. Yükün king pimine ve dingillere ne kadar bindiğini hesaplar.", "Şasiyi çukur, fren ve virajda 3 boyutlu gösterir; kaynağı ve yük bağlamayı kontrol eder.", "Usta reçetesi, yükleme reçetesi, mühendis raporu ve Excel alınır."],
     ["araclar--treyler-yuk"],

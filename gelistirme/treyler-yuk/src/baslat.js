@@ -1,0 +1,2 @@
+/* başlat */
+(function(){let p=null;try{p=JSON.parse(localStorage.getItem('trv1'));if(!p||!TT[p.tip]||!Array.isArray(p.items))p=null;else {p=Object.assign(mkProject(p.tip),p);p.items=p.items.filter(o=>LT[o.t]);ENG.norm(p);}}catch(e){p=null;}S.P=p||mkProject('tenteli');$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}">${v[0]}</button>`).join('');try{calc();}catch(e){S.P=mkProject('tenteli');calc();}left();draw();})();

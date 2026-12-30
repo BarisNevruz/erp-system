@@ -783,7 +783,7 @@ export const SAYFALAR: KilavuzSayfa[] = [
       "\"5 Şasi\", \"6 Malzeme\" ve \"7 Kaynak\" kutularında kiriş tipini, çeliği veya alüminyumu ve kaynağı seçin. Gövde sacı ile üst ve alt plaka ayrı malzemeden olabilir.",
       "Üstteki yeşil ya da kırmızı kutuya bakın. Geçmeyen kontrole basınca nedeni, hesabı ve standart maddesi açılır.",
       "\"Analiz (3B)\" sekmesinde Çukur, Ani fren ve Viraj düğmelerine basın. Kırmızı yerler en çok zorlanan yerlerdir. Canlandır hareketi oynatır.",
-      "\"Usta reçetesi\" sekmesinden şasi yapım reçetesini, yükleme reçetesini veya mühendis raporunu yazdırın, Excel'i indirin.",
+      "Çıktı için üstteki PDF / Word indir'e ya da sağ alttaki kırmızı düğmeye basın. Belgeyi (şasi yapım reçetesi, yükleme reçetesi, mühendis raporu veya hepsi) seçin, sonra PDF indir, Word indir ya da Excel indir'e basın. Belge bütün sayfalarıyla iner.",
     ],
     dikkat: [
       "Tip seçince gelen ölçü ve boş ağırlıklar başlangıç değeridir, kendi ürününüz değildir. Kendi değerlerinizi yazın.",
