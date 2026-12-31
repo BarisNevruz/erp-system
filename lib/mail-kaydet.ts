@@ -5,7 +5,7 @@ import { birimleriSenkronla, imalatNoGecerliMi, kullanilanNumaralar } from "@/li
 import { KG_ALAN, gunAy, kiloToplam, sade, type Kilolar, type SacTaslak, type SiparisTaslak } from "@/lib/mail-ayristir";
 import type { Mail } from "@/lib/msg-oku";
 
-export type Siparis = { id: string; siparis_no: string | null; is_emri_no: string | null; musteri: string | null; proje_adi: string | null; urun_tipi: string | null; adet: number | null; ulke: string | null; ms: string | null; termin_tarihi: string | null; siparis_tarihi: string | null; toplam_kg: number | null; sac_kesim_talep_tarihi: string | null } & Partial<Record<keyof Kilolar, number | null>>;
+export type Siparis = { id: string; siparis_no: string | null; is_emri_no: string | null; musteri: string | null; proje_adi: string | null; urun_tipi: string | null; adet: number | null; ulke: string | null; ms: string | null; termin_tarihi: string | null; siparis_tarihi: string | null; toplam_kg: number | null; sac_kesim_talep_tarihi: string | null; durum?: string | null } & Partial<Record<keyof Kilolar, number | null>>;
 export type SacKaydi = { id: string; mail_tarihi: string | null; musteri: string | null; siparis: string | null; arac_adedi: number | null; imalat_no: string | null; toplam_kg: number | null; customer_order_id: string | null; proje_kodu?: string | null; mail_id?: string | null } & Partial<Record<keyof Kilolar, number | null>>;
 export type Baglam = { siparisler: Siparis[]; sac: SacKaydi[]; mailler: { id: string; kimlik: string; tur: string }[]; urunTipleri: string[]; musteriler: string[] };
 export type SiparisFormu = { is_emri_no: string; proje_adi: string; musteri: string; ulke: string; ms: string; urun_tipi: string; adet: string; siparis_tarihi: string; termin_tarihi: string; aciklama: string };
@@ -44,8 +44,17 @@ export function siparisFormu(t: SiparisTaslak, b: Baglam): SiparisFormu {
   const o = oncekiSiparis(t.proje_adi, b);
   return { is_emri_no: t.is_emri_no, proje_adi: t.proje_adi, musteri: musteriBul(t.proje_adi, t.musteriMail, b), ulke: t.ulke || o?.ulke || "", ms: o?.ms || "", urun_tipi: urunBul(t.urun, b), adet: t.adet ? String(t.adet) : "", siparis_tarihi: t.siparis_tarihi, termin_tarihi: t.terminler[0]?.tarih || "", aciklama: [t.urun, t.terminler.length > 1 ? "Sevk: " + t.terminler.map((x) => `${x.adet ? x.adet + " adet " : ""}${gunAy(x.tarih)}`).join(", ") : ""].filter(Boolean).join(". ") };
 }
+/**
+ * Sac siparişi yalnız kendi üretim numarasının siparişine yazılır. Aynı proje veya ürün daha önce üretilmişse eski sipariş (numarası farklı) uygun sayılmaz.
+ * Henüz imalat numarası almamış sipariş uygundur; numara sac siparişiyle gelir.
+ */
+export function numaraUyar(o: Pick<Siparis, "siparis_no" | "adet">, imalat: string | null | undefined) {
+  if (!imalatNoGecerliMi(o.siparis_no)) return true;
+  const ilk = Number(String(imalat || "").split("-")[0]), bas = Number(String(o.siparis_no).replace(/\D/g, ""));
+  return !!ilk && ilk >= bas && ilk < bas + Math.max(1, Number(o.adet) || 1);
+}
 export function siparisBul(proje: string, imalat: string, b: Baglam) {
-  const p = b.siparisler.filter((o) => esit(o.proje_adi, proje));
+  const p = b.siparisler.filter((o) => esit(o.proje_adi, proje) && o.durum !== "İptal" && numaraUyar(o, imalat));
   return p.length === 1 ? p[0] : p.find((o) => imalat && o.siparis_no === imalat.split("-")[0]) || (p.length ? undefined : b.siparisler.find((o) => imalat && o.siparis_no === imalat.split("-")[0]));
 }
 export function sacFormu(t: SacTaslak, b: Baglam): SacFormu {
@@ -97,7 +106,7 @@ export async function bekleyenSacBagla(siparisId: string): Promise<string[]> {
   const s = await supabase.from("sac_siparisleri").select("*").is("customer_order_id", null).not("proje_kodu", "is", null);
   if (s.error) return ["Bekleyen sac siparişleri okunamadı: " + s.error.message];
   const not: string[] = [];
-  for (const x of (s.data || []).filter((k: any) => esit(k.proje_kodu, o.data.proje_adi))) not.push(...(await sacBagla(x, o.data, true)));
+  for (const x of (s.data || []).filter((k: any) => esit(k.proje_kodu, o.data.proje_adi) && numaraUyar(o.data, k.imalat_no))) not.push(...(await sacBagla(x, o.data, true)));
   return not;
 }
 export async function sacBagla(s: SacKaydi, o: Siparis, projeAc: boolean): Promise<string[]> {
@@ -123,6 +132,7 @@ export async function siparisKaydet(f: SiparisFormu, mail: Mail): Promise<{ ok: 
 export async function sacKaydet(f: SacFormu, mail: Mail, b: Baglam): Promise<{ ok: boolean; mesaj: string[] }> {
   const hata = (m: string) => ({ ok: false, mesaj: [m] }), kilo = Object.fromEntries(KG_ALAN.map((k) => [k, sayi(f.kilo[k])])) as Kilolar, toplam = kiloToplam(kilo), o = b.siparisler.find((x) => x.id === f.siparisId);
   if (!toplam) return hata("Kilo yazın."); if (!o && !f.proje_kodu.trim()) return hata("Proje adını yazın ya da siparişi seçin.");
+  if (o && !numaraUyar(o, f.imalat_no)) return hata(`${o.proje_adi || "Seçilen"} siparişinin imalat numarası ${o.siparis_no}, bu sac siparişininki ${f.imalat_no || "yazılmamış"}. Farklı üretimler birleştirilmez; yeni siparişi seçin ya da "Sipariş açılmamış, beklesin" deyin.`);
   const im = f.imalat_no.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
   if (f.imalat_no.trim() && !im) return hata("İmalat no 26516 veya 26516-26518 biçiminde olmalı.");
   if (im) {

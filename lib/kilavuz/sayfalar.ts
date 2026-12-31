@@ -238,6 +238,7 @@ export const SAYFALAR: KilavuzSayfa[] = [
       "Siz kaydetmeden hiçbir şey yazılmaz.",
       "Kırmızı kilo, mailde yazan ile Excel listesindeki toplamın tutmadığını gösterir.",
       "Siparişte termin yoksa sac kartında sorulur. Yazılmazsa proje siparişi ve araç kayıtları açılmaz.",
+      "Aynı proje veya ürün daha önce üretilmişse eski kayıtla birleştirilmez. Sac siparişi yalnız kendi üretim numarasının siparişine yazılır.",
       "Aynı iş emri ikinci kez kaydedilmez. Aynı imalat numaralı sac maili gelirse yerine mi yazılacağı sorulur.",
       "Yalnız Outlook'un .msg dosyası okunur.",
     ],
