@@ -3,6 +3,7 @@
 import { hepsiniGetir } from "@/lib/hepsini-getir";
 export { hepsiniGetir };
 import { supabase } from "@/lib/supabase";
+import { yeniUstte } from "@/lib/siralama";
 import { ASAMALAR } from "@/lib/asama";
 import { kisiDegeriniAyir } from "@/lib/kisi";
 import { uretimeAlindiMi } from "@/lib/uretime-al-saf";
@@ -22,11 +23,11 @@ export const calismaDolu = (c: Calisma) => !!(c.is_kolu || c.kisiler || c.sayi.t
 export async function isleriGetir(): Promise<{ veri: IsSecenek[]; hata?: string }> {
   const [u, s] = await Promise.all([
     hepsiniGetir((a, b) => supabase.from("production_tracking").select("id, uretim_no, uretim_durumu, son_asama, customer_order_id").order("uretim_no", { ascending: false }).order("id", { ascending: true }).range(a, b)),
-    hepsiniGetir((a, b) => supabase.from("customer_orders").select("id, musteri, proje_adi").order("id", { ascending: true }).range(a, b)),
+    hepsiniGetir((a, b) => supabase.from("customer_orders").select("id, musteri, proje_adi, siparis_tarihi").order("id", { ascending: true }).range(a, b)),
   ]);
   if (u.error || s.error) return { veri: [], hata: (u.error || s.error)!.message };
   const m = new Map(s.data.map((x) => [x.id, x]));
-  return { veri: u.data.filter((x) => uretimeAlindiMi(x.uretim_durumu)).map((x) => { const o = m.get(x.customer_order_id); return { id: x.id, uretim_no: x.uretim_no || "", son_asama: x.son_asama || "", ad: [x.uretim_no || "-", o?.musteri, o?.proje_adi].filter(Boolean).join(" · ") }; }) };
+  return { veri: yeniUstte(u.data, (x) => m.get(x.customer_order_id)?.siparis_tarihi, (x) => x.uretim_no).filter((x) => uretimeAlindiMi(x.uretim_durumu)).map((x) => { const o = m.get(x.customer_order_id); return { id: x.id, uretim_no: x.uretim_no || "", son_asama: x.son_asama || "", ad: [x.uretim_no || "-", o?.musteri, o?.proje_adi].filter(Boolean).join(" · ") }; }) };
 }
 
 /** Kaydı durduran hata. Boş alan serbesttir; kişi ve saat birlikte girilir. */

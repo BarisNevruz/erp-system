@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { yeniUstte } from "@/lib/siralama";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
 import AsamaDiyagrami from "@/components/AsamaDiyagrami";
 
@@ -48,7 +49,8 @@ export default function ProductionStagesPage() {
           musteri,
           proje_adi,
           urun_tipi,
-          termin_tarihi
+          termin_tarihi,
+          siparis_tarihi
         )
       `)
       .order("uretim_no", { ascending: true });
@@ -60,7 +62,7 @@ export default function ProductionStagesPage() {
     }
 
     // Aşama girişi yalnızca üretime alınmış kayıtlarla yapılır
-    setProjects(((data || []) as ProductionItem[]).filter((p) => uretimeAlindiMi(p.uretim_durumu)));
+    setProjects(yeniUstte(((data || []) as ProductionItem[]).filter((p) => uretimeAlindiMi(p.uretim_durumu)), (p) => (getCustomerOrder(p) as any)?.siparis_tarihi, (p) => p.uretim_no));
     setLoading(false);
   }
 

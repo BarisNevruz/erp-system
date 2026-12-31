@@ -199,8 +199,14 @@ export const SOZLUK: [string, string][] = [
 export const YENILIKLER: [string, string, string[], string[]][] = [
   [
     "2026-12-31",
+    "Listelerde en yeni kayıt en üstte",
+    ["Bütün listelerde ve Excel çıktılarında en yeni tarihli kayıt üstte durur, tarihi olmayan en alttadır.", "Üretim listeleri sipariş tarihine, sonra üretim numarasına göre sıralanır.", "Araç Adam-Saat listesine Son çalışma sütunu eklendi.", "Proje siparişinde termin artık zorunlu değildir."],
+    ["uretim--takip", "kayitlar--musteri-siparisleri", "kayitlar--proje-siparisleri", "uretim--arac-adam-saat"],
+  ],
+  [
+    "2026-12-31",
     "Mailden sipariş ve sac siparişi alma",
-    ["Veri Girişi altındaki yeni Mailden Al sekmesi iş emri mailinden siparişi açar.", "Sac siparişi maili kilolarıyla ilgili siparişe bağlanır, imalat numaraları yazılır.", "Mail ile Excel listesi tutmuyorsa kaydetmeden önce uyarır."],
+    ["Veri Girişi altındaki yeni Mailden Al sekmesi iş emri mailinden siparişi açar.", "Sac siparişi maili kilolarıyla ilgili siparişe bağlanır, imalat numaraları yazılır.", "Kayıtlı siparişin boş alanları mailden doldurulur, dolu alanlar değişmez.", "Mail ile Excel listesi tutmuyorsa kaydetmeden önce sorar."],
     ["veri-girisi--mailden-al", "kayitlar--musteri-siparisleri", "kayitlar--sac-siparisleri"],
   ],
   [

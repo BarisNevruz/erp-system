@@ -4,6 +4,7 @@ import { SessionProvider, useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { yeniUstte } from "@/lib/siralama";
 import { hepsiniGetir } from "@/lib/calisma";
 import Sidebar from "@/components/Sidebar";
 import AnaSayfaSekmeleri from "@/components/AnaSayfaSekmeleri";
@@ -203,12 +204,14 @@ function DashboardContent() {
         supabase
           .from("meeting_decisions")
           .select("*")
+          .order("toplanti_tarihi", { ascending: false, nullsFirst: false })
           .order("created_at", { ascending: false }),
 
         supabase
           .from("customer_orders")
           .select("*")
-          .order("termin_tarihi", { ascending: true }),
+          .order("siparis_tarihi", { ascending: false, nullsFirst: false })
+          .order("siparis_no", { ascending: false }),
 
         supabase
           .from("production_tracking")
@@ -220,7 +223,7 @@ function DashboardContent() {
         supabase.from("sac_siparisleri").select("id,urun_belirsiz_kg"),
       ]);
 
-    setProjectOrders((projectRes.data || []) as ProjectOrder[]);
+    setProjectOrders(yeniUstte((projectRes.data || []) as ProjectOrder[], (x: any) => x.proje_siparis_tarihi, (x: any) => x.created_at));
     setUrunBelirsizKg(
       Math.round(((sacRes.data || []) as any[]).reduce((t, x) => t + Number(x.urun_belirsiz_kg || 0), 0))
     );
@@ -251,7 +254,7 @@ function DashboardContent() {
     );
 
     setCustomerOrders(orders);
-    setProductionRows(production);
+    setProductionRows(yeniUstte(production, (x) => orderById.get(x.order_id || "")?.siparis_tarihi, (x) => x.uretim_no));
   }
 
   function getText(r: any, keys: string[]) {

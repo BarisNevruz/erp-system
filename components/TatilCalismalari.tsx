@@ -84,7 +84,7 @@ export default function TatilCalismalari({ yenile = 0 }: { yenile?: number }) {
       [
         { name: "Aylık", rows: [...aylik.map((r) => sat(r, "Ay")), sat({ ad: `${yil} toplamı`, ...top }, "Ay")] },
         { name: "Kişi bazında", rows: kisiler.map((r) => sat(r, "Personel")) },
-        { name: "Gün gün", rows: [...yilin].sort((a, b) => a.tarih.localeCompare(b.tarih)).map((x) => ({ Tarih: x.tarih, Gün: gunAciklamasi(x.tarih, harita), Personel: x.kisi, "Gerçekleşen saat": x.saat, "Fazla mesai": x.mesai })) },
+        { name: "Gün gün", rows: [...yilin].sort((a, b) => b.tarih.localeCompare(a.tarih)).map((x) => ({ Tarih: x.tarih, Gün: gunAciklamasi(x.tarih, harita), Personel: x.kisi, "Gerçekleşen saat": x.saat, "Fazla mesai": x.mesai })) },
       ],
       `tatil-calismalari-${yil}`
     );

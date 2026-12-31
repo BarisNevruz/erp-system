@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { uretimYeniUstte, yeniUstte } from "@/lib/siralama";
 import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
 import { useTatiller } from "@/components/TakvimSeridi";
@@ -172,9 +173,9 @@ export default function ProductionPlanningPage() {
         return { ...p, order };
       }) || [];
 
-    setProductions(combined);
+    setProductions(uretimYeniUstte(combined));
     setWorkers(workerData || []);
-    setEntries(entryData || []);
+    setEntries(yeniUstte((entryData || []) as Entry[], (x: any) => x.entry_date, (x: any) => x.created_at));
     const m = await istek5;
     if (m.hata) alert("Fazla mesailer alınamadı: " + m.hata);
     setMesai(m.veri);

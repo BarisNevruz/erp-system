@@ -4,6 +4,7 @@ import { isProductionDone, isProductionLate } from "@/lib/production-status";
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { uretimYeniUstte, yeniUstte } from "@/lib/siralama";
 
 type CustomerOrder = {
   id: string;
@@ -71,6 +72,7 @@ export default function ProductionDashboardPage() {
     const istek4 = Promise.resolve(supabase
       .from("production_area_entries")
       .select("*")
+      .order("entry_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(20));
     setLoading(true);
@@ -100,7 +102,7 @@ export default function ProductionDashboardPage() {
       }) || [];
 
     setWorkers(workerData || []);
-    setProductions(combined);
+    setProductions(uretimYeniUstte(combined));
     setEntries(entryData || []);
     setLoading(false);
   }

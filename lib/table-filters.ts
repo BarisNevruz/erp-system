@@ -10,6 +10,12 @@
  */
 
 const MIN_ROWS = 5; // bundan az satırlı tablolara filtre eklenmez
+/** Tarih listesinde en yeni üstte, diğerlerinde alfabe sırası. */
+function secenekSirasi(l: string[]) {
+  const gun = (t: string) => t.match(/^(\d{4})-(\d{2})-(\d{2})/)?.slice(1, 4).join("") ?? t.match(/^(\d{2})\.(\d{2})\.(\d{4})/)?.slice(1, 4).reverse().join("");
+  const tarihli = l.some(gun) && l.every((t) => gun(t) || !t.replace("-", "").trim());
+  return l.sort((a, b) => (tarihli ? (gun(b) || "").localeCompare(gun(a) || "") : a.localeCompare(b, "tr")));
+}
 const MAX_SELECT_OPTIONS = 15;
 const MAX_OPTION_LENGTH = 40;
 const SCROLL_MAX_HEIGHT = "72vh";
@@ -449,7 +455,7 @@ function enhance(table: HTMLTableElement) {
     const useSelect =
       !tooLong && distinct.size > 1 && distinct.size <= MAX_SELECT_OPTIONS && rows.length >= MIN_ROWS;
     const options = useSelect
-      ? Array.from(distinct).sort((a, b) => a.localeCompare(b, "tr"))
+      ? secenekSirasi(Array.from(distinct))
       : null;
     const key = options ? "s:" + options.join("\u0001") : "t";
     const cur = th.firstElementChild as HTMLElement | null;

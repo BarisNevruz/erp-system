@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { uretimYeniUstte } from "@/lib/siralama";
 import { uretimiTamamla } from "@/lib/asama";
 import { useAracSaatleri } from "@/lib/mesai";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
@@ -85,7 +86,7 @@ export default function ProductionTrackingPage() {
         return { ...p, order };
       }) || [];
 
-    setRows(combined);
+    setRows(uretimYeniUstte(combined));
     setLoading(false);
   }
 

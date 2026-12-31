@@ -106,7 +106,7 @@ export default function DecisionRecordsPage() {
     const { data, error } = await supabase
       .from("meeting_decisions")
       .select("*")
-      .order("toplanti_tarihi", { ascending: false })
+      .order("toplanti_tarihi", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false });
 
     if (error) {

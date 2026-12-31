@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { KG_ADI, KG_ALAN, gunAy, kiloToplam, mailTuru, sacOku, siparisOku, type BelgeEki, type Kilolar, type SacTaslak, type SiparisTaslak } from "@/lib/mail-ayristir";
-import { ayniIsEmri, ayniSac, baglamGetir, sacBagla, sacFormu, sacKaydet, sayi, siparisBul, siparisFormu, siparisKaydet, type Baglam, type SacFormu, type SiparisFormu } from "@/lib/mail-kaydet";
+import { ayniSac, baglamGetir, kayitliSac, kayitliSiparis, sacBagla, sacDoldur, sacEngel, sacFormu, sacKaydet, sayi, siparisBul, siparisDoldur, siparisEngel, siparisFormu, siparisKaydet, type Baglam, type SacFormu, type SiparisFormu } from "@/lib/mail-kaydet";
 import type { Mail } from "@/lib/msg-oku";
+import { yeniUstte } from "@/lib/siralama";
 
-type Kart = { id: string; dosya: string; mail?: Mail; hata?: string; tur?: "siparis" | "sac" | ""; no: number } & Partial<{ siparis: SiparisTaslak; sf: SiparisFormu; sac: SacTaslak; cf: SacFormu; sonuc: string[] }>;
+type Kart = { id: string; dosya: string; mail?: Mail; hata?: string; tur?: "siparis" | "sac" | ""; no: number } & Partial<{ siparis: SiparisTaslak; sf: SiparisFormu; sac: SacTaslak; cf: SacFormu; engel: string[]; sonuc: string[] }>;
 const kutu = "w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm";
 const kgYaz = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
 
@@ -49,7 +50,7 @@ export default function MaildenAlPage() {
     const dosyalar = [...(liste || [])];
     if (!dosyalar.length) return setHata("Mail alınamadı. Maili önce masaüstüne, oradan buraya sürükleyin.");
     setHata(""); setMesgul("oku");
-    const b = await yukle();
+    let b = await yukle();
     if (!b) return setMesgul("");
     const yeni: Kart[] = [];
     for (const f of dosyalar) {
@@ -58,13 +59,33 @@ export default function MaildenAlPage() {
         const { mail, tur, ekler } = await dosyaOku(f);
         const ayni = (k: Kart) => k.mail?.kimlik === mail.kimlik;
         if (yeni.some(ayni) || kartlar.some((k) => ayni(k) && !k.sonuc)) continue;
-        if (tur === "sac") { const sac = sacOku(mail, ekler); yeni.push({ ...on, mail, tur, sac, cf: sacFormu(sac, b) }); }
-        else if (tur === "siparis") siparisOku(mail, ekler).forEach((s, i) => yeni.push({ ...on, id: on.id + i, no: i, mail, tur, siparis: s, sf: siparisFormu(s, b) }));
+        if (tur === "sac") { const sac = sacOku(mail, ekler); yeni.push({ ...on, mail, tur, sac }); }
+        else if (tur === "siparis") siparisOku(mail, ekler).forEach((s, i) => yeni.push({ ...on, id: on.id + i, no: i, mail, tur, siparis: s }));
         else yeni.push({ ...on, mail, tur });
       } catch (e: any) { yeni.push({ ...on, hata: e?.message || String(e) }); }
     }
     // Önce siparişler: sac siparişi onlara bağlanır.
     yeni.sort((x, y) => (x.tur === "siparis" ? 0 : 1) - (y.tur === "siparis" ? 0 : 1));
+    // Kayıtlıysa boş alanları doldurulur; yeniyse ve şüpheli bir şey yoksa kaydedilir; şüphe varsa kart onay bekler.
+    for (const k of yeni) {
+      if (!k.mail || !b) continue;
+      try {
+        let r: { ok: boolean; mesaj: string[] } | null = null;
+        if (k.siparis) {
+          k.sf = siparisFormu(k.siparis, b); k.engel = siparisEngel(k.siparis, k.sf, b);
+          const v = kayitliSiparis(k.sf, b);
+          if (v.belirsiz) k.engel.push(`${k.sf.is_emri_no} iş emriyle birden çok sipariş kayıtlı; hangisi olduğu anlaşılamadı.`);
+          else if (v.o) r = await siparisDoldur(v.o, k.sf, k.siparis, k.mail);
+          else if (!k.engel.length) r = await siparisKaydet(k.sf, k.mail);
+        } else if (k.sac) {
+          k.cf = sacFormu(k.sac, b); k.engel = sacEngel(k.sac, k.cf, b);
+          const v = kayitliSac(k.cf, b);
+          if (v) r = await sacDoldur(v, k.cf, k.mail, b);
+          else if (!k.engel.length && !ayniSac(k.cf.imalat_no, b).length) r = await sacKaydet(k.cf, k.mail, b);
+        }
+        if (r?.ok) { k.sonuc = r.mesaj; b = (await yukle()) || b; } else if (r) k.engel = [...(k.engel || []), ...r.mesaj];
+      } catch (e: any) { k.engel = [...(k.engel || []), "Kendiliğinden kaydedilemedi: " + (e?.message || e)]; }
+    }
     setKartlar((l) => [...yeni, ...l]); setMesgul("");
     if (secici.current) secici.current.value = "";
   }
@@ -84,10 +105,10 @@ export default function MaildenAlPage() {
     } catch (e: any) { setHata("Kaydedilemedi: " + (e?.message || e)); } finally { setMesgul(""); }
   }
 
-  const bekleyen = (baglam?.sac || []).filter((s) => !s.customer_order_id && s.proje_kodu);
+  const bekleyen = yeniUstte((baglam?.sac || []).filter((s) => !s.customer_order_id && s.proje_kodu), (s) => s.mail_tarihi, (s) => s.imalat_no);
 
   function siparisKarti(k: Kart) {
-    const f = k.sf!, v = baglam ? ayniIsEmri(f.is_emri_no, baglam) : undefined, s = (x: Partial<SiparisFormu>) => degis(k.id, { sf: { ...f, ...x } });
+    const f = k.sf!, v = baglam ? kayitliSiparis(f, baglam).o : undefined, s = (x: Partial<SiparisFormu>) => degis(k.id, { sf: { ...f, ...x } });
     return (
       <>
         {v && <p role="alert" className="rounded-lg bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 text-sm">{f.is_emri_no} zaten kayıtlı: {v.musteri} · {v.proje_adi} · {v.adet} adet. Yeniden kaydedilmez.</p>}
@@ -98,7 +119,7 @@ export default function MaildenAlPage() {
           <Alan ad="Ürün tipi" zorunlu><select className={kutu} value={f.urun_tipi} onChange={(e) => s({ urun_tipi: e.target.value })}><option value="">Seçiniz</option>{baglam?.urunTipleri.map((m) => <option key={m}>{m}</option>)}</select></Alan>
           <Alan ad="Adet" zorunlu><input className={kutu} type="number" min={1} value={f.adet} onChange={(e) => s({ adet: e.target.value })} /></Alan>
           <Alan ad="Sipariş tarihi"><input className={kutu} type="date" value={f.siparis_tarihi} onChange={(e) => s({ siparis_tarihi: e.target.value })} /></Alan>
-          <Alan ad="Termin tarihi"><input className={`${kutu} ${f.termin_tarihi ? "" : "border-amber-500"}`} type="date" value={f.termin_tarihi} onChange={(e) => s({ termin_tarihi: e.target.value })} /></Alan>
+          <Alan ad="Termin tarihi"><input className={kutu} type="date" value={f.termin_tarihi} onChange={(e) => s({ termin_tarihi: e.target.value })} /></Alan>
           <div className="grid grid-cols-2 gap-3"><Alan ad="Ülke"><input className={kutu} value={f.ulke} onChange={(e) => s({ ulke: e.target.value })} /></Alan><Alan ad="M / S"><select className={kutu} value={f.ms} onChange={(e) => s({ ms: e.target.value })}><option value="">-</option><option>M</option><option>S</option></select></Alan></div>
           <div className="sm:col-span-2 lg:col-span-4"><Alan ad="Açıklama"><input className={kutu} value={f.aciklama} onChange={(e) => s({ aciklama: e.target.value })} /></Alan></div>
         </div>
@@ -114,7 +135,7 @@ export default function MaildenAlPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="sm:col-span-2"><Alan ad="Bağlanacak sipariş"><select data-siparis className={`${kutu} ${o ? "" : "border-amber-500"}`} value={f.siparisId} onChange={(e) => { const y = baglam?.siparisler.find((z) => z.id === e.target.value); s({ siparisId: e.target.value, ...(y?.musteri ? { musteri: y.musteri } : {}) }); }}>
             <option value="">Sipariş açılmamış, beklesin</option>
-            {[...(baglam?.siparisler || [])].sort((p, q) => String(q.siparis_tarihi || "").localeCompare(String(p.siparis_tarihi || ""))).map((y) => <option key={y.id} value={y.id}>{[y.proje_adi, y.is_emri_no, y.musteri, y.siparis_no !== y.is_emri_no && y.siparis_no, `${y.adet} adet`].filter(Boolean).join(" · ")}</option>)}
+            {yeniUstte(baglam?.siparisler || [], (x) => x.siparis_tarihi, (x) => x.siparis_no).map((y) => <option key={y.id} value={y.id}>{[y.proje_adi, y.is_emri_no, y.musteri, y.siparis_no !== y.is_emri_no && y.siparis_no, `${y.adet} adet`].filter(Boolean).join(" · ")}</option>)}
           </select></Alan></div>
           <Alan ad="Proje adı" zorunlu={!o}><input className={kutu} value={f.proje_kodu} onChange={(e) => s({ proje_kodu: e.target.value })} /></Alan>
           <Alan ad="Müşteri"><input className={kutu} value={f.musteri} onChange={(e) => s({ musteri: e.target.value })} /></Alan>
@@ -133,7 +154,6 @@ export default function MaildenAlPage() {
         </div>
         {!!eski.length && <div className="rounded-lg bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 text-sm"><p>Bu imalat numarasıyla kayıtlı sac siparişi var: {eski.map((y) => `${y.mail_tarihi ? gunAy(y.mail_tarihi) : "-"}, ${kgYaz(Number(y.toplam_kg || 0))} kg`).join(" · ")}</p>{([["yerine", "Güncel liste, eskisinin yerine yaz"], ["ayri", "Ayrı sipariş, ikisi de kalsın"]] as const).map(([a, ad]) => <label key={a} className="mr-4 inline-flex gap-1.5 items-center"><input type="radio" name={"ayni" + k.id} checked={f.ayniKayit === a} onChange={() => s({ ayniKayit: a })} />{ad}</label>)}</div>}
         {o && <label className="flex gap-2 items-start text-sm"><input type="checkbox" className="mt-1" checked={f.projeSiparisi} onChange={(e) => s({ projeSiparisi: e.target.checked })} /><span>Proje siparişini de bu kilolarla aç ve araçları &quot;Beklemede&quot; olarak hazırla. Proje siparişi varsa yeniden açılmaz.</span></label>}
-        {o && !o.termin_tarihi && f.projeSiparisi && <div className="max-w-sm"><Alan ad="Termin tarihi (siparişte yok, yazılmazsa proje siparişi açılmaz)"><input className={`${kutu} ${f.termin ? "" : "border-amber-500"}`} type="date" value={f.termin} onChange={(e) => s({ termin: e.target.value })} /></Alan></div>}
         <button type="button" disabled={!!mesgul} onClick={() => void kaydet(k)} className="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{mesgul === k.id ? "Kaydediliyor..." : o ? "Kaydet ve Siparişe Bağla" : "Kaydet, Siparişi Beklesin"}</button>
       </>
     );
@@ -145,7 +165,7 @@ export default function MaildenAlPage() {
       <section className="flex-1 min-w-0 p-4 space-y-4">
         <div>
           <h1 className="text-2xl font-bold">Mailden Al</h1>
-          <p className="text-slate-600 text-sm">Satışın iş emri mailinden sipariş açılır, kesime giden sac siparişi maili o siparişe bağlanır. Siz kaydetmeden hiçbir şey yazılmaz.</p>
+          <p className="text-slate-600 text-sm">Satışın iş emri mailinden sipariş açılır, kesime giden sac siparişi maili o siparişe bağlanır. Kayıtlı siparişin boş alanları doldurulur. Şüpheli bir şey varsa kaydetmeden önce size sorar.</p>
         </div>
         <div data-birak onDragOver={(e) => { e.preventDefault(); setUzerinde(true); }} onDragLeave={() => setUzerinde(false)} onDrop={(e) => { e.preventDefault(); setUzerinde(false); void al(e.dataTransfer.files); }} className={`rounded-2xl border-2 border-dashed p-6 text-center ${uzerinde ? "border-blue-600 bg-blue-50" : "border-slate-300 bg-white"}`}>
           <p className="font-semibold">{mesgul === "oku" ? "Mail okunuyor..." : "Maili Outlook'tan buraya sürükleyin"}</p>
@@ -166,9 +186,10 @@ export default function MaildenAlPage() {
             </div>
             {k.hata && <p role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-900 px-3 py-2 text-sm">{k.hata}</p>}
             {k.mail && !k.tur && <p className="rounded-lg bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 text-sm">Bu mailde iş emri de sac siparişi de bulunamadı.</p>}
+            {k.sonuc && !!k.siparis?.bilgi.length && <p className="text-sm text-amber-800">{k.siparis.bilgi.join(" ")}</p>}
             {k.sonuc ? <ul role="status" className="rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-2 text-sm">{k.sonuc.map((x) => <li key={x}>{x}</li>)}</ul> : (
               <>
-                {!!(k.siparis || k.sac)?.uyarilar.length && <ul data-uyari className="rounded-lg bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 text-sm list-disc pl-7">{(k.siparis || k.sac)!.uyarilar.map((u) => <li key={u}>{u}</li>)}</ul>}
+                {!!k.engel?.length && <ul data-uyari className="rounded-lg bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 text-sm list-disc pl-7">{k.engel!.map((u) => <li key={u}>{u}</li>)}</ul>}
                 {k.sf ? siparisKarti(k) : k.cf ? sacKarti(k) : null}
               </>
             )}

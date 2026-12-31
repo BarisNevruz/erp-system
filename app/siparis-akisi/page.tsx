@@ -40,7 +40,7 @@ export default function SiparisAkisiPage() {
 
   async function yukle() {
     const [o, p, u] = await Promise.all([
-      supabase.from("customer_orders").select("*").order("siparis_tarihi", { ascending: false }),
+      supabase.from("customer_orders").select("*").order("siparis_tarihi", { ascending: false, nullsFirst: false }).order("siparis_no", { ascending: false }),
       supabase.from("project_orders").select("*"),
       supabase.from("production_tracking").select("customer_order_id, uretim_durumu, uretim_yuzdesi"),
     ]);

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { yeniUstte } from "@/lib/siralama";
 import { exportXlsx } from "@/lib/export";
 import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
 
@@ -54,7 +55,8 @@ async function hepsi(tablo: string) {
     const { data, error } = await supabase
       .from(tablo)
       .select("*")
-      .order("mail_tarihi", { ascending: false })
+      .order("mail_tarihi", { ascending: false, nullsFirst: false })
+      .order("id", { ascending: true })
       .range(from, from + 999);
     if (error) throw new Error(error.message);
     tum.push(...(data || []));
@@ -91,7 +93,7 @@ export default function SacSiparisleriPage() {
             return { ...x, id: "proje-" + x.id, mail_tarihi: x.proje_siparis_tarihi, musteri: x.musteri_adi, siparis: x.proje_adi, arac_adedi: x.urun_adeti, imalat_no: sipOf.get(x.customer_order_id)?.siparis_no || null, is_emri_no: sipOf.get(x.customer_order_id)?.is_emri_no || null, diger_kg: null, toplam_kg: kgT, notlar: x.tedarikci ? "Tedarikçi: " + x.tedarikci : null, kaynak: "Proje siparişi" as const };
           })
           .filter((x: SacSiparis) => Number(x.toplam_kg) > 0);
-        setSiparisler([...a.map((x: SacSiparis) => ({ ...x, kaynak: "Mail" as const })), ...projeden].sort((x, y) => String(y.mail_tarihi).localeCompare(String(x.mail_tarihi))));
+        setSiparisler(yeniUstte([...a.map((x: SacSiparis) => ({ ...x, kaynak: "Mail" as const })), ...projeden], (x) => x.mail_tarihi, (x) => x.imalat_no));
         setEkler(b);
       } catch (e: any) {
         setHata(e?.message || String(e));

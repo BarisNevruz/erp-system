@@ -3,6 +3,7 @@
 import Sidebar from "@/components/Sidebar";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { yeniUstte } from "@/lib/siralama";
 import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
 import TakvimSeridi, { useTatiller } from "@/components/TakvimSeridi";
@@ -49,7 +50,7 @@ export default function ProductionCapacityPage() {
       .range(a, b)));
     const istek2 = Promise.resolve(hepsiniGetir((a, b) => supabase
       .from("customer_orders")
-      .select("id, musteri, proje_adi")
+      .select("id, musteri, proje_adi, siparis_tarihi")
       .order("id", { ascending: true })
       .range(a, b)));
     const istek3 = Promise.resolve(supabase
@@ -71,7 +72,7 @@ export default function ProductionCapacityPage() {
 
     const { data: siparisler } = await istek2;
     const sMap = new Map<string, any>(siparisler.map((x: any) => [x.id, x]));
-    const adli = u.map((x: any) => {
+    const adli = yeniUstte(u, (x: any) => sMap.get(x.customer_order_id)?.siparis_tarihi, (x: any) => x.uretim_no).map((x: any) => {
       const sp = sMap.get(x.customer_order_id);
       const ek = [sp?.musteri, sp?.proje_adi].filter(Boolean).join(" · ");
       return { ...x, ad: `${x.uretim_no || "-"}${ek ? " · " + ek : ""}` };

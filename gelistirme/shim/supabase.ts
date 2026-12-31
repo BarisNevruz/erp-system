@@ -33,7 +33,7 @@ const yeniId = (t: string) => SAYISAL.has(t) ? Math.max(0, ...db[t].map((x) => N
 const ILISKI: Record<string, Record<string, string>> = { production_tracking: { customer_orders: "customer_order_id" }, production_assignments: { production_tracking: "production_id", production_workers: "worker_id" }, production_plan_tasks: { production_tracking: "production_id" } };
 const VARSAYILAN: Record<string, any> = { customer_list: { active: true }, product_types: { active: true }, tedarikciler: { active: true }, is_kollari: { active: true }, project_orders: { satin_alma_yapildi: false }, customer_orders: { durum: "Aktif", adet: 1 }, production_workers: { active: true, beyaz_yaka: false, mavi_yaka: false }, mail_contacts: { active: true } };
 const TEKIL: Record<string, string> = { production_tracking: "uretim_no", resmi_tatiller: "tarih", tedarikciler: "name", is_kollari: "name", profiles: "email" };
-const ZORUNLU: Record<string, string[]> = { project_orders: ["proje_siparis_tarihi", "termin_tarihi", "proje_adi", "urun_tipi", "musteri_adi"] };
+const ZORUNLU: Record<string, string[]> = { project_orders: ["proje_siparis_tarihi", "proje_adi", "urun_tipi", "musteri_adi"] };
 function tetik(t: string, r: any) {
   if (t === "customer_orders") { r.musteri = musteriBirlestir(r.musteri); r.urun_tipi = urunBirlestir(r.urun_tipi); }
   if (t === "project_orders") {

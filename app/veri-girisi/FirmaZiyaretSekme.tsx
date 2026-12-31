@@ -97,7 +97,7 @@ export default function FirmaZiyaretSekme() {
     const { data, error } = await supabase
       .from("firma_ziyaretleri")
       .select("*")
-      .order("ziyaret_tarihi", { ascending: false })
+      .order("ziyaret_tarihi", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false });
     if (error) {
       setHata(

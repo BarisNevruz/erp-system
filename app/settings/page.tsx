@@ -1339,7 +1339,7 @@ export default function SettingsPage() {
             <p className="text-sm text-slate-600 mb-3">Bu tatiller Üretim Planlama ve Kapasite Planlama takvimlerinde görünür. Cumartesi ve pazar kendiliğinden tatil sayılır, eklemeniz gerekmez.</p>
 
             <Table headers={["Tarih", "Açıklama", "İşlem"]}>
-              {holidays.map((h) => (
+              {[...holidays].reverse().map((h) => (
                 <tr key={h.id}>
                   <td className="td">{h.tarih}</td>
                   <td className="td">{h.aciklama}{h.yarim_gun ? " (yarım gün, 13.00'ten sonra)" : ""}</td>

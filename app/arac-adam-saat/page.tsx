@@ -11,7 +11,7 @@ const GRUP = { arac: "Araç", proje: "Proje", urun: "Ürün tipi" } as const;
 type Grup = keyof typeof GRUP;
 type Arac = { id: string; no: string; musteri: string; proje: string; urun: string; durum: string; yuzde: number; bitti: boolean };
 type Saat = { arac: Arac; tarih: string; asama: string; bolum: string; kisi: string; saat: number; mesai: number };
-type Satir = { anahtar: string; ad: string; alt: string; araclar: Arac[]; calisilan: Arac[]; saatler: Saat[]; saat: number; mesai: number; ortalama: number; biten: number; bitenOrtalama: number | null };
+type Satir = { anahtar: string; ad: string; alt: string; araclar: Arac[]; calisilan: Arac[]; saatler: Saat[]; saat: number; mesai: number; son: string; ortalama: number; biten: number; bitenOrtalama: number | null };
 
 const BOLUM_YOK = "İş bölümü seçilmemiş", ASAMA_YOK = "Aşama seçilmemiş";
 const yuvarla = (n: number) => Math.round(n * 100) / 100;
@@ -74,11 +74,11 @@ export default function AracAdamSaatPage() {
     return [...dolu].map(([anahtar, l]) => {
       const a = l[0].arac, t = topla(l), calisilan = [...new Set(l.map((x) => x.arac))].sort((x, y) => x.no.localeCompare(y.no, "tr", { numeric: true })), biten = calisilan.filter((x) => x.bitti), bs = topla(l.filter((x) => x.arac.bitti));
       return {
-        anahtar, araclar: hepsi.get(anahtar) || [], calisilan, saatler: l, ...t, ortalama: t.saat / calisilan.length, biten: biten.length, bitenOrtalama: biten.length ? bs.saat / biten.length : null,
+        anahtar, araclar: hepsi.get(anahtar) || [], calisilan, saatler: l, ...t, son: l.reduce((m, x) => (x.tarih > m ? x.tarih : m), ""), ortalama: t.saat / calisilan.length, biten: biten.length, bitenOrtalama: biten.length ? bs.saat / biten.length : null,
         ad: grup === "arac" ? a.no : grup === "proje" ? a.proje : a.urun,
         alt: grup === "arac" ? [a.musteri, a.proje, a.urun].filter(Boolean).join(" · ") : grup === "proje" ? a.musteri : "",
       };
-    }).sort((a, b) => b.saat - a.saat);
+    }).sort((a, b) => b.son.localeCompare(a.son) || b.saat - a.saat);
   }, [araclar, saatler, grup, durum]);
 
   const q = ara.trim().toLocaleLowerCase("tr-TR");
@@ -92,11 +92,11 @@ export default function AracAdamSaatPage() {
   }
 
   const listeSatiri = (s: Satir): ExportRow => grup === "arac"
-    ? { "Üretim no": s.ad, Müşteri: s.calisilan[0].musteri, Proje: s.calisilan[0].proje, "Ürün tipi": s.calisilan[0].urun, Durum: s.calisilan[0].durum, "Üretim %": s.calisilan[0].yuzde, "Adam-saat": yuvarla(s.saat), "Normal saat": yuvarla(s.saat - s.mesai), "Fazla mesai": yuvarla(s.mesai) }
-    : { ...(grup === "proje" ? { Müşteri: s.alt, Proje: s.ad } : { "Ürün tipi": s.ad }), "Araç sayısı": s.araclar.length, "Saat girilen araç": s.calisilan.length, "Adam-saat": yuvarla(s.saat), "Normal saat": yuvarla(s.saat - s.mesai), "Fazla mesai": yuvarla(s.mesai), "Araç başına ortalama": yuvarla(s.ortalama), "Biten araç": s.biten, "Biten araç ortalaması": s.bitenOrtalama === null ? "" : yuvarla(s.bitenOrtalama) };
+    ? { "Üretim no": s.ad, Müşteri: s.calisilan[0].musteri, Proje: s.calisilan[0].proje, "Ürün tipi": s.calisilan[0].urun, Durum: s.calisilan[0].durum, "Üretim %": s.calisilan[0].yuzde, "Son çalışma": s.son, "Adam-saat": yuvarla(s.saat), "Normal saat": yuvarla(s.saat - s.mesai), "Fazla mesai": yuvarla(s.mesai) }
+    : { ...(grup === "proje" ? { Müşteri: s.alt, Proje: s.ad } : { "Ürün tipi": s.ad }), "Araç sayısı": s.araclar.length, "Saat girilen araç": s.calisilan.length, "Son çalışma": s.son, "Adam-saat": yuvarla(s.saat), "Normal saat": yuvarla(s.saat - s.mesai), "Fazla mesai": yuvarla(s.mesai), "Araç başına ortalama": yuvarla(s.ortalama), "Biten araç": s.biten, "Biten araç ortalaması": s.bitenOrtalama === null ? "" : yuvarla(s.bitenOrtalama) };
   const islemler = (l: Saat[]) => grupla(l, (x) => x.asama + "|" + x.bolum);
   const islemSatirlari = (l: Saat[]): ExportRow[] => { const t = topla(l).saat; return islemler(l).map((r) => ({ Aşama: r.ilk.asama, "İş bölümü": r.ilk.bolum, Yapanlar: r.kisiler.join(", "), Gün: r.gun, "Adam-saat": yuvarla(r.saat), "Normal saat": yuvarla(r.saat - r.mesai), "Fazla mesai": yuvarla(r.mesai), "Pay %": pay(r.saat, t) })); };
-  const dokumSatirlari = (l: Saat[]): ExportRow[] => [...l].sort((a, b) => a.tarih.localeCompare(b.tarih)).map((x) => ({ Tarih: x.tarih, "Üretim no": x.arac.no, Müşteri: x.arac.musteri, Proje: x.arac.proje, "Ürün tipi": x.arac.urun, Aşama: x.asama, "İş bölümü": x.bolum, Kişi: x.kisi, "Adam-saat": x.saat, "Normal saat": yuvarla(x.saat - x.mesai), "Fazla mesai": x.mesai }));
+  const dokumSatirlari = (l: Saat[]): ExportRow[] => [...l].sort((a, b) => b.tarih.localeCompare(a.tarih)).map((x) => ({ Tarih: x.tarih, "Üretim no": x.arac.no, Müşteri: x.arac.musteri, Proje: x.arac.proje, "Ürün tipi": x.arac.urun, Aşama: x.asama, "İş bölümü": x.bolum, Kişi: x.kisi, "Adam-saat": x.saat, "Normal saat": yuvarla(x.saat - x.mesai), "Fazla mesai": x.mesai }));
   /** Satır başına, saat girilen işlemler yan yana. Yapılmayan işlem boş kalır. */
   const yanYana = (alan: "asama" | "bolum"): ExportRow[] => { const k = grupla(liste.flatMap((s) => s.saatler), (x) => x[alan]).map((r) => r.ilk[alan]); return liste.map((s) => ({ [GRUP[grup]]: s.ad, ...(s.alt ? { Bilgi: s.alt } : {}), ...Object.fromEntries(k.map((ad) => { const n = topla(s.saatler.filter((x) => x[alan] === ad)).saat; return [ad, n ? yuvarla(n) : ""]; })), "Toplam adam-saat": yuvarla(s.saat), "Bunun fazla mesaisi": yuvarla(s.mesai) })); };
   const bosUyari = () => alert("Listede saat girilmiş kayıt yok.");
@@ -171,7 +171,7 @@ export default function AracAdamSaatPage() {
         <p className="text-sm font-semibold">{liste.length} {GRUP[grup].toLocaleLowerCase("tr-TR")} · {saatYaz(top.saat)} adam-saat, <span className="text-orange-800">{saatYaz(top.mesai)} saati fazla mesai</span></p>
         <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
           <table key={grup} data-tf-page="15" className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-700"><tr>{(grup === "arac" ? ["Üretim no", "Müşteri", "Proje", "Ürün tipi", "Durum"] : grup === "proje" ? ["Proje", "Müşteri", "Araç"] : ["Ürün tipi", "Araç"]).map((h) => <th key={h} className="px-2 py-1.5 text-left">{h}</th>)}{["Adam-saat", "Normal saat", "Fazla mesai", ...(grup === "arac" ? [] : ["Araç başına ortalama", "Biten araç ortalaması"])].map((h) => <th key={h} className="px-2 py-1.5 text-right">{h}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-slate-700"><tr>{(grup === "arac" ? ["Üretim no", "Müşteri", "Proje", "Ürün tipi", "Durum"] : grup === "proje" ? ["Proje", "Müşteri", "Araç"] : ["Ürün tipi", "Araç"]).map((h) => <th key={h} className="px-2 py-1.5 text-left">{h}</th>)}{["Son çalışma", "Adam-saat", "Normal saat", "Fazla mesai", ...(grup === "arac" ? [] : ["Araç başına ortalama", "Biten araç ortalaması"])].map((h) => <th key={h} className="px-2 py-1.5 text-right">{h}</th>)}</tr></thead>
             <tbody>
               {liste.map((s) => {
                 const a = s.calisilan[0], c = "px-2 py-1.5";
@@ -179,6 +179,7 @@ export default function AracAdamSaatPage() {
                   <tr key={s.anahtar} onClick={() => ac(s.anahtar)} className={`border-t border-slate-100 cursor-pointer hover:bg-blue-50 ${secili === s.anahtar ? "bg-blue-50" : ""}`}>
                     <td className={c}><button type="button" className="font-semibold text-blue-700 underline text-left" title="Dökümü aç">{s.ad}</button></td>
                     {grup === "arac" ? <><td className={c}>{a.musteri}</td><td className={c}>{a.proje}</td><td className={c}>{a.urun}</td><td className={c}>{a.durum}</td></> : <>{grup === "proje" && <td className={c}>{s.alt}</td>}<td className={c} title="Saat girilen araç / toplam araç">{s.calisilan.length} / {s.araclar.length}</td></>}
+                    <td className={c + " text-right whitespace-nowrap"}>{s.son.split("-").reverse().join(".")}</td>
                     <td className={c + " text-right font-bold"}>{saatYaz(s.saat)}</td>
                     <td className={c + " text-right"}>{saatYaz(s.saat - s.mesai)}</td>
                     <td className={c + " text-right font-bold text-orange-800"}>{s.mesai ? saatYaz(s.mesai) : "-"}</td>
@@ -186,7 +187,7 @@ export default function AracAdamSaatPage() {
                   </tr>
                 );
               })}
-              {!liste.length && <tr><td colSpan={8} className="p-6 text-center text-slate-600">{yukleniyor ? "Yükleniyor..." : saatler.length ? "Aramaya uyan kayıt yok." : "Henüz araca saat girilmemiş. Saatleri Veri Girişi > Günlük Faaliyet'ten girin."}</td></tr>}
+              {!liste.length && <tr><td colSpan={9} className="p-6 text-center text-slate-600">{yukleniyor ? "Yükleniyor..." : saatler.length ? "Aramaya uyan kayıt yok." : "Henüz araca saat girilmemiş. Saatleri Veri Girişi > Günlük Faaliyet'ten girin."}</td></tr>}
             </tbody>
           </table>
         </div>

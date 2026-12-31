@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react";
 import { ListeModuContext } from "@/components/ListeModuContext";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
-import { bekleyenSacBagla } from "@/lib/mail-kaydet";
+import { bekleyenSacBagla, terminiYay } from "@/lib/mail-kaydet";
 import { siparisinProjeleri } from "@/lib/proje-siparis";
 import { birimleriSenkronla, uretimeAl, uretimeAlindiMi, imalatNoGecerliMi, imalatNoSerisi, kullanilanNumaralar } from "@/lib/uretime-al";
 
@@ -243,7 +243,7 @@ export default function CustomerOrdersPage() {
       orderId = (data && data[0] && data[0].id) || null;
     }
     // Mailden gelip bu siparişi bekleyen sac siparişi varsa bağlanır.
-    if (orderId) { const sac = await bekleyenSacBagla(orderId); if (sac.length) alert(sac.join("\n")); }
+    if (orderId) { const sac = [...(await terminiYay(orderId, form.termin_tarihi)), ...(await bekleyenSacBagla(orderId))]; if (sac.length) alert(sac.join("\n")); }
 
     // Üretim kayıtları proje siparişi girilince oluşur. Zaten üretim kaydı ya da projesi olan siparişte adet eşitlenir.
     const { data: varOlan } = orderId

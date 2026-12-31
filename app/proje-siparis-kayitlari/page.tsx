@@ -144,7 +144,8 @@ export default function ProjeSiparisKayitlariPage() {
     const { data, error } = await supabase
       .from("project_orders")
       .select("*")
-      .order("termin_tarihi", { ascending: true });
+      .order("proje_siparis_tarihi", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
 
     if (error) {
       alert("Veriler alınamadı: " + error.message);
@@ -199,7 +200,7 @@ async function uretimeAktar(k: ProjectOrder) {
       .from("project_orders")
       .update({
         proje_siparis_tarihi: duzenlenen.proje_siparis_tarihi,
-        termin_tarihi: duzenlenen.termin_tarihi,
+        termin_tarihi: duzenlenen.termin_tarihi || null,
         proje_adi: duzenlenen.proje_adi,
         urun_tipi: duzenlenen.urun_tipi,
         urun_adeti: Number(duzenlenen.urun_adeti || 0),
@@ -336,7 +337,8 @@ async function uretimeAktar(k: ProjectOrder) {
   const hasMusteriData = musteriTonajData.some((x) => Number(x.kg || 0) > 0);
   const hasUrunData = urunTipiTonajData.some((x) => Number(x.kg || 0) > 0);
 
-  function kalanGunHesapla(terminTarihi: string) {
+  function kalanGunHesapla(terminTarihi: string | null) {
+    if (!terminTarihi) return 0;
     const bugun = new Date();
     const termin = new Date(terminTarihi);
 
@@ -581,7 +583,7 @@ async function uretimeAktar(k: ProjectOrder) {
         ? "Tamamlandı"
         : "Normal",
       "Gecikme Günü": gecikmeGunuHesapla(k.termin_tarihi),
-      "Kalan Gün": kalanGunHesapla(k.termin_tarihi),
+      "Kalan Gün": k.termin_tarihi ? kalanGunHesapla(k.termin_tarihi) : "",
     }));
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1193,7 +1195,7 @@ async function uretimeAktar(k: ProjectOrder) {
 
                     <Td>{durumEtiketi(k)}</Td>
                     <Td>{k.proje_siparis_tarihi}</Td>
-                    <Td>{k.termin_tarihi}</Td>
+                    <Td>{k.termin_tarihi || "-"}</Td>
                     <Td>{k.musteri_adi}</Td>
                     <Td>{k.proje_adi}</Td>
                     <Td>{k.proje_sorumlusu || "-"}</Td>

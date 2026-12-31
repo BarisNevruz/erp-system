@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
+import { uretimYeniUstte } from "@/lib/siralama";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionLate } from "@/lib/production-status";
@@ -154,7 +155,7 @@ export default function ProductionProjectsPage() {
     };
   }) || [];
 
-    setRows(combined);
+    setRows(uretimYeniUstte(combined));
     setWorkers(workerData || []);
 
     // Diyagramdan yapılan değişiklikler yüzde/durum/son aşamayı güncellediği için form da tazelenir.

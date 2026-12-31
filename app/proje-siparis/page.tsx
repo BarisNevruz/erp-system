@@ -48,7 +48,7 @@ export default function ProjeSiparisPage() {
 
   async function yukle() {
     const [o, p, u, t] = await Promise.all([
-      supabase.from("customer_orders").select("*").order("siparis_tarihi", { ascending: false }),
+      supabase.from("customer_orders").select("*").order("siparis_tarihi", { ascending: false, nullsFirst: false }).order("siparis_no", { ascending: false }),
       supabase.from("project_orders").select("customer_order_id"),
       supabase.from("production_tracking").select("customer_order_id"),
       supabase.from("tedarikciler").select("name").eq("active", true).order("name", { ascending: true }),
@@ -95,7 +95,7 @@ export default function ProjeSiparisPage() {
 
   async function kaydet() {
     if (!siparis) return alert("Önce müşteri siparişini seçiniz.");
-    if (!form.proje_siparis_tarihi || !form.termin_tarihi) return alert("Proje sipariş tarihi ve termin tarihi zorunludur.");
+    if (!form.proje_siparis_tarihi) return alert("Proje sipariş tarihi zorunludur.");
     if (!form.proje_adi.trim()) return alert("Proje adı zorunludur.");
     if (!form.proje_sorumlusu) return alert("Projeyi yapan kişiyi seçiniz.");
     if (form.proje_baslama_tarihi && form.proje_bitis_tarihi && form.proje_bitis_tarihi < form.proje_baslama_tarihi) return alert("Proje bitiş tarihi başlangıçtan önce olamaz.");
@@ -107,7 +107,7 @@ export default function ProjeSiparisPage() {
         {
           customer_order_id: siparis.id,
           proje_siparis_tarihi: form.proje_siparis_tarihi,
-          termin_tarihi: form.termin_tarihi,
+          termin_tarihi: form.termin_tarihi || null,
           proje_adi: form.proje_adi.trim(),
           urun_tipi: form.urun_tipi,
           urun_adeti: say(form.urun_adeti),

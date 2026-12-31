@@ -9,8 +9,8 @@ export type Kilolar = Record<KgAlan, number>;
 export const bosKilo = (): Kilolar => Object.fromEntries(KG_ALAN.map((k) => [k, 0])) as Kilolar;
 export const kiloToplam = (k: Kilolar) => Math.round(KG_ALAN.reduce((t, a) => t + (k[a] || 0), 0) * 100) / 100;
 
-export type SiparisTaslak = { is_emri_no: string; proje_adi: string; musteriMail: string; ulke: string; urun: string; adet: number; siparis_tarihi: string; terminler: { tarih: string; adet: number | null }[]; uyarilar: string[] };
-export type SacTaslak = { proje_adi: string; musteriMail: string; urun: string; adet: number; imalat_no: string; numaralar: string[]; kilo: Kilolar; excelKilo: Kilolar | null; parca: number; uyarilar: string[] };
+export type SiparisTaslak = { is_emri_no: string; proje_adi: string; musteriMail: string; ulke: string; urun: string; adet: number; siparis_tarihi: string; terminler: { tarih: string; adet: number | null }[]; /** Kendiliğinden kaydı durdurur, kişinin bakması gerekir */ uyarilar: string[]; /** Yalnız haber verir */ bilgi: string[] };
+export type SacTaslak = { proje_adi: string; musteriMail: string; ulke: string; urun: string; adet: number; imalat_no: string; numaralar: string[]; kilo: Kilolar; excelKilo: Kilolar | null; parca: number; uyarilar: string[] };
 
 const b = (s: string) => s.toLocaleUpperCase("tr-TR").replace(/İ/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
 export const sade = b;
@@ -65,16 +65,16 @@ export function siparisOku(mail: MailBilgi, ekler: BelgeEki[]): SiparisTaslak[] 
   }
   const hepsi = [...new Set([...form.keys(), ...parca.keys()])].sort();
   return hepsi.map((no) => {
-    const f = form.get(no), p = parca.get(no) || "", uyarilar: string[] = [];
+    const f = form.get(no), p = parca.get(no) || "", uyarilar: string[] = [], bilgi: string[] = [];
     const bolge = p || (hepsi.length === 1 ? metin : "");
     const terminler = [...bolge.matchAll(/(?:(\d+)\s*ade[td]\S*\s*)?(\d{1,2}[./]\d{1,2}[./]20\d{2})/gi)].map((m) => ({ tarih: tarihCevir(m[2]), adet: m[1] ? Number(m[1]) : null })).sort((x, y) => x.tarih.localeCompare(y.tarih));
     const adet = f?.adet || (hepsi.length === 1 ? konu.adet : 0), sevk = terminler.reduce((t, x) => t + (x.adet || 0), 0);
     if (!f) uyarilar.push("Bu siparişin iş emri PDF'i ekte yok; ürün ve adedi kontrol edin.");
     if (!p) uyarilar.push("Bu iş emri numarası mail metninde geçmiyor; proje adını elle yazın.");
-    if (!terminler.length) uyarilar.push("Mailde bu sipariş için sevk tarihi yazmıyor.");
-    if (terminler.length > 1) uyarilar.push(`${terminler.length} ayrı sevk var. Termin olarak ilk sevk yazıldı, hepsi açıklamaya eklendi.`);
+    if (!terminler.length) bilgi.push("Mailde sevk tarihi yazmıyor, termin boş.");
+    if (terminler.length > 1) bilgi.push(`${terminler.length} ayrı sevk var. Termin olarak ilk sevk yazıldı, hepsi açıklamada.`);
     if (sevk && adet && sevk !== adet) uyarilar.push(`Sevk adetleri toplamı ${sevk}, sipariş adedi ${adet}.`);
-    return { is_emri_no: no, proje_adi: b(bolge).match(PROJE)?.[1] || "", musteriMail: (firma?.[1] || konu.musteri).trim(), ulke: (firma?.[2] || konu.ulke).trim(), urun: f?.urun || konu.urun, adet, siparis_tarihi: f?.tarih || mail.tarih, terminler, uyarilar };
+    return { is_emri_no: no, proje_adi: b(bolge).match(PROJE)?.[1] || "", musteriMail: (firma?.[1] || konu.musteri).trim(), ulke: (firma?.[2] || konu.ulke).trim(), urun: f?.urun || konu.urun, adet, siparis_tarihi: f?.tarih || mail.tarih, terminler, uyarilar, bilgi };
   });
 }
 
@@ -120,5 +120,5 @@ export function sacOku(mail: MailBilgi, ekler: BelgeEki[]): SacTaslak {
   if (numaralar.length && adet && numaralar.length !== adet) uyarilar.push(`${adet} araç yazıyor ama ${numaralar.length} imalat no var.`);
   if (konu.adet && adet && konu.adet < adet) uyarilar.push(`Mail konusunda ${konu.adet} adet, metinde ${adet} adet yazıyor.`);
   if (!kiloToplam(kilo)) uyarilar.push("Mail metninde kilo bulunamadı.");
-  return { proje_adi: b(satir || metin).match(PROJE)?.[1] || "", musteriMail: konu.musteri, urun: (u?.[2] || konu.urun).trim(), adet, imalat_no: numaralar.length > 1 ? `${numaralar[0]}-${numaralar.at(-1)}` : numaralar[0] || "", numaralar, kilo, excelKilo, parca: listeler.reduce((t, l) => t + l.parca, 0), uyarilar };
+  return { proje_adi: b(satir || metin).match(PROJE)?.[1] || "", musteriMail: konu.musteri, ulke: konu.ulke, urun: (u?.[2] || konu.urun).trim(), adet, imalat_no: numaralar.length > 1 ? `${numaralar[0]}-${numaralar.at(-1)}` : numaralar[0] || "", numaralar, kilo, excelKilo, parca: listeler.reduce((t, l) => t + l.parca, 0), uyarilar };
 }
