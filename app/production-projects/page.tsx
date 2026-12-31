@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
+import { useAracSaatleri } from "@/lib/mesai";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionLate } from "@/lib/production-status";
 
@@ -70,6 +71,7 @@ const DURUMLAR = [
 ];
 
 export default function ProductionProjectsPage() {
+  const araclar = useAracSaatleri(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [selectedProductionId, setSelectedProductionId] = useState("");
@@ -203,6 +205,7 @@ export default function ProductionProjectsPage() {
       Durum: r.uretim_durumu || "",
       "Üretim %": r.uretim_yuzdesi || 0,
       "Son Aşama": r.son_asama || "",
+      ...araclar.sutunlar(r.id),
       Sorumlu: r.sorumlu || "",
       Not: r.notlar || "",
     }));
@@ -225,6 +228,7 @@ export default function ProductionProjectsPage() {
       Termin: r.order?.termin_tarihi || "",
       "Üretim %": r.uretim_yuzdesi || 0,
       "Son Aşama": r.son_asama || "",
+      ...araclar.sutunlar(r.id),
       Sorumlu: r.sorumlu || "",
     }));
     printRowsPdf("Üretim Projeleri", exportRows);

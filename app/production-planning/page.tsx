@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
+import { useTatiller } from "@/components/TakvimSeridi";
+import { mesaiEki, mesaileriGetir } from "@/lib/mesai";
 import CalismaAlani from "@/components/CalismaAlani";
 import { bosCalisma, calismaDolu, calismaHatasi, calismaUyarisi, kayitAdamSaat, saatOku, saatYaz, yapanYaz } from "@/lib/calisma";
 import { kisiDegeriniAyir, kisiDegeriniBirlestir } from "@/lib/kisi";
@@ -103,6 +105,8 @@ export default function ProductionPlanningPage() {
   const [productions, setProductions] = useState<Row[]>([]);
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [mesai, setMesai] = useState<Map<string, number>>(new Map());
+  const { harita: tatiller } = useTatiller();
 
   const [selectedArea, setSelectedArea] = useState<any>(null);
   const [productionId, setProductionId] = useState("");
@@ -165,6 +169,9 @@ export default function ProductionPlanningPage() {
     setProductions(combined);
     setWorkers(workerData || []);
     setEntries(entryData || []);
+    const m = await mesaileriGetir("alan_kaydi_id");
+    if (m.hata) alert("Fazla mesailer alınamadı: " + m.hata);
+    setMesai(m.veri);
   }
 
   function openArea(area: any) {
@@ -452,6 +459,7 @@ export default function ProductionPlanningPage() {
         Personel: yapanYaz(e),
         "Kişi Başı Saat": e.kisi_saati || "",
         "Adam-saat": kayitAdamSaat(e) || "",
+        "Fazla mesai (saat)": mesai.get(e.id) || "",
         Not: e.notes || "",
       };
     });
@@ -516,6 +524,7 @@ export default function ProductionPlanningPage() {
                 <th>İş bölümü</th>
                 <th>Personel</th>
                 <th>Adam-saat</th>
+                <th>Fazla mesai</th>
                 <th>Not</th>
               </tr>
             </thead>
@@ -536,6 +545,7 @@ export default function ProductionPlanningPage() {
                       <td>${e.is_kolu || ""}</td>
                       <td>${yapanYaz(e)}</td>
                       <td>${kayitAdamSaat(e) ? saatYaz(kayitAdamSaat(e)) : ""}</td>
+                      <td>${mesai.get(e.id) ? saatYaz(mesai.get(e.id)!) : ""}</td>
                       <td>${e.notes || ""}</td>
                     </tr>
                   `;
@@ -710,7 +720,7 @@ export default function ProductionPlanningPage() {
 
                 <div className="md:col-span-2 xl:col-span-5">
                   <label className="inline-block text-sm font-semibold text-slate-900 mb-3">Çalışma tarihi<input type="date" value={girisTarihi} onChange={(e) => setGirisTarihi(e.target.value)} className="block border border-slate-300 rounded-xl px-3 py-2 mt-1" /></label>
-                  <CalismaAlani deger={calisma} onChange={setCalisma} isler={[]} isSec={false} asamaSec={false} />
+                  <CalismaAlani deger={calisma} onChange={setCalisma} isler={[]} isSec={false} asamaSec={false} tarih={girisTarihi} tatiller={tatiller} />
                 </div>
 
                 <textarea
@@ -793,7 +803,7 @@ export default function ProductionPlanningPage() {
                     <div className="col-span-2 px-3 py-3 text-slate-700 break-words">
                       {e.is_kolu && <span className="block font-semibold">{e.is_kolu}</span>}
                       {yapanYaz(e) || "-"}
-                      {!!kayitAdamSaat(e) && <b className="block text-slate-900">{saatYaz(kayitAdamSaat(e))} adam-saat</b>}
+                      {!!kayitAdamSaat(e) && <b className="block text-slate-900">{saatYaz(kayitAdamSaat(e))} adam-saat{mesaiEki(mesai.get(e.id) || 0)}</b>}
                     </div>
 
                     <div className="col-span-2 px-3 py-3">

@@ -5,6 +5,16 @@ const kopya = (x: any) => JSON.parse(JSON.stringify(x));
 let db: Record<string, any[]>;
 try { db = JSON.parse(localStorage.getItem(ANAHTAR) || "null") || kopya((window as any).__TOHUM); } catch { db = kopya((window as any).__TOHUM); }
 for (const t of ["firma_ziyaretleri", "firma_ziyaret_dosyalari", "toplanti_kayitlari"]) db[t] ||= [];
+// Veritabanındaki mesai_hesapla işlevinin karşılığı: her değişiklikten sonra bütün günler yeniden hesaplanır.
+function mesaiHesapla() {
+  const kay = new Map([...db.daily_activities, ...db.production_area_entries].map((x) => [x.id, x])), birikim = new Map<string, number>();
+  const zaman = (a: any) => { const k = kay.get(a.faaliyet_id || a.alan_kaydi_id); return `${k?.created_at || a.created_at || ""}|${String(k?.item_no || 0).padStart(5, "0")}|${a.id}`; };
+  [...db.production_assignments].sort((a, b) => (zaman(a) < zaman(b) ? -1 : 1)).forEach((a) => {
+    const g = String(a.work_date).slice(0, 10), t = db.resmi_tatiller.find((x) => x.tarih === g), hs = [0, 6].includes(new Date(g + "T12:00:00Z").getUTCDay());
+    const sinir = (hs || (t && !t.yarim_gun) ? 0 : t ? 4.5 : 9) * (a.worker_id ? 1 : a.kisi_sayisi || 1), saat = Number(a.actual_hours || 0), k = g + (a.worker_id || a.id), top = (birikim.get(k) || 0) + saat;
+    birikim.set(k, top); a.fazla_mesai = Math.max(0, Math.min(saat, top - sinir));
+  });
+}
 // Veritabanındaki calisma_saati_esle tetikleyicisinin karşılığı
 function saatEsle(t: string, r: any) {
   const fk = t === "daily_activities" ? "faaliyet_id" : t === "production_area_entries" ? "alan_kaydi_id" : ""; if (!fk) return;
@@ -14,8 +24,9 @@ function saatEsle(t: string, r: any) {
   if (r.kisi_saati) for (const ad of new Set<string>(r.worker_names || [])) db.production_assignments.push({ id: yeniId("production_assignments"), created_at: new Date().toISOString(), ...ortak, worker_id: db.production_workers.find((w) => (w.full_name || w.name) === ad)?.id ?? null, actual_hours: r.kisi_saati });
 }
 if (!db.is_kollari) db.is_kollari = ["Kaynakçı","Boyacı","Montajcı","Konfor Montajcı","Elektrikçi","Frenci","Robot Kaynak Operatörü","Abkant Operatörü","Kumlamacı","Kaliteci","Depocu","Üretim Mühendisi","Fabrika Müdürü","Üretim Müdürü","Proje Mühendisi","İK","Satınalma","Ustabaşı","Tornacı","Testereci","Dış Hizmet Alım"].map((name, i) => ({ id: "is-" + i, name, active: true }));
-const kaydet = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(db)); } catch (e) { console.warn("Deneme verisi saklanamadı", e); } };
+const kaydet = () => { mesaiHesapla(); try { localStorage.setItem(ANAHTAR, JSON.stringify(db)); } catch (e) { console.warn("Deneme verisi saklanamadı", e); } };
 export const sifirla = () => { try { localStorage.removeItem(ANAHTAR); } catch {} location.reload(); };
+mesaiHesapla();
 const SAYISAL = new Set(["mail_groups", "profiles", "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi"]);
 const yeniId = (t: string) => SAYISAL.has(t) ? Math.max(0, ...db[t].map((x) => Number(x.id) || 0)) + 1 : (crypto.randomUUID ? crypto.randomUUID() : "x" + Date.now() + Math.random());
 const ILISKI: Record<string, Record<string, string>> = { production_tracking: { customer_orders: "customer_order_id" }, production_assignments: { production_tracking: "production_id", production_workers: "worker_id" }, production_plan_tasks: { production_tracking: "production_id" } };

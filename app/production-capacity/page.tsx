@@ -8,6 +8,8 @@ import { uretimeAlindiMi } from "@/lib/uretime-al";
 import TakvimSeridi, { useTatiller } from "@/components/TakvimSeridi";
 import AdamSaatOzeti from "@/components/AdamSaatOzeti";
 import { CALISMA_ASAMALARI, hepsiniGetir } from "@/lib/calisma";
+import { saatYaz } from "@/lib/calisma";
+import { MESAI_TURU } from "@/lib/mesai";
 import { useIsKollari } from "@/lib/is-kollari";
 import TatilCalismalari from "@/components/TatilCalismalari";
 import { GUN_RENGI, gunAciklamasi, gunTuru } from "@/lib/takvim";
@@ -167,7 +169,7 @@ export default function ProductionCapacityPage() {
           )}
           {yukleniyor && <p className="mt-4 text-sm text-slate-500">Yükleniyor...</p>}
 
-          <div className="grid md:grid-cols-4 gap-4 mt-8">
+          <div className="grid md:grid-cols-5 gap-4 mt-8">
 
             <Kpi
               title="Toplam Kayıt"
@@ -185,6 +187,11 @@ export default function ProductionCapacityPage() {
             />
 
             <Kpi
+              title="Fazla Mesai (saat)"
+              value={saatYaz(assignments.reduce((t, x) => t + Number(x.fazla_mesai || 0), 0))}
+            />
+
+            <Kpi
               title="Aktif Personel"
               value={workers.length}
             />
@@ -193,11 +200,11 @@ export default function ProductionCapacityPage() {
 
           <div className="mt-6 space-y-3">
             <TakvimSeridi />
-            <AdamSaatOzeti satirlar={assignments.map((a) => ({ tarih: a.work_date, is: isAdlari.get(a.production_id) || "Araçla ilgili olmayan iş", asama: a.stage_name || "Aşama seçilmemiş", bolum: a.is_kolu || "İş bölümü seçilmemiş", kisi: a.production_workers?.full_name || a.production_workers?.name || (a.kisi_sayisi ? `Adı yazılmamış (${a.kisi_sayisi} kişi)` : "Silinmiş personel"), saat: Number(a.actual_hours || 0) }))} />
+            <AdamSaatOzeti satirlar={assignments.map((a) => ({ tarih: a.work_date, is: isAdlari.get(a.production_id) || "Araçla ilgili olmayan iş", asama: a.stage_name || "Aşama seçilmemiş", bolum: a.is_kolu || "İş bölümü seçilmemiş", kisi: a.production_workers?.full_name || a.production_workers?.name || (a.kisi_sayisi ? `Adı yazılmamış (${a.kisi_sayisi} kişi)` : "Silinmiş personel"), saat: Number(a.actual_hours || 0), mesai: Number(a.fazla_mesai || 0), tur: gunTuru(a.work_date, harita) }))} />
             <TatilCalismalari yenile={assignments.length} />
           </div>
 
-          <div data-yaz="veri_yaz" className="grid md:grid-cols-3 gap-4 mt-8">
+          <div data-yaz="veri_yaz" className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8 [&>*]:min-w-0">
 
             <select
               value={projectId}
@@ -298,6 +305,7 @@ export default function ProductionCapacityPage() {
                   <th className="border p-3">İş bölümü</th>
                   <th className="border p-3">Plan</th>
                   <th className="border p-3">Gerçek</th>
+                  <th className="border p-3">Fazla mesai</th>
                   <th className="border p-3">Nereden girildi</th>
                   <th className="border p-3">İşlem</th>
                 </tr>
@@ -335,6 +343,8 @@ export default function ProductionCapacityPage() {
                       {a.actual_hours}
                     </td>
 
+                    <td className="border p-3 font-semibold text-orange-800" title={Number(a.fazla_mesai) ? MESAI_TURU[gunTuru(a.work_date, harita)] : undefined}>{Number(a.fazla_mesai) ? saatYaz(Number(a.fazla_mesai)) : "-"}</td>
+
                     <td className="border p-3">{a.faaliyet_id ? "Günlük Faaliyet" : a.alan_kaydi_id ? "Üretim Planlama" : "Bu sayfa"}</td>
 
                     <td className="border p-3">
@@ -362,7 +372,7 @@ function Kpi({
   value,
 }: {
   title: string;
-  value: number;
+  value: number | string;
 }) {
   return (
     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">

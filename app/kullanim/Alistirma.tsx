@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ASAMALAR, sonrakiDurum, type AsamaDurum } from "@/lib/asama";
 import { imalatNoSerisi } from "@/lib/uretime-al";
 import { projeGun } from "@/lib/proje-siparis";
+import { MESAI_SINIRI } from "@/lib/mesai";
 import { gunTuru, GUN_ADI, HAZIR_TATILLER, tatilHaritasi } from "@/lib/takvim";
 import { sayfaBul } from "@/lib/kilavuz/sayfalar";
 
@@ -31,7 +32,9 @@ export default function Alistirma({ ac }: { ac: (id: string) => void }) {
   const kapali = ASAMALAR.filter((a) => (d.asama[a] || "Bekliyor") !== "Bekliyor").length;
   const yuzde = Math.round((kapali / ASAMALAR.length) * 100);
   const durum = !d.uretimde ? "Beklemede" : yuzde >= 100 ? "Tamamlandı" : yuzde > 0 ? "Devam Ediyor" : "Üretime Alındı";
-  const mesaiToplam = d.mesai.filter((m) => gunTuru(m.tarih, TATIL) !== "is").reduce((t, m) => t + m.saat, 0);
+  /** Tek kişinin günleri: aynı güne girilenler toplanır, sınırı aşan kısım mesaidir. */
+  const mesaiBul = (l: { tarih: string; saat: number }[]) => [...new Set(l.map((m) => m.tarih))].reduce((t, g) => t + Math.max(0, l.filter((m) => m.tarih === g).reduce((n, m) => n + m.saat, 0) - MESAI_SINIRI[gunTuru(g, TATIL)]), 0);
+  const mesaiToplam = mesaiBul(d.mesai);
   const git = (yeni: Partial<typeof BAS>, m: string, l: [string, string][]) => {
     setD({ ...d, ...yeni });
     setMesaj({ iyi: true, m });
@@ -127,19 +130,19 @@ export default function Alistirma({ ac }: { ac: (id: string) => void }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="border border-slate-300 rounded-md px-3 py-1.5 text-sm" onClick={() => git({ asama: Object.fromEntries(ASAMALAR.map((a) => [a, "Yapıldı" as AsamaDurum])) }, "Bütün aşamalar kapandı, araç Tamamlandı oldu.", [["uretim--takip", `${nolar[0]}: %100, Tamamlandı`], ["dashboard", "Bitmemiş araç sayısı 1 azaldı"]])}>Hepsini tamamla</button>
-                <button type="button" className={dugme} onClick={() => { setD({ ...d, adim: 5 }); setMesaj(null); setDegisen([]); }}>Sonraki: tatil mesaisi</button>
+                <button type="button" className={dugme} onClick={() => { setD({ ...d, adim: 5 }); setMesaj(null); setDegisen([]); }}>Sonraki: fazla mesai</button>
               </div>
             </>
           )}
           {d.adim === 5 && (
             <>
-              <p className="text-sm">Bir gün seçip saat girin. Program günün tatil olup olmadığını kendisi anlar.</p>
+              <p className="text-sm">Bir gün seçip saat girin. İş gününde 9 saatten sonrası, hafta sonu ve resmi tatilde saatin tamamı fazla mesaidir.</p>
               <div className="grid grid-cols-2 gap-2">
                 {alan("Çalışma günü", <input id="al-gun" type="date" className={gir} value={gun} onChange={(e) => setGun(e.target.value)} />)}
                 {alan("Gerçekleşen saat", <input id="al-saat" type="number" className={gir} value={saat} onChange={(e) => setSaat(e.target.value)} />)}
               </div>
               <p className="text-sm">Seçilen gün: <b>{gun ? GUN_ADI[gunTuru(gun, TATIL)] : "-"}</b> {TATIL.get(gun)?.aciklama}</p>
-              <button type="button" className={dugme} onClick={() => { const n = Number(saat); if (!gun || !(n > 0)) return dur("Gün ve saat giriniz."); const t = gunTuru(gun, TATIL); git({ mesai: [...d.mesai, { tarih: gun, saat: n }] }, t === "is" ? "Normal iş günü: çalışma kaydedildi, tatil mesaisine girmedi." : `${GUN_ADI[t]}: ${n} saat tatil mesaisine eklendi.`, t === "is" ? [["uretim--kapasite", "Gerçekleşen saat arttı"]] : [["uretim--kapasite", `Tatil mesaisi +${n} saat`], ["uretim--planlama", "Aynı toplam orada da görünür"]]); }}>Çalışmayı kaydet</button>
+              <button type="button" className={dugme} onClick={() => { const n = Number(saat); if (!gun || !(n > 0)) return dur("Gün ve saat giriniz."); const t = gunTuru(gun, TATIL), l = [...d.mesai, { tarih: gun, saat: n }], ek = mesaiBul(l) - mesaiToplam; git({ mesai: l }, ek ? `${GUN_ADI[t]}: ${n} saatin ${ek} saati fazla mesai oldu.` : `${GUN_ADI[t]}: çalışma kaydedildi, fazla mesai yok.`, ek ? [["uretim--kapasite", `Fazla mesai +${ek} saat`], ["dashboard", "Fazla Mesai rakamı arttı"]] : [["uretim--kapasite", "Gerçekleşen saat arttı"]]); }}>Çalışmayı kaydet</button>
             </>
           )}
           {mesaj && <p role="status" className={`rounded-md border p-2 text-sm font-semibold ${mesaj.iyi ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-red-50 border-red-300 text-red-900"}`}>{mesaj.iyi ? "✓" : "⚠"} {mesaj.m}</p>}
@@ -154,7 +157,7 @@ export default function Alistirma({ ac }: { ac: (id: string) => void }) {
                 ["Üretim Takip", d.adim < 2 ? "Araç yok" : nolar.map((n, i) => `${n} ${i === 0 ? `${durum} %${yuzde}` : d.uretimde ? "Üretime Alındı %0" : "Beklemede %0"}`).join(" · ")],
                 ["Proje süresi", d.adim < 2 ? "-" : `${projeGun(d.p.bas, d.p.bit) ?? "-"} gün, ${d.p.kisi}`],
                 ["Ana Sayfa", d.adim === 0 ? "Sipariş 0, üretim kaydı 0" : `Sipariş 1, üretim kaydı ${nolar.length}, ${Number(d.s.kg) || 0} kg`],
-                ["Tatil mesaisi", `${mesaiToplam} saat`],
+                ["Fazla mesai", `${mesaiToplam} saat`],
               ].map(([a, b]) => <tr key={a} className="border-t border-slate-100"><th className="text-left py-1.5 pr-3 whitespace-nowrap align-top">{a}</th><td className="py-1.5">{b}</td></tr>)}
             </tbody>
           </table>

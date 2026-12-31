@@ -4,6 +4,7 @@ import { SessionProvider, useSession } from "next-auth/react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { hepsiniGetir } from "@/lib/calisma";
 import Sidebar from "@/components/Sidebar";
 import AnaSayfaSekmeleri from "@/components/AnaSayfaSekmeleri";
 import { exportXlsx, fileStamp, printRapor, raporTablo } from "@/lib/export";
@@ -93,6 +94,7 @@ function DashboardContent() {
   // Proje Siparişleri yalnızca malzeme çeşidi grafiği için okunur (Proje Sipariş Kayıtları ile ortak veri).
   const [projectOrdersAll, setProjectOrders] = useState<ProjectOrder[]>([]);
   // Sac mailinde olup hiçbir siparişe ait olmayan (stok vb.) kg: "ürünü belirli olmayan"
+  const [saatler, setSaatler] = useState<{ work_date: string; actual_hours: number; fazla_mesai: number }[]>([]);
   const [urunBelirsizKg, setUrunBelirsizKg] = useState(0);
   const [statusBusy, setStatusBusy] = useState<string | null>(null);
   const [statusErr, setStatusErr] = useState("");
@@ -129,6 +131,8 @@ function DashboardContent() {
   const customerOrders = customerOrdersAll.filter((o) =>
     inPeriod(o.siparis_tarihi)
   );
+  const donemSaat = saatler.filter((x) => inPeriod(x.work_date));
+  const adamSaatToplam = donemSaat.reduce((t, x) => t + Number(x.actual_hours || 0), 0), mesaiToplam = donemSaat.reduce((t, x) => t + Number(x.fazla_mesai || 0), 0);
   const customerOrderIds = new Set(customerOrders.map((o) => String(o.id)));
   const productionRows = productionRowsAll.filter((p) =>
     customerOrderIds.has(p.order_id)
@@ -156,6 +160,7 @@ function DashboardContent() {
   useEffect(() => {
     loadProfile();
     loadDashboardData();
+    void hepsiniGetir((a, b) => supabase.from("production_assignments").select("id, work_date, actual_hours, fazla_mesai").order("id", { ascending: true }).range(a, b)).then((r) => setSaatler(r.data));
   }, [session?.user?.email]);
 
   async function loadProfile() {
@@ -460,6 +465,8 @@ function mapDecision(r: any): Decision {
       ["Tamamlanan / Sevk (Üretim)", d.productionCompleted],
       ["Geciken Üretim", d.productionLate],
       ["Ortalama Üretim %", d.avgProduction],
+      ["Adam-saat", adamSaatToplam],
+      ["Fazla Mesai (saat)", mesaiToplam],
     ] as (string | number)[][];
   }
 
@@ -492,7 +499,7 @@ function mapDecision(r: any): Decision {
     return [
       { baslik: "Kararlar", satirlar: al(0, 4) },
       { baslik: "Müşteri Siparişleri", satirlar: al(4, 10) },
-      { baslik: "Üretim", satirlar: al(10, 15) },
+      { baslik: "Üretim", satirlar: al(10, 17) },
     ];
   }
 
@@ -911,7 +918,7 @@ function mapDecision(r: any): Decision {
           <p className="text-slate-600 text-xs pb-1 flex-1 min-w-[220px]">
             Dönem: <b className="text-slate-900">{periodLabel}</b>. Tüm paneller ve grafikler
             seçilen döneme göre hesaplanır. Tarih alanı: sipariş tarihi
-            (kararlarda toplantı tarihi, üretimde bağlı siparişin tarihi).
+            (kararlarda toplantı tarihi, üretimde bağlı siparişin tarihi, adam-saatte çalışma günü).
           </p>
           <div className="flex gap-2" data-tf-noprint>
             <button type="button" data-yaz="disa_aktar" onClick={downloadDashboardExcel} className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-200 rounded-md px-3 py-1 text-sm font-semibold">
@@ -954,8 +961,10 @@ function mapDecision(r: any): Decision {
               <KpiRow label="Üretim Kaydı" value={dashboard.productionTotal} />
               <KpiRow label="Üretimde" value={dashboard.productionActive} tone="amber" />
               <KpiRow label="Geciken Üretim" value={dashboard.productionLate} tone="red" />
+              <KpiRow label="Fazla Mesai (saat)" value={mesaiToplam} tone="amber" />
               {showAllKpi && (
                 <>
+                  <KpiRow label="Adam-saat" value={adamSaatToplam} />
                   <KpiRow label="Tamamlanan / Sevk" value={dashboard.productionCompleted} tone="green" />
                   <KpiRow label="Ortalama Üretim %" value={dashboard.avgProduction} />
                 </>
@@ -970,7 +979,7 @@ function mapDecision(r: any): Decision {
             className="mt-2 text-xs font-semibold text-blue-700 hover:underline"
             data-tf-noprint
           >
-            {showAllKpi ? "▾ Kritik göstergelere dön" : "▸ Tüm göstergeleri göster (15)"}
+            {showAllKpi ? "▾ Kritik göstergelere dön" : "▸ Tüm göstergeleri göster (17)"}
           </button>
         </div>
 

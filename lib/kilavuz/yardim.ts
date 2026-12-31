@@ -52,7 +52,7 @@ export const SENARYOLAR: Senaryo[] = [
       ["Ayarlar > Resmi Tatiller'e bu hafta içinden bir gün ekleyin, açıklamasına ORNEK TATİL yazın.", "Gün listeye eklenir. İlk sayfada görünmüyorsa sonraki sayfaya geçin.", "settings--tatiller"],
       ["Üretim > Üretim Planlama'yı açın.", "O gün takvimde kırmızıdır.", "uretim--planlama"],
       ["Kapasite Planlama'da bir araç ve personel seçin, tarih olarak o günü, Gerçekleşen Saat olarak 8 yazıp kaydedin.", "Program \"Tatil günü çalışması olarak kaydedilsin mi?\" diye sorar.", "uretim--kapasite"],
-      ["\"Ay ve kişi dökümünü aç\"a basın.", "O ayın Resmi tatil sütunu 8 saat artmıştır.", "uretim--kapasite"],
+      ["\"Ay ve kişi dökümünü aç\"a basın.", "O ayın Resmi tatil ve Fazla mesai sütunları 8 saat artmıştır.", "uretim--kapasite"],
     ],
     temizlik: ["Kapasite Planlama'daki kaydı silin.", "Ayarlar > Resmi Tatiller'den ORNEK TATİL'i silin."],
   },
@@ -66,8 +66,9 @@ export const SENARYOLAR: Senaryo[] = [
       ["Yapanlar'dan 3 kişi seçin, kişi başı saate 4 yazın.", "Adam-saat 12 olur.", "veri-girisi--gunluk-faaliyet"],
       ["Günlük Faaliyet Kaydet'e basın.", "\"1 faaliyet kaydedildi, 12 adam-saat işlendi\" yazar.", "veri-girisi--gunluk-faaliyet"],
       ["Üretim > Kapasite Planlama'yı açın.", "Adam-saat özetinde Kaynakçı 12 saat artmıştır. Kişi bazında'ya basınca her kişide 4 saat görünür.", "uretim--kapasite"],
+      ["Aynı güne aynı 3 kişiyle ORNEK MESAI adında 6 saatlik ikinci bir iş girin (hafta içi bir günde).", "\"18 adam-saat işlendi, bunun 3 saati fazla mesai\" yazar: herkes 10 saat çalıştı, 1'er saati mesai.", "veri-girisi--gunluk-faaliyet"],
     ],
-    temizlik: ["Kayıtlar > Faaliyet Kayıtları'ndan ORNEK IS maddesini silin. Saatler de silinir."],
+    temizlik: ["Kayıtlar > Faaliyet Kayıtları'ndan ORNEK IS ve ORNEK MESAI maddelerini silin. Saatler de silinir."],
   },
   {
     id: "toplanti-sesi",
@@ -172,6 +173,7 @@ export const SORUNLAR: [string, string, string][] = [
 
 export const SOZLUK: [string, string][] = [
   ["İş bölümü", "İşi yapan ekip: kaynakçı, boyacı, montajcı gibi. Ayarlar > İş Bölümleri'nden yönetilir."],
+  ["Fazla mesai", "Kişi başı günde 9 saatten sonrası. Cumartesi, pazar ve resmi tatilde saatin tamamı. Adam-saatin içindedir, ayrıca eklenmez."],
   ["Adam-saat", "Çalışan kişi sayısı ile kişi başı saatin çarpımı. 3 kişi 4 saat çalışırsa 12 adam-saat."],
   ["Kaynak çekmesi", "Kaynak soğurken büzülür, parçayı eğer. Mengene, ters açı ve az ısı bunu azaltır."],
   ["Ters açı", "Parçayı kaynaktan önce, çekeceği yönün tersine hafif eğmek."],
@@ -195,6 +197,12 @@ export const SOZLUK: [string, string][] = [
 
 /** En yeni üstte. HER YENİ ÖZELLİKTE buraya bir kayıt ekleyin. [tarih, başlık, maddeler, ilgili sayfa id'leri] */
 export const YENILIKLER: [string, string, string[], string[]][] = [
+  [
+    "2026-12-31",
+    "Fazla mesai kendiliğinden ayrılıyor",
+    ["Kişi başı günde 9 saatten sonrası fazla mesai yazılır. Kişinin o günkü bütün işleri birlikte toplanır.", "Cumartesi, pazar ve resmi tatilde çalışılan saatin tamamı fazla mesaidir. Yarım gün tatilde sınır 4,5 saattir.", "Kapasite Planlama'daki özette Normal saat ve Fazla mesai ayrı sütundur, Excel'inde kişi bazında \"Fazla mesai\" sayfası vardır.", "Günlük Faaliyet, Faaliyet Kayıtları, Üretim Planlama, Üretim İlerlemesi, Üretim Takip, Üretim Projeleri ve Ana Sayfa raporlarında da yazar.", "Önceden girilen saatler de aynı kuralla hesaplandı."],
+    ["uretim--kapasite", "veri-girisi--gunluk-faaliyet", "veri-girisi--uretim-ilerlemesi", "uretim--planlama", "kayitlar--faaliyet-kayitlari", "settings--tatiller", "dashboard"],
+  ],
   [
     "2026-12-31",
     "İş bölümü bazında adam-saat ve listelerde arama",

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 import { uretimiTamamla } from "@/lib/asama";
+import { useAracSaatleri } from "@/lib/mesai";
 import { exportXlsx, fileStamp, printRowsPdf } from "@/lib/export";
 import { isProductionDone, isProductionLate } from "@/lib/production-status";
 import { uretimeAl, uretimeAlindiMi } from "@/lib/uretime-al";
@@ -37,6 +38,7 @@ type Row = Production & {
 };
 
 export default function ProductionTrackingPage() {
+  const araclar = useAracSaatleri(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Tümü");
@@ -147,6 +149,7 @@ export default function ProductionTrackingPage() {
       "Üretim %": r.uretim_yuzdesi || 0,
       Durum: getStatus(r),
       "Son Aşama": r.son_asama || "",
+      ...araclar.sutunlar(r.id),
       Sorumlu: r.sorumlu || "",
       "Bitiş Tarihi": r.bitis_tarihi || "",
       Not: r.notlar || "",
@@ -165,6 +168,7 @@ export default function ProductionTrackingPage() {
       Termin: r.order?.termin_tarihi || "",
       "Üretim %": r.uretim_yuzdesi || 0,
       "Son Aşama": r.son_asama || "",
+      ...araclar.sutunlar(r.id),
       Sorumlu: r.sorumlu || "",
     }));
     printRowsPdf("Üretim Takip", exportRows);

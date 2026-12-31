@@ -4,13 +4,16 @@ import KisiSecici from "@/components/KisiSecici";
 import { useIsKollari } from "@/lib/is-kollari";
 import { adamSaat, CALISMA_ASAMALARI, saatYaz, type Calisma, type IsSecenek } from "@/lib/calisma";
 import { kisiDegeriniAyir, type Kisi } from "@/lib/kisi";
+import { MESAI_TURU, mesaiOnizle } from "@/lib/mesai";
+import type { Tatil } from "@/lib/takvim";
 
 const KUTU = "w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-3 mt-2 min-h-[48px]";
 
 /** Araç, aşama, iş bölümü, yapanlar ve kişi başı saat. Adam-saat kendiliğinden hesaplanır. */
-export default function CalismaAlani({ deger, onChange, isler, kisiler, isSec = true, asamaSec = true }: { deger: Calisma; onChange: (c: Calisma) => void; isler: IsSecenek[]; kisiler?: Kisi[]; isSec?: boolean; asamaSec?: boolean }) {
+export default function CalismaAlani({ deger, onChange, isler, kisiler, isSec = true, asamaSec = true, tarih = "", tatiller }: { deger: Calisma; onChange: (c: Calisma) => void; isler: IsSecenek[]; kisiler?: Kisi[]; isSec?: boolean; asamaSec?: boolean; /** Mesai tahmini için çalışma günü ve tatil listesi */ tarih?: string; tatiller?: Map<string, Tatil> }) {
   const set = (x: Partial<Calisma>) => onChange({ ...deger, ...x });
   const as = adamSaat(deger);
+  const mesai = tarih && tatiller ? mesaiOnizle(deger, tarih, tatiller) : null;
   const { adlar: kollar, hata } = useIsKollari();
   const adli = kisiDegeriniAyir(deger.kisiler).length;
   const eskiIs = deger.production_id && !isler.some((x) => x.id === deger.production_id);
@@ -57,6 +60,7 @@ export default function CalismaAlani({ deger, onChange, isler, kisiler, isSec = 
       <div className="min-w-0">
         <span className="font-semibold">Adam-saat</span>
         <output className="block mt-2 min-h-[48px] rounded-xl bg-slate-100 border border-slate-200 px-3 py-3 font-bold">{as ? saatYaz(as) : "-"}</output>
+        {!!mesai?.saat && <span data-mesai className="block mt-1 text-xs font-bold text-orange-800" title={MESAI_TURU[mesai.tur]}>Mesai: {saatYaz(mesai.saat)}</span>}
       </div>
     </div>
   );

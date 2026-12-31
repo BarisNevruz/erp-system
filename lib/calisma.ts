@@ -82,12 +82,12 @@ export const calismaAlanlari = (c: Calisma, isler: IsSecenek[]) => ({
 });
 
 /** Faaliyetleri o günün son madde numarasından devam ederek kaydeder. */
-export async function faaliyetKaydet(tarih: string, satirlar: { metin: string; calisma: Calisma }[], isler: IsSecenek[]): Promise<{ ilk: number; son: number; hata?: string }> {
+export async function faaliyetKaydet(tarih: string, satirlar: { metin: string; calisma: Calisma }[], isler: IsSecenek[]): Promise<{ ilk: number; son: number; idler: string[]; hata?: string }> {
   const { data, error } = await supabase.from("daily_activities").select("item_no").eq("activity_date", tarih);
-  if (error) return { ilk: 0, son: 0, hata: error.message };
+  if (error) return { ilk: 0, son: 0, idler: [], hata: error.message };
   const no = Math.max(0, ...(data || []).map((r: any) => Number(r.item_no || 0)));
-  const { error: e2 } = await supabase.from("daily_activities").insert(satirlar.map((s, i) => ({ activity_date: tarih, item_no: no + i + 1, activity_text: s.metin.trim(), created_by: "Barış Nevruz", ...calismaAlanlari(s.calisma, isler) })));
-  return { ilk: no + 1, son: no + satirlar.length, hata: e2?.message };
+  const { data: yeni, error: e2 } = await supabase.from("daily_activities").insert(satirlar.map((s, i) => ({ activity_date: tarih, item_no: no + i + 1, activity_text: s.metin.trim(), created_by: "Barış Nevruz", ...calismaAlanlari(s.calisma, isler) }))).select("id");
+  return { ilk: no + 1, son: no + satirlar.length, idler: (yeni || []).map((x: any) => x.id), hata: e2?.message };
 }
 
 export type FaaliyetKaydi = { id: string; activity_date: string; item_no: number; activity_text: string; created_by?: string; production_id?: string | null; uretim_no?: string | null; stage_name?: string | null; is_kolu?: string | null; worker_names?: string[] | null; kisi_sayisi?: number | null; kisi_saati?: number | null };
@@ -96,8 +96,8 @@ export const kayitKisi = (k: Saatli) => (k.worker_names || []).length || Number(
 export const kayitAdamSaat = (k: Saatli) => kayitKisi(k) * Number(k.kisi_saati || 0);
 export const yapanYaz = (k: Saatli) => (k.worker_names || []).join(", ") || (k.kisi_sayisi ? `${k.kisi_sayisi} kişi` : "");
 /** WhatsApp raporundaki madde satırı. */
-export function faaliyetSatiri(k: FaaliyetKaydi) {
+export function faaliyetSatiri(k: FaaliyetKaydi, mesai = 0) {
   const is = [k.uretim_no, k.stage_name, k.is_kolu].filter(Boolean).join(" · "), as = kayitAdamSaat(k), kim = (k.worker_names || []).join(", ");
-  const hesap = as ? `${kayitKisi(k)} kişi x ${saatYaz(Number(k.kisi_saati))} saat = ${saatYaz(as)} adam-saat` : "";
+  const hesap = as ? `${kayitKisi(k)} kişi x ${saatYaz(Number(k.kisi_saati))} saat = ${saatYaz(as)} adam-saat${mesai ? `, ${saatYaz(mesai)} saati fazla mesai` : ""}` : "";
   return `Madde ${k.item_no}: ${k.activity_text}${is ? ` [${is}]` : ""}${kim || hesap ? ` (${[kim, hesap].filter(Boolean).join("; ")})` : ""}`;
 }

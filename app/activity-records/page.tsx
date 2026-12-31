@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { tarihMetni } from "@/lib/takvim";
 import { exportXlsx } from "@/lib/export";
+import { useTatiller } from "@/components/TakvimSeridi";
+import { mesaiEki, mesaileriGetir } from "@/lib/mesai";
 import CalismaAlani from "@/components/CalismaAlani";
 import { kisiDegeriniBirlestir } from "@/lib/kisi";
 import { calismaAlanlari, calismaHatasi, calismaUyarisi, faaliyetSatiri, isleriGetir, kayitAdamSaat, saatYaz, yapanYaz, type Calisma, type FaaliyetKaydi, type IsSecenek } from "@/lib/calisma";
@@ -43,6 +45,8 @@ export default function ActivityRecordsPage() {
   const [arama, setArama] = useState("");
   const [baslangicTarih, setBaslangicTarih] = useState("");
   const [bitisTarih, setBitisTarih] = useState("");
+  const [mesai, setMesai] = useState<Map<string, number>>(new Map());
+  const { harita: tatiller } = useTatiller();
   const [isler, setIsler] = useState<IsSecenek[]>([]);
   const [duzenlenen, setDuzenlenen] = useState<{ kayit: ActivityRecord; metin: string; tarih: string; calisma: Calisma } | null>(null);
 
@@ -120,6 +124,9 @@ export default function ActivityRecordsPage() {
       if (parca.length < 1000) break;
     }
 
+    const m = await mesaileriGetir("faaliyet_id");
+    if (m.hata) alert("Fazla mesailer alınamadı: " + m.hata);
+    setMesai(m.veri);
     setKayitlar(hepsi);
   }
 
@@ -167,6 +174,7 @@ export default function ActivityRecordsPage() {
       Yapanlar: yapanYaz(k),
       "Kişi Başı Saat": k.kisi_saati ? Number(k.kisi_saati) : "",
       "Adam-saat": kayitAdamSaat(k) || "",
+      "Fazla mesai (saat)": mesai.get(k.id) || "",
       Kaydeden: k.created_by || "",
     }));
 
@@ -188,12 +196,12 @@ export default function ActivityRecordsPage() {
     message += "--------------------------------\n";
 
     gunlukKayitlar.forEach((k) => {
-      message += faaliyetSatiri(k) + "\n";
+      message += faaliyetSatiri(k, mesai.get(k.id)) + "\n";
     });
 
     message += "--------------------------------\n";
     const toplam = gunlukKayitlar.reduce((t, k) => t + kayitAdamSaat(k), 0);
-    if (toplam) message += `Toplam: ${saatYaz(toplam)} adam-saat\n`;
+    if (toplam) message += `Toplam: ${saatYaz(toplam)} adam-saat${mesaiEki(gunlukKayitlar.reduce((t, k) => t + (mesai.get(k.id) || 0), 0))}\n`;
     message += gunlukKayitlar[0]?.created_by || "";
 
     return message;
@@ -449,7 +457,7 @@ export default function ActivityRecordsPage() {
             </button>
 
             <div className="bg-slate-100 border border-slate-200 px-5 py-3 rounded-xl font-semibold text-slate-700">
-              Görünen Kayıt: {filtreliKayitlar.length} · {saatYaz(filtreliKayitlar.reduce((t, k) => t + kayitAdamSaat(k), 0))} adam-saat
+              Görünen Kayıt: {filtreliKayitlar.length} · {saatYaz(filtreliKayitlar.reduce((t, k) => t + kayitAdamSaat(k), 0))} adam-saat{mesaiEki(filtreliKayitlar.reduce((t, k) => t + (mesai.get(k.id) || 0), 0))}
             </div>
           </div>
         </div>
@@ -462,7 +470,7 @@ export default function ActivityRecordsPage() {
                 <label>Tarih<input type="date" value={duzenlenen.tarih} onChange={(e) => setDuzenlenen({ ...duzenlenen, tarih: e.target.value })} className="w-full border border-slate-300 rounded-xl px-3 py-3 mt-2" /></label>
                 <label>Yapılan iş<input value={duzenlenen.metin} onChange={(e) => setDuzenlenen({ ...duzenlenen, metin: e.target.value })} className="w-full border border-slate-300 rounded-xl px-3 py-3 mt-2 font-normal" /></label>
               </div>
-              <CalismaAlani deger={duzenlenen.calisma} onChange={(c) => setDuzenlenen({ ...duzenlenen, calisma: c })} isler={isler} />
+              <CalismaAlani deger={duzenlenen.calisma} onChange={(c) => setDuzenlenen({ ...duzenlenen, calisma: c })} isler={isler} tarih={duzenlenen.tarih} tatiller={tatiller} />
               <div className="flex gap-2 mt-4">
                 <button onClick={kayitGuncelle} className="bg-blue-600 text-white rounded-xl px-5 py-2.5 font-semibold">Değişikliği kaydet</button>
                 <button onClick={() => setDuzenlenen(null)} className="bg-white border border-slate-300 rounded-xl px-5 py-2.5 font-semibold">Vazgeç</button>
@@ -483,6 +491,7 @@ export default function ActivityRecordsPage() {
                 <th className="border border-slate-300 p-2">İş bölümü</th>
                 <th className="border border-slate-300 p-2">Yapanlar</th>
                 <th className="border border-slate-300 p-2">Adam-saat</th>
+                <th className="border border-slate-300 p-2">Fazla mesai</th>
                 <th className="border border-slate-300 p-2">Kaydeden</th>
                 <th className="border border-slate-300 p-2">İşlem</th>
               </tr>
@@ -508,6 +517,7 @@ export default function ActivityRecordsPage() {
                   <td className="border border-slate-300 p-2">{kayit.is_kolu || "-"}</td>
                   <td className="border border-slate-300 p-2">{yapanYaz(kayit) || "-"}</td>
                   <td className="border border-slate-300 p-2 text-center font-semibold">{kayitAdamSaat(kayit) ? saatYaz(kayitAdamSaat(kayit)) : "-"}</td>
+                  <td className="border border-slate-300 p-2 text-center font-semibold text-orange-800">{mesai.get(kayit.id) ? saatYaz(mesai.get(kayit.id)!) : "-"}</td>
 
                   <td className="border border-slate-300 p-2 text-center">
                     {kayit.created_by || "-"}
