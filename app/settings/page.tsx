@@ -13,6 +13,7 @@ import { GomuluContext } from "@/components/GomuluContext";
 import YardimBaglantisi from "@/components/YardimBaglantisi";
 import ProductionWorkersPage from "@/app/production-workers/page";
 import MailSettingsPage from "@/app/mail-settings/page";
+import { isKollariGetir, type IsKolu } from "@/lib/is-kollari";
 import { supabase } from "@/lib/supabase";
 
 const POSTA_GRUPLARI = [
@@ -33,6 +34,7 @@ const SEKMELER: { id: string; ad: string; simge: string; kisi?: boolean }[] = [
   { id: "kullanicilar", ad: "Kullanıcılar ve Yetkiler", simge: "🔐" },
   { id: "kisiler", ad: "Kişi Listesi", simge: "🧑‍🔧" },
   { id: "personeller", ad: "Üretim Personelleri", simge: "👷", kisi: true },
+  { id: "is-bolumleri", ad: "İş Bölümleri", simge: "🛠️" },
   { id: "tedarikciler", ad: "Tedarikçiler", simge: "🚚" },
   { id: "mail-ayarlari", ad: "Mail Ayarları", simge: "📧", kisi: true },
   { id: "mail-gruplari", ad: "Mail Grupları", simge: "✉️" },
@@ -128,6 +130,8 @@ export default function SettingsPage() {
   const [yarimGun, setYarimGun] = useState(false);
   const [tedarikciler, setTedarikciler] = useState<CustomerItem[]>([]);
   const [tedarikciAdi, setTedarikciAdi] = useState("");
+  const [isKollari, setIsKollari] = useState<IsKolu[]>([]);
+  const [isKoluAdi, setIsKoluAdi] = useState("");
   // Yönetici olmayan ama kişileri görebilen kullanıcı yalnız kişi ve mail sekmelerini görür.
   const { hazir, var: izin } = useYetki();
   const yonetici = izin("kullanici_yonet");
@@ -192,6 +196,7 @@ export default function SettingsPage() {
       loadHolidays();
     });
     loadTedarikciler();
+    loadIsKollari();
     loadPeople();
     loadUsers();
     loadCustomers();
@@ -243,6 +248,41 @@ export default function SettingsPage() {
     const { data, error } = await supabase.from("mail_groups").select("*").order("group_name", { ascending: true });
     if (error) return alert("Mail grupları alınamadı: " + error.message);
     setMailGroups((data || []).map((g: any) => ({ id: g.id, groupName: g.group_name, toMail: g.to_mail, ccMail: g.cc_mail || "", active: g.active })));
+  }
+
+  async function loadIsKollari() {
+    const { veri, hata } = await isKollariGetir();
+    if (hata) return alert("İş bölümleri alınamadı: " + hata);
+    setIsKollari(veri);
+  }
+  const isKoluVar = (ad: string, haric = "") => isKollari.some((x) => x.id !== haric && x.name.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"));
+  async function addIsKolu() {
+    const ad = isKoluAdi.trim();
+    if (!ad) return alert("İş bölümü adı zorunludur.");
+    if (isKoluVar(ad)) return alert("Bu iş bölümü zaten kayıtlı.");
+    const { error } = await supabase.from("is_kollari").insert({ name: ad, active: true });
+    if (error) return alert("İş bölümü eklenemedi: " + error.message);
+    setIsKoluAdi("");
+    loadIsKollari();
+  }
+  async function renameIsKolu(x: IsKolu) {
+    const ad = prompt("Yeni ad (eski kayıtlarda da değişir):", x.name)?.trim();
+    if (!ad || ad === x.name) return;
+    if (isKoluVar(ad, x.id)) return alert("Bu iş bölümü zaten kayıtlı.");
+    const { error } = await supabase.from("is_kollari").update({ name: ad }).eq("id", x.id);
+    if (error) alert("İş bölümü güncellenemedi: " + error.message);
+    loadIsKollari();
+  }
+  async function toggleIsKolu(x: IsKolu) {
+    const { error } = await supabase.from("is_kollari").update({ active: x.active === false }).eq("id", x.id);
+    if (error) alert("İş bölümü güncellenemedi: " + error.message);
+    loadIsKollari();
+  }
+  async function deleteIsKolu(x: IsKolu) {
+    if (!confirm(`${x.name} silinsin mi?`)) return;
+    const { error } = await supabase.from("is_kollari").delete().eq("id", x.id);
+    if (error) alert(/foreign key|violates/i.test(error.message) ? "Bu iş bölümüyle girilmiş çalışma kaydı var, silinemez. Pasif Yap derseniz yeni kayıtlarda görünmez." : "İş bölümü silinemedi: " + error.message);
+    loadIsKollari();
   }
 
   async function loadTedarikciler() {
@@ -1172,6 +1212,29 @@ export default function SettingsPage() {
               <div className="-m-2">{sekme === "personeller" ? <ProductionWorkersPage /> : <MailSettingsPage />}</div>
             </GomuluContext.Provider>
           )}
+
+          <Panel title="İş Bölümleri" id="is-bolumleri" aktif={sekme}>
+            <p className="text-slate-600 mb-3">Çalışma saati girerken seçilen bölümler. Eklediğiniz bölüm Günlük Faaliyet, Üretim İlerlemesi, Üretim Planlama ve Kapasite Planlama&apos;da görünür.</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+              <input value={isKoluAdi} onChange={(e) => setIsKoluAdi(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void addIsKolu(); }} placeholder="İş bölümü adı (örnek: Kaynakçı)" className="input" />
+              <button onClick={addIsKolu} className="btn-blue">İş Bölümü Ekle</button>
+            </div>
+            <Table headers={["İş bölümü", "Durum", "İşlem"]}>
+              {isKollari.map((x) => (
+                <tr key={x.id}>
+                  <td className="td">{x.name}</td>
+                  <td className="td text-center">{x.active !== false ? "Aktif" : "Pasif"}</td>
+                  <td className="td text-center">
+                    <div className="flex gap-2 justify-center">
+                      <button onClick={() => renameIsKolu(x)} className="btn-blue">Adını Değiştir</button>
+                      <button onClick={() => toggleIsKolu(x)} className={x.active !== false ? "btn-red" : "btn-green"}>{x.active !== false ? "Pasif Yap" : "Aktif Yap"}</button>
+                      <button onClick={() => deleteIsKolu(x)} className="btn-red">Sil</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </Panel>
 
           <Panel title="Tedarikçiler" id="tedarikciler" aktif={sekme}>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">

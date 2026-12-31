@@ -30,7 +30,7 @@ export const TABLOLAR = new Set([
   "production_progress", "production_projects", "production_tracking", "production_workers",
   "profil_kesim_hesaplar", "profiles", "project_orders", "sac_siparisleri", "ek_kesimler",
   "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi",
-  "resmi_tatiller", "tedarikciler", "firma_ziyaretleri", "firma_ziyaret_dosyalari", "toplanti_kayitlari",
+  "resmi_tatiller", "tedarikciler", "is_kollari", "firma_ziyaretleri", "firma_ziyaret_dosyalari", "toplanti_kayitlari",
 ]);
 
 // uretim_yaz yetkisinin yazabildiği tablolar ve eylemler: günlük faaliyet, üretim aşama kaydı.

@@ -62,10 +62,10 @@ export const SENARYOLAR: Senaryo[] = [
     sure: "Kısa",
     amac: "Kim, hangi araçta, kaç saat çalıştı sorusunun cevabını görmek.",
     adimlar: [
-      ["Veri Girişi > Günlük Faaliyet'te 1. satıra ORNEK IS yazın, bir araç ve aşama seçin.", "Araç üretime alınmışsa listede görünür.", "veri-girisi--gunluk-faaliyet"],
+      ["Veri Girişi > Günlük Faaliyet'te 1. satıra ORNEK IS yazın, aracı, aşamayı ve iş bölümünü (Kaynakçı) seçin.", "Listeyi açınca arama kutusu çıkar. Araç üretime alınmışsa listede görünür.", "veri-girisi--gunluk-faaliyet"],
       ["Yapanlar'dan 3 kişi seçin, kişi başı saate 4 yazın.", "Adam-saat 12 olur.", "veri-girisi--gunluk-faaliyet"],
       ["Günlük Faaliyet Kaydet'e basın.", "\"1 faaliyet kaydedildi, 12 adam-saat işlendi\" yazar.", "veri-girisi--gunluk-faaliyet"],
-      ["Üretim > Kapasite Planlama'yı açın.", "Adam-saat özetinde aracın saati 12 artmıştır. Kişi bazında'ya basınca her kişide 4 saat görünür.", "uretim--kapasite"],
+      ["Üretim > Kapasite Planlama'yı açın.", "Adam-saat özetinde Kaynakçı 12 saat artmıştır. Kişi bazında'ya basınca her kişide 4 saat görünür.", "uretim--kapasite"],
     ],
     temizlik: ["Kayıtlar > Faaliyet Kayıtları'ndan ORNEK IS maddesini silin. Saatler de silinir."],
   },
@@ -171,6 +171,7 @@ export const SORUNLAR: [string, string, string][] = [
 ];
 
 export const SOZLUK: [string, string][] = [
+  ["İş bölümü", "İşi yapan ekip: kaynakçı, boyacı, montajcı gibi. Ayarlar > İş Bölümleri'nden yönetilir."],
   ["Adam-saat", "Çalışan kişi sayısı ile kişi başı saatin çarpımı. 3 kişi 4 saat çalışırsa 12 adam-saat."],
   ["Kaynak çekmesi", "Kaynak soğurken büzülür, parçayı eğer. Mengene, ters açı ve az ısı bunu azaltır."],
   ["Ters açı", "Parçayı kaynaktan önce, çekeceği yönün tersine hafif eğmek."],
@@ -185,7 +186,6 @@ export const SOZLUK: [string, string][] = [
   ["Üretime Al", "Aracın üretimini başlatan düğme. Bundan sonra aşama ve saat girilebilir."],
   ["Aşama", "Aracın geçtiği 13 iş adımından biri. Şase kanat montajıyla başlar, sevkle biter."],
   ["Yapılmadı (✗)", "Bu araçta hiç yapılmayacak aşama. Bekleyen iş sayılmaz."],
-  ["Adam-saat", "Bir kişinin bir saatlik çalışması. 2 kişi 8 saat çalışırsa 16 adam-saat olur."],
   ["Kişi-gün", "Bir kişinin çalıştığı bir gün."],
   ["Tedarikçi", "Kesim, büküm veya malzeme aldığımız firma."],
   ["Beyaz yaka / Mavi yaka", "Ofis çalışanı / atölye çalışanı."],
@@ -195,6 +195,12 @@ export const SOZLUK: [string, string][] = [
 
 /** En yeni üstte. HER YENİ ÖZELLİKTE buraya bir kayıt ekleyin. [tarih, başlık, maddeler, ilgili sayfa id'leri] */
 export const YENILIKLER: [string, string, string[], string[]][] = [
+  [
+    "2026-12-31",
+    "İş bölümü bazında adam-saat ve listelerde arama",
+    ["Çalışma saati girerken iş bölümü seçilir: kaynakçı, boyacı, montajcı ve diğerleri.", "Bölümler Ayarlar > İş Bölümleri'nden eklenir, adı değiştirilir.", "Kapasite Planlama'daki özet, hangi bölümün kaç saat çalıştığını gösterir.", "Adı listede olmayanlar için yalnız kişi sayısı yazılabilir.", "8 ve daha çok seçenekli bütün listelerde arama kutusu açılır."],
+    ["settings--is-bolumleri", "veri-girisi--gunluk-faaliyet", "veri-girisi--uretim-ilerlemesi", "uretim--planlama", "uretim--kapasite"],
+  ],
   [
     "2026-12-30",
     "İşi kim, kaç saat yaptı: adam-saat",

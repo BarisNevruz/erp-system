@@ -7,7 +7,7 @@ import { tarihMetni } from "@/lib/takvim";
 import { exportXlsx } from "@/lib/export";
 import CalismaAlani from "@/components/CalismaAlani";
 import { kisiDegeriniBirlestir } from "@/lib/kisi";
-import { calismaAlanlari, calismaHatasi, calismaUyarisi, faaliyetSatiri, isleriGetir, kayitAdamSaat, saatYaz, type Calisma, type FaaliyetKaydi, type IsSecenek } from "@/lib/calisma";
+import { calismaAlanlari, calismaHatasi, calismaUyarisi, faaliyetSatiri, isleriGetir, kayitAdamSaat, saatYaz, yapanYaz, type Calisma, type FaaliyetKaydi, type IsSecenek } from "@/lib/calisma";
 
 type ActivityRecord = FaaliyetKaydi;
 
@@ -143,7 +143,7 @@ export default function ActivityRecordsPage() {
     const aramaUygun =
       `${k.activity_date || ""} ${k.item_no || ""} ${k.activity_text || ""} ${
         k.created_by || ""
-      } ${k.uretim_no || ""} ${k.stage_name || ""} ${(k.worker_names || []).join(" ")}`
+      } ${k.uretim_no || ""} ${k.stage_name || ""} ${k.is_kolu || ""} ${(k.worker_names || []).join(" ")}`
         .toLowerCase()
         .includes(arama.toLowerCase());
 
@@ -163,7 +163,8 @@ export default function ActivityRecordsPage() {
       Faaliyet: k.activity_text,
       "Üretim No": k.uretim_no || "",
       Aşama: k.stage_name || "",
-      Yapanlar: (k.worker_names || []).join(", "),
+      "İş Bölümü": k.is_kolu || "",
+      Yapanlar: yapanYaz(k),
       "Kişi Başı Saat": k.kisi_saati ? Number(k.kisi_saati) : "",
       "Adam-saat": kayitAdamSaat(k) || "",
       Kaydeden: k.created_by || "",
@@ -245,7 +246,7 @@ export default function ActivityRecordsPage() {
   }
 
   function duzenle(k: ActivityRecord) {
-    setDuzenlenen({ kayit: k, metin: k.activity_text, tarih: k.activity_date, calisma: { production_id: k.production_id || "", stage_name: k.stage_name || "", kisiler: kisiDegeriniBirlestir(k.worker_names || []), saat: k.kisi_saati ? String(k.kisi_saati).replace(".", ",") : "" } });
+    setDuzenlenen({ kayit: k, metin: k.activity_text, tarih: k.activity_date, calisma: { production_id: k.production_id || "", stage_name: k.stage_name || "", is_kolu: k.is_kolu || "", sayi: k.kisi_sayisi ? String(k.kisi_sayisi) : "", kisiler: kisiDegeriniBirlestir(k.worker_names || []), saat: k.kisi_saati ? String(k.kisi_saati).replace(".", ",") : "" } });
   }
 
   async function kayitGuncelle() {
@@ -479,6 +480,7 @@ export default function ActivityRecordsPage() {
                 <th className="border border-slate-300 p-2">Faaliyet</th>
                 <th className="border border-slate-300 p-2">Üretim no</th>
                 <th className="border border-slate-300 p-2">Aşama</th>
+                <th className="border border-slate-300 p-2">İş bölümü</th>
                 <th className="border border-slate-300 p-2">Yapanlar</th>
                 <th className="border border-slate-300 p-2">Adam-saat</th>
                 <th className="border border-slate-300 p-2">Kaydeden</th>
@@ -503,7 +505,8 @@ export default function ActivityRecordsPage() {
 
                   <td className="border border-slate-300 p-2 text-center">{kayit.uretim_no || "-"}</td>
                   <td className="border border-slate-300 p-2">{kayit.stage_name || "-"}</td>
-                  <td className="border border-slate-300 p-2">{(kayit.worker_names || []).join(", ") || "-"}</td>
+                  <td className="border border-slate-300 p-2">{kayit.is_kolu || "-"}</td>
+                  <td className="border border-slate-300 p-2">{yapanYaz(kayit) || "-"}</td>
                   <td className="border border-slate-300 p-2 text-center font-semibold">{kayitAdamSaat(kayit) ? saatYaz(kayitAdamSaat(kayit)) : "-"}</td>
 
                   <td className="border border-slate-300 p-2 text-center">
@@ -533,7 +536,7 @@ export default function ActivityRecordsPage() {
               {filtreliKayitlar.length === 0 && (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={10}
                     className="border border-slate-300 p-4 text-center text-slate-500"
                   >
                     Kayıt bulunamadı.

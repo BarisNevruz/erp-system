@@ -7,7 +7,8 @@ import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
 import TakvimSeridi, { useTatiller } from "@/components/TakvimSeridi";
 import AdamSaatOzeti from "@/components/AdamSaatOzeti";
-import { hepsiniGetir } from "@/lib/calisma";
+import { CALISMA_ASAMALARI, hepsiniGetir } from "@/lib/calisma";
+import { useIsKollari } from "@/lib/is-kollari";
 import TatilCalismalari from "@/components/TatilCalismalari";
 import { GUN_RENGI, gunAciklamasi, gunTuru } from "@/lib/takvim";
 
@@ -20,6 +21,8 @@ export default function ProductionCapacityPage() {
   const [projectId, setProjectId] = useState("");
   const [workerId, setWorkerId] = useState("");
   const [stageName, setStageName] = useState("");
+  const [isKolu, setIsKolu] = useState("");
+  const { adlar: isKollari } = useIsKollari();
   const [workDate, setWorkDate] = useState(
     tarihMetni(new Date())
   );
@@ -88,6 +91,7 @@ export default function ProductionCapacityPage() {
       return;
     }
     if (!workDate) return alert("Çalışma tarihi seçiniz.");
+    if (!isKolu) return alert("İş bölümü seçiniz.");
     if (!["is", "arife"].includes(gunTuru(workDate, harita)) && !confirm(`${workDate.split("-").reverse().join(".")}: ${gunAciklamasi(workDate, harita)}. Tatil günü çalışması olarak kaydedilsin mi?`)) return;
 
     const { error } = await supabase
@@ -97,6 +101,7 @@ export default function ProductionCapacityPage() {
           production_id: projectId,
           worker_id: workerId,
           stage_name: stageName,
+          is_kolu: isKolu,
           work_date: workDate,
           planned_hours: Number(plannedHours || 0),
           actual_hours: Number(actualHours || 0),
@@ -188,7 +193,7 @@ export default function ProductionCapacityPage() {
 
           <div className="mt-6 space-y-3">
             <TakvimSeridi />
-            <AdamSaatOzeti satirlar={assignments.map((a) => ({ tarih: a.work_date, is: isAdlari.get(a.production_id) || "Araçla ilgili olmayan iş", asama: a.stage_name || "Aşama seçilmemiş", kisi: a.production_workers?.full_name || a.production_workers?.name || "Silinmiş personel", saat: Number(a.actual_hours || 0) }))} />
+            <AdamSaatOzeti satirlar={assignments.map((a) => ({ tarih: a.work_date, is: isAdlari.get(a.production_id) || "Araçla ilgili olmayan iş", asama: a.stage_name || "Aşama seçilmemiş", bolum: a.is_kolu || "İş bölümü seçilmemiş", kisi: a.production_workers?.full_name || a.production_workers?.name || (a.kisi_sayisi ? `Adı yazılmamış (${a.kisi_sayisi} kişi)` : "Silinmiş personel"), saat: Number(a.actual_hours || 0) }))} />
             <TatilCalismalari yenile={assignments.length} />
           </div>
 
@@ -230,14 +235,15 @@ export default function ProductionCapacityPage() {
               ))}
             </select>
 
-            <input
-              value={stageName}
-              onChange={(e) =>
-                setStageName(e.target.value)
-              }
-              placeholder="Aşama"
-              className="border border-slate-300 rounded-xl p-3"
-            />
+            <select value={stageName} onChange={(e) => setStageName(e.target.value)} className="border border-slate-300 rounded-xl p-3">
+              <option value="">Aşama Seçiniz</option>
+              {CALISMA_ASAMALARI.map((x) => <option key={x}>{x}</option>)}
+            </select>
+
+            <select value={isKolu} onChange={(e) => setIsKolu(e.target.value)} className="border border-slate-300 rounded-xl p-3">
+              <option value="">İş Bölümü Seçiniz</option>
+              {isKollari.map((x) => <option key={x}>{x}</option>)}
+            </select>
 
             <input
               type="date"
@@ -289,6 +295,7 @@ export default function ProductionCapacityPage() {
                   <th className="border p-3">Üretim</th>
                   <th className="border p-3">Personel</th>
                   <th className="border p-3">Aşama</th>
+                  <th className="border p-3">İş bölümü</th>
                   <th className="border p-3">Plan</th>
                   <th className="border p-3">Gerçek</th>
                   <th className="border p-3">Nereden girildi</th>
@@ -311,12 +318,14 @@ export default function ProductionCapacityPage() {
                     </td>
 
                     <td className="border p-3">
-                      {a.production_workers?.full_name || a.production_workers?.name}
+                      {a.production_workers?.full_name || a.production_workers?.name || (a.kisi_sayisi ? `${a.kisi_sayisi} kişi` : "-")}
                     </td>
 
                     <td className="border p-3">
                       {a.stage_name}
                     </td>
+
+                    <td className="border p-3">{a.is_kolu || "-"}</td>
 
                     <td className="border p-3">
                       {a.planned_hours}

@@ -27,7 +27,7 @@ export default function TatilCalismalari({ yenile = 0 }: { yenile?: number }) {
     let iptal = false;
     (async () => {
       const [a, g] = await Promise.all([
-        hepsiniGetir((x, y) => supabase.from("production_assignments").select("id, work_date, actual_hours, production_workers(full_name, name)").order("id", { ascending: true }).range(x, y)),
+        hepsiniGetir((x, y) => supabase.from("production_assignments").select("id, work_date, actual_hours, kisi_sayisi, production_workers(full_name, name)").order("id", { ascending: true }).range(x, y)),
         hepsiniGetir((x, y) => supabase.from("production_area_entries").select("id, entry_date, worker_names").order("id", { ascending: true }).range(x, y)),
       ]);
       if (iptal) return;
@@ -36,7 +36,7 @@ export default function TatilCalismalari({ yenile = 0 }: { yenile?: number }) {
       const var_ = new Set<string>();
       (a.data || []).forEach((x: any) => {
         const saat = Number(x.actual_hours || 0);
-        const kisi = x.production_workers?.full_name || x.production_workers?.name || "Silinmiş personel";
+        const kisi = x.production_workers?.full_name || x.production_workers?.name || (x.kisi_sayisi ? `Adı yazılmamış (${x.kisi_sayisi} kişi)` : "") || "Silinmiş personel";
         if (!x.work_date || saat <= 0) return; // yalnız gerçekleşen çalışma
         l.push({ tarih: x.work_date, kisi, saat });
         var_.add(x.work_date + "|" + kisi);

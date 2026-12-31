@@ -2,6 +2,8 @@
  * Tüm çıktılarda (yazdırma/PDF, Excel) gösterilen imza.
  * Yazdırmada sayfanın dört köşesinde, Excel'de her sayfanın A1 hücresinde yer alır.
  */
+import { aramaliSecimKur } from "@/lib/aramali-secim";
+
 export const IMZA = "BARIŞ NEVRUZ";
 
 export const IMZA_CSS = `
@@ -19,7 +21,9 @@ export const IMZA_HTML = `<div class="imza-koseler" aria-hidden="true"><span cla
 
 /** Aynı kaynaktan bir belgeye (ör. iframe içindeki program) köşe imzasını ekler; programın dosyasına dokunmaz. */
 export function imzaEkle(doc: Document | null | undefined) {
-  if (!doc || !doc.body || doc.getElementById("imza-stil")) return;
+  if (!doc || !doc.body) return;
+  aramaliSecimKur(doc); // Araçlar'daki uzun listelerde de arama
+  if (doc.getElementById("imza-stil")) return;
   const st = doc.createElement("style");
   st.id = "imza-stil";
   st.textContent = IMZA_CSS;

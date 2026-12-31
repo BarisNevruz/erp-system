@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { git, usePathname } from "./shim/yol";
 import { sifirla } from "./shim/supabase";
 import Sidebar from "@/components/Sidebar";
+import AramaliSecim from "@/components/AramaliSecim";
 import TableFilters from "@/components/TableFilters";
 import YetkiKoruyucu from "@/components/YetkiKoruyucu";
 import ThemeSwitch from "@/components/ThemeSwitch";
@@ -47,7 +48,7 @@ function Uygulama() {
     </div>
     <Suspense>{S ? <S key={yol} /> : <Bilgi m={"Bu bölüm değişmedi ve denemeye konmadı."} />}</Suspense>
     <style dangerouslySetInnerHTML={{ __html: IMZA_CSS + ".theme-switch{background:#fff!important}html[data-theme=dark] .theme-switch{background:#0f172a!important}" }} /><div dangerouslySetInnerHTML={{ __html: IMZA_HTML }} />
-    <TableFilters /><YetkiKoruyucu /><ThemeSwitch />
+    <TableFilters /><AramaliSecim /><YetkiKoruyucu /><ThemeSwitch />
   </>;
 }
 createRoot(document.getElementById("kok")!).render(<Uygulama />);

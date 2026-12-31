@@ -9,15 +9,18 @@ for (const t of ["firma_ziyaretleri", "firma_ziyaret_dosyalari", "toplanti_kayit
 function saatEsle(t: string, r: any) {
   const fk = t === "daily_activities" ? "faaliyet_id" : t === "production_area_entries" ? "alan_kaydi_id" : ""; if (!fk) return;
   db.production_assignments = db.production_assignments.filter((x) => x[fk] !== r.id);
-  if (r.kisi_saati) for (const ad of new Set<string>(r.worker_names || [])) db.production_assignments.push({ id: yeniId("production_assignments"), created_at: new Date().toISOString(), production_id: r.production_id ?? null, worker_id: db.production_workers.find((w) => (w.full_name || w.name) === ad)?.id ?? null, stage_name: r.stage_name ?? null, work_date: r.activity_date || r.entry_date, planned_hours: 0, actual_hours: r.kisi_saati, [fk]: r.id });
+  const ortak = { production_id: r.production_id ?? null, stage_name: r.stage_name ?? null, is_kolu: r.is_kolu ?? null, work_date: r.activity_date || r.entry_date, planned_hours: 0, [fk]: r.id };
+  if (r.kisi_saati && !(r.worker_names || []).length && r.kisi_sayisi) db.production_assignments.push({ id: yeniId("production_assignments"), created_at: new Date().toISOString(), worker_id: null, ...ortak, actual_hours: r.kisi_saati * r.kisi_sayisi, kisi_sayisi: r.kisi_sayisi });
+  if (r.kisi_saati) for (const ad of new Set<string>(r.worker_names || [])) db.production_assignments.push({ id: yeniId("production_assignments"), created_at: new Date().toISOString(), ...ortak, worker_id: db.production_workers.find((w) => (w.full_name || w.name) === ad)?.id ?? null, actual_hours: r.kisi_saati });
 }
+if (!db.is_kollari) db.is_kollari = ["Kaynakçı","Boyacı","Montajcı","Konfor Montajcı","Elektrikçi","Frenci","Robot Kaynak Operatörü","Abkant Operatörü","Kumlamacı","Kaliteci","Depocu","Üretim Mühendisi","Fabrika Müdürü","Üretim Müdürü","Proje Mühendisi","İK","Satınalma","Ustabaşı","Tornacı","Testereci","Dış Hizmet Alım"].map((name, i) => ({ id: "is-" + i, name, active: true }));
 const kaydet = () => { try { localStorage.setItem(ANAHTAR, JSON.stringify(db)); } catch (e) { console.warn("Deneme verisi saklanamadı", e); } };
 export const sifirla = () => { try { localStorage.removeItem(ANAHTAR); } catch {} location.reload(); };
 const SAYISAL = new Set(["mail_groups", "profiles", "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi"]);
 const yeniId = (t: string) => SAYISAL.has(t) ? Math.max(0, ...db[t].map((x) => Number(x.id) || 0)) + 1 : (crypto.randomUUID ? crypto.randomUUID() : "x" + Date.now() + Math.random());
 const ILISKI: Record<string, Record<string, string>> = { production_tracking: { customer_orders: "customer_order_id" }, production_assignments: { production_tracking: "production_id", production_workers: "worker_id" }, production_plan_tasks: { production_tracking: "production_id" } };
-const VARSAYILAN: Record<string, any> = { customer_list: { active: true }, product_types: { active: true }, tedarikciler: { active: true }, project_orders: { satin_alma_yapildi: false }, customer_orders: { durum: "Aktif", adet: 1 }, production_workers: { active: true, beyaz_yaka: false, mavi_yaka: false }, mail_contacts: { active: true } };
-const TEKIL: Record<string, string> = { production_tracking: "uretim_no", resmi_tatiller: "tarih", tedarikciler: "name", profiles: "email" };
+const VARSAYILAN: Record<string, any> = { customer_list: { active: true }, product_types: { active: true }, tedarikciler: { active: true }, is_kollari: { active: true }, project_orders: { satin_alma_yapildi: false }, customer_orders: { durum: "Aktif", adet: 1 }, production_workers: { active: true, beyaz_yaka: false, mavi_yaka: false }, mail_contacts: { active: true } };
+const TEKIL: Record<string, string> = { production_tracking: "uretim_no", resmi_tatiller: "tarih", tedarikciler: "name", is_kollari: "name", profiles: "email" };
 const ZORUNLU: Record<string, string[]> = { project_orders: ["proje_siparis_tarihi", "termin_tarihi", "proje_adi", "urun_tipi", "musteri_adi"] };
 function tetik(t: string, r: any) {
   if (t === "customer_orders") { r.musteri = musteriBirlestir(r.musteri); r.urun_tipi = urunBirlestir(r.urun_tipi); }
@@ -81,9 +84,9 @@ function calis(t: string, adimlar: [string, any[]][]) {
     out.forEach((r) => { db[t].push(r); gecmis(t, "ekleme", null, r); saatEsle(t, r); }); kaydet();
   } else if (eylem === "update") {
     out = uyan();
-    for (const r of out) { const y = { ...r, ...arg[0] }; tetik(t, y); const h = denetle(t, y); if (h) return { data: null, error: { message: h }, count: null, status: 409 }; gecmis(t, "güncelleme", r, y); Object.assign(r, y); saatEsle(t, r); }
+    for (const r of out) { const y = { ...r, ...arg[0] }; tetik(t, y); const h = denetle(t, y); if (h) return { data: null, error: { message: h }, count: null, status: 409 }; gecmis(t, "güncelleme", r, y); if (t === "is_kollari" && y.name !== r.name) for (const c of ["daily_activities", "production_area_entries", "production_assignments"]) db[c].forEach((x) => { if (x.is_kolu === r.name) x.is_kolu = y.name; }); Object.assign(r, y); saatEsle(t, r); }
     kaydet();
-  } else if (eylem === "delete") { out = uyan(); sil(t, new Set(out.map((r) => r.id))); kaydet(); }
+  } else if (eylem === "delete") { out = uyan(); if (t === "is_kollari" && out.some((k) => ["daily_activities", "production_area_entries", "production_assignments"].some((c) => db[c].some((x) => x.is_kolu === k.name)))) return { data: null, error: { message: "violates foreign key constraint" }, count: null, status: 409 }; sil(t, new Set(out.map((r) => r.id))); kaydet(); }
   else out = uyan();
   const count = out.length;
   if (!dondur) return { data: null, error: null, count: null, status: 200 };

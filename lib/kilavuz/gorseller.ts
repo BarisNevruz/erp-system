@@ -7,6 +7,7 @@ export const GORSELLER: Record<string, string> = {
   "kayitlar--sac-siparisleri": "/kilavuz/kayitlar--sac-siparisleri.webp",
   "kayitlar--siparis-akisi": "/kilavuz/kayitlar--siparis-akisi.webp",
   "kayitlar--toplanti-kararlari": "/kilavuz/kayitlar--toplanti-kararlari.webp",
+  "settings--is-bolumleri": "/kilavuz/settings--is-bolumleri.webp",
   "settings--kullanicilar": "/kilavuz/settings--kullanicilar.webp",
   "settings--mail-ayarlari": "/kilavuz/settings--mail-ayarlari.webp",
   "settings--personeller": "/kilavuz/settings--personeller.webp",

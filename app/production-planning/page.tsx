@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { tarihMetni } from "@/lib/takvim";
 import { uretimeAlindiMi } from "@/lib/uretime-al";
-import { calismaHatasi, calismaUyarisi, kayitAdamSaat, saatOku, saatYaz } from "@/lib/calisma";
-import { kisiDegeriniBirlestir } from "@/lib/kisi";
+import CalismaAlani from "@/components/CalismaAlani";
+import { bosCalisma, calismaDolu, calismaHatasi, calismaUyarisi, kayitAdamSaat, saatOku, saatYaz, yapanYaz } from "@/lib/calisma";
+import { kisiDegeriniAyir, kisiDegeriniBirlestir } from "@/lib/kisi";
 import TakvimSeridi from "@/components/TakvimSeridi";
 import TatilCalismalari from "@/components/TatilCalismalari";
 import { IMZA_CSS, IMZA_HTML } from "@/lib/imza";
@@ -87,6 +88,8 @@ type Entry = {
   progress_percent?: number;
   worker_names?: string[];
   kisi_saati?: number | null;
+  is_kolu?: string | null;
+  kisi_sayisi?: number | null;
   entry_date?: string;
   notes?: string;
   created_at?: string;
@@ -106,9 +109,8 @@ export default function ProductionPlanningPage() {
   const [stageName, setStageName] = useState(STAGES[0]);
   const [quantity, setQuantity] = useState(1);
   const [progressPercent, setProgressPercent] = useState(0);
-  const [selectedWorkers, setSelectedWorkers] = useState<string[]>([]);
+  const [calisma, setCalisma] = useState(bosCalisma); // iş bölümü, yapanlar, saat
   const [notes, setNotes] = useState("");
-  const [kisiSaati, setKisiSaati] = useState("");
   const [girisTarihi, setGirisTarihi] = useState(tarihMetni(new Date()));
   const [search, setSearch] = useState("");
 
@@ -166,39 +168,29 @@ export default function ProductionPlanningPage() {
   }
 
   function openArea(area: any) {
-    setKisiSaati("");
     setGirisTarihi(tarihMetni(new Date()));
     setSelectedArea(area);
     setProductionId("");
     setStageName(STAGES[0]);
     setQuantity(1);
     setProgressPercent(0);
-    setSelectedWorkers([]);
+    setCalisma(bosCalisma());
     setNotes("");
     setEditingEntryId(null);
     setOldProductionId(null);
   }
 
   function cancelEdit() {
-    setKisiSaati("");
     setGirisTarihi(tarihMetni(new Date()));
     setSelectedArea(null);
     setProductionId("");
     setStageName(STAGES[0]);
     setQuantity(1);
     setProgressPercent(0);
-    setSelectedWorkers([]);
+    setCalisma(bosCalisma());
     setNotes("");
     setEditingEntryId(null);
     setOldProductionId(null);
-  }
-
-  function toggleWorker(name: string) {
-    if (!name) return;
-
-    setSelectedWorkers((prev) =>
-      prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]
-    );
   }
 
   function startEdit(entry: Entry) {
@@ -212,9 +204,8 @@ export default function ProductionPlanningPage() {
     setStageName(entry.stage_name || STAGES[0]);
     setQuantity(Number(entry.quantity) || 1);
     setProgressPercent(Number(entry.progress_percent) || 0);
-    setSelectedWorkers(entry.worker_names || []);
+    setCalisma({ ...bosCalisma(), is_kolu: entry.is_kolu || "", kisiler: kisiDegeriniBirlestir(entry.worker_names || []), sayi: entry.kisi_sayisi ? String(entry.kisi_sayisi) : "", saat: entry.kisi_saati ? String(entry.kisi_saati).replace(".", ",") : "" });
     setNotes(entry.notes || "");
-    setKisiSaati(entry.kisi_saati ? String(entry.kisi_saati).replace(".", ",") : "");
     setGirisTarihi(entry.entry_date || tarihMetni(new Date()));
     setEditingEntryId(entry.id);
     setOldProductionId(entry.production_id);
@@ -322,13 +313,13 @@ export default function ProductionPlanningPage() {
     const safeProgress = Math.min(100, Math.max(0, Number(progressPercent) || 0));
 
     if (!girisTarihi) return alert("Çalışma tarihi seçiniz.");
-    const calisma = { production_id: productionId, stage_name: stageName, kisiler: kisiDegeriniBirlestir(selectedWorkers), saat: kisiSaati };
-    if (selectedWorkers.length && !kisiSaati.trim()) {
+    const is = { ...calisma, production_id: productionId, stage_name: stageName };
+    if (calismaDolu(is) && !is.saat.trim()) {
       if (!confirm("Kişi başı saat girilmedi, bu işin adam-saati hesaplanmaz. Yine de kaydedilsin mi?")) return;
     } else {
-      const h = calismaHatasi(calisma);
+      const h = calismaHatasi(is);
       if (h) return alert(h);
-      const u = await calismaUyarisi(girisTarihi, [calisma], editingEntryId ? { alan: "alan_kaydi_id", id: editingEntryId } : undefined);
+      const u = await calismaUyarisi(girisTarihi, [is], editingEntryId ? { alan: "alan_kaydi_id", id: editingEntryId } : undefined);
       if (u.hata) return alert("Önceki saatler okunamadı: " + u.hata);
       if (u.uyari && !confirm(u.uyari + "\n\nYine de kaydedilsin mi?")) return;
     }
@@ -340,8 +331,10 @@ export default function ProductionPlanningPage() {
       stage_name: stageName,
       quantity: Number(quantity) || 1,
       progress_percent: safeProgress,
-      worker_names: selectedWorkers,
-      kisi_saati: saatOku(kisiSaati) || null,
+      is_kolu: calisma.is_kolu || null,
+      worker_names: kisiDegeriniAyir(calisma.kisiler),
+      kisi_sayisi: kisiDegeriniAyir(calisma.kisiler).length ? null : saatOku(calisma.sayi) || null,
+      kisi_saati: saatOku(calisma.saat) || null,
       entry_date: girisTarihi,
       notes,
     };
@@ -436,6 +429,7 @@ export default function ProductionPlanningPage() {
       ${e.area_name || ""}
       ${e.stage_name || ""}
       ${(e.worker_names || []).join(" ")}
+      ${e.is_kolu || ""}
       ${e.notes || ""}
     `.toLowerCase();
 
@@ -454,7 +448,8 @@ export default function ProductionPlanningPage() {
         Aşama: e.stage_name || "",
         "İş/Parça Adedi": e.quantity || 1,
         "Aşama İlerleme %": e.progress_percent || 0,
-        Personel: (e.worker_names || []).join(", "),
+        "İş Bölümü": e.is_kolu || "",
+        Personel: yapanYaz(e),
         "Kişi Başı Saat": e.kisi_saati || "",
         "Adam-saat": kayitAdamSaat(e) || "",
         Not: e.notes || "",
@@ -518,6 +513,7 @@ export default function ProductionPlanningPage() {
                 <th>Aşama</th>
                 <th>Adet</th>
                 <th>%</th>
+                <th>İş bölümü</th>
                 <th>Personel</th>
                 <th>Adam-saat</th>
                 <th>Not</th>
@@ -537,7 +533,8 @@ export default function ProductionPlanningPage() {
                       <td>${e.stage_name || ""}</td>
                       <td>${e.quantity || 1}</td>
                       <td>%${e.progress_percent || 0}</td>
-                      <td>${(e.worker_names || []).join(", ")}</td>
+                      <td>${e.is_kolu || ""}</td>
+                      <td>${yapanYaz(e)}</td>
                       <td>${kayitAdamSaat(e) ? saatYaz(kayitAdamSaat(e)) : ""}</td>
                       <td>${e.notes || ""}</td>
                     </tr>
@@ -712,35 +709,8 @@ export default function ProductionPlanningPage() {
                 </button>
 
                 <div className="md:col-span-2 xl:col-span-5">
-                  <p className="text-sm font-semibold text-slate-700 mb-2">
-                    Personel Seç
-                  </p>
-
-                  <div className="flex flex-wrap gap-2">
-                    {workers.map((w) => {
-                      const personName = workerDisplayName(w);
-
-                      return (
-                        <button data-yaz="veri_yaz"
-                          key={w.id}
-                          type="button"
-                          onClick={() => toggleWorker(personName)}
-                          className={
-                            selectedWorkers.includes(personName)
-                              ? "bg-blue-600 text-white rounded-lg px-3 py-2 text-sm font-semibold"
-                              : "bg-slate-100 text-slate-700 border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold"
-                          }
-                        >
-                          {personName || "İsimsiz Personel"}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex flex-wrap items-end gap-3 mt-3 text-sm font-semibold text-slate-900">
-                    <label>Çalışma tarihi<input type="date" value={girisTarihi} onChange={(e) => setGirisTarihi(e.target.value)} className="block border border-slate-300 rounded-xl px-3 py-2 mt-1" /></label>
-                    <label>Kişi başı saat<input inputMode="decimal" value={kisiSaati} onChange={(e) => setKisiSaati(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="Örnek: 4" className="block border border-slate-300 rounded-xl px-3 py-2 mt-1 w-32" /></label>
-                    <span className="py-2">{selectedWorkers.length} kişi x {saatYaz(saatOku(kisiSaati))} saat = {saatYaz(selectedWorkers.length * saatOku(kisiSaati))} adam-saat</span>
-                  </div>
+                  <label className="inline-block text-sm font-semibold text-slate-900 mb-3">Çalışma tarihi<input type="date" value={girisTarihi} onChange={(e) => setGirisTarihi(e.target.value)} className="block border border-slate-300 rounded-xl px-3 py-2 mt-1" /></label>
+                  <CalismaAlani deger={calisma} onChange={setCalisma} isler={[]} isSec={false} asamaSec={false} />
                 </div>
 
                 <textarea
@@ -821,7 +791,8 @@ export default function ProductionPlanningPage() {
                     </div>
 
                     <div className="col-span-2 px-3 py-3 text-slate-700 break-words">
-                      {(e.worker_names || []).join(", ") || "-"}
+                      {e.is_kolu && <span className="block font-semibold">{e.is_kolu}</span>}
+                      {yapanYaz(e) || "-"}
                       {!!kayitAdamSaat(e) && <b className="block text-slate-900">{saatYaz(kayitAdamSaat(e))} adam-saat</b>}
                     </div>
 
