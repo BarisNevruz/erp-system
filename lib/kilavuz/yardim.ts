@@ -174,6 +174,7 @@ export const SORUNLAR: [string, string, string][] = [
 export const SOZLUK: [string, string][] = [
   ["İş bölümü", "İşi yapan ekip: kaynakçı, boyacı, montajcı gibi. Ayarlar > İş Bölümleri'nden yönetilir."],
   ["Fazla mesai", "Kişi başı günde 9 saatten sonrası. Cumartesi, pazar ve resmi tatilde saatin tamamı. Adam-saatin içindedir, ayrıca eklenmez."],
+  ["Genel kullanım", "İş emri ve sipariş no'su olmayan, kendi atölyemizde kullanılacak sac siparişi. Kalıp ve aparat gibi."],
   ["Adam-saat", "Çalışan kişi sayısı ile kişi başı saatin çarpımı. 3 kişi 4 saat çalışırsa 12 adam-saat."],
   ["Kaynak çekmesi", "Kaynak soğurken büzülür, parçayı eğer. Mengene, ters açı ve az ısı bunu azaltır."],
   ["Ters açı", "Parçayı kaynaktan önce, çekeceği yönün tersine hafif eğmek."],
@@ -197,6 +198,12 @@ export const SOZLUK: [string, string][] = [
 
 /** En yeni üstte. HER YENİ ÖZELLİKTE buraya bir kayıt ekleyin. [tarih, başlık, maddeler, ilgili sayfa id'leri] */
 export const YENILIKLER: [string, string, string[], string[]][] = [
+  [
+    "2026-12-31",
+    "Sac siparişlerinde Genel kullanım",
+    ["İş emri olmayan, kendi atölyemiz için verilen sac siparişleri Genel kullanım başlığına yazılır.", "Ne için sipariş verildiği ve kilolar mailden okunur.", "Sac siparişi kayıtlarına Düzenle ve Sil eklendi."],
+    ["kayitlar--sac-siparisleri", "veri-girisi--mailden-al"],
+  ],
   [
     "2026-12-31",
     "Listelerde en yeni kayıt en üstte",

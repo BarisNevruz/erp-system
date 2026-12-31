@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabase";
 import { yeniUstte } from "@/lib/siralama";
+import SacDuzenle from "@/components/SacDuzenle";
 import { exportXlsx } from "@/lib/export";
 import { HalkaGrafik, YatayCubuk } from "@/components/Grafikler";
 
@@ -25,6 +26,8 @@ type SacSiparis = {
   notlar: string | null;
   is_emri_no: string | null;
   customer_order_id?: string | null;
+  /** "genel": kendi atölyemiz için, siparişi yok */
+  kullanim?: string | null;
   /** Mail kaydı yoksa kilolar proje siparişinden gelir */
   kaynak?: "Mail" | "Proje siparişi";
 };
@@ -66,12 +69,14 @@ async function hepsi(tablo: string) {
 }
 
 export default function SacSiparisleriPage() {
-  const [sekme, setSekme] = useState<"siparis" | "ek">("siparis");
+  const [sekme, setSekme] = useState<"siparis" | "genel" | "ek">("siparis");
   const [siparisler, setSiparisler] = useState<SacSiparis[]>([]);
   const [ekler, setEkler] = useState<EkKesim[]>([]);
   const [arama, setArama] = useState("");
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState("");
+  const [duzenle, setDuzenle] = useState<SacSiparis | null>(null);
+  const [surum, setSurum] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -100,7 +105,7 @@ export default function SacSiparisleriPage() {
       }
       setYukleniyor(false);
     })();
-  }, []);
+  }, [surum]);
 
   const q = arama.trim().toLowerCase();
   const siparisSuz = useMemo(
@@ -112,6 +117,7 @@ export default function SacSiparisleriPage() {
     [ekler, q]
   );
 
+  const isSuz = siparisSuz.filter((s) => s.kullanim !== "genel"), genelSuz = siparisSuz.filter((s) => s.kullanim === "genel"), genelKg = genelSuz.reduce((t, s) => t + (Number(s.toplam_kg) || 0), 0);
   const malzemeToplam = useMemo(
     () => MALZEMELER.map((m) => ({ name: m.ad, value: Math.round(siparisSuz.reduce((t, s) => t + (Number(s[m.key]) || 0), 0)), color: m.renk })).filter((x) => x.value > 0),
     [siparisSuz]
@@ -122,14 +128,14 @@ export default function SacSiparisleriPage() {
     siparisSuz.forEach((s) => m.set(s.musteri || "Belirtilmemiş", (m.get(s.musteri || "Belirtilmemiş") || 0) + (Number(s.toplam_kg) || 0)));
     return [...m.entries()].map(([name, value]) => ({ name, value: Math.round(value) })).sort((a, b) => b.value - a.value).slice(0, 12);
   }, [siparisSuz]);
-  const bagliSayi = siparisSuz.filter((s) => s.is_emri_no).length;
+  const bagliSayi = isSuz.filter((s) => s.is_emri_no).length;
 
   function excel() {
     void exportXlsx(
       [
         {
           name: "Sac Siparişleri",
-          rows: siparisSuz.map((s) => ({
+          rows: isSuz.map((s) => ({
             Kaynak: s.kaynak || "",
             "Mail tarihi": s.mail_tarihi || "",
             Müşteri: s.musteri || "",
@@ -147,6 +153,10 @@ export default function SacSiparisleriPage() {
             "Ürünü belirli olmayan kg": s.urun_belirsiz_kg ?? "",
             Not: s.notlar || "",
           })),
+        },
+        {
+          name: "Genel Kullanım",
+          rows: genelSuz.map((s) => ({ "Mail tarihi": s.mail_tarihi || "", "Ne için": s.siparis || "", ...Object.fromEntries(MALZEMELER.map((m) => [m.ad + " kg", s[m.key] ?? ""])), "Toplam kg": s.toplam_kg ?? "", Not: s.notlar || "" })),
         },
         {
           name: "Malzeme Toplamı",
@@ -167,7 +177,7 @@ export default function SacSiparisleriPage() {
     );
   }
 
-  const sekmeDugme = (k: "siparis" | "ek", ad: string, n: number) => (
+  const sekmeDugme = (k: "siparis" | "genel" | "ek", ad: string, n: number) => (
     <button
       type="button"
       onClick={() => setSekme(k)}
@@ -176,6 +186,8 @@ export default function SacSiparisleriPage() {
       {ad} ({n})
     </button>
   );
+
+  const duzenleDugme = (s: SacSiparis) => <button type="button" data-yaz="veri_yaz" onClick={() => setDuzenle(s)} className="border border-slate-300 rounded-md px-2 py-0.5 font-semibold">Düzenle</button>;
 
   return (
     <main className="min-h-screen bg-slate-100 flex">
@@ -191,11 +203,12 @@ export default function SacSiparisleriPage() {
 
           {hata && <div className="rounded-xl border border-red-200 bg-red-50 text-red-900 p-4 text-sm">Veriler okunamadı: {hata}</div>}
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             {[
-              ["Sac siparişi", String(siparisSuz.length), `${siparisSuz.filter((s) => s.kaynak === "Mail").length} mail, ${siparisSuz.filter((s) => s.kaynak !== "Mail").length} proje siparişi`],
-              ["Toplam sac", `${Math.round(toplamKg).toLocaleString("tr-TR")} kg`, "malzemelerin toplamı"],
-              ["İş emrine bağlı", `${bagliSayi} / ${siparisSuz.length}`, "imalat numarasıyla eşleşen"],
+              ["Sac siparişi", String(isSuz.length), `${isSuz.filter((s) => s.kaynak === "Mail").length} mail, ${isSuz.filter((s) => s.kaynak !== "Mail").length} proje siparişi`],
+              ["Toplam sac", `${Math.round(toplamKg).toLocaleString("tr-TR")} kg`, "siparişler ve genel kullanım"],
+              ["Genel kullanım", `${kg(Math.round(genelKg * 100) / 100)} kg`, `${genelSuz.length} atölye siparişi`],
+              ["İş emrine bağlı", `${bagliSayi} / ${isSuz.length}`, "imalat numarasıyla eşleşen"],
               ["Ek kesim", String(ekSuz.length), "ağırlıksız parça satırı"],
             ].map(([t, b, s]) => (
               <div key={t} className="rounded-2xl bg-white border border-slate-200 p-4">
@@ -218,7 +231,8 @@ export default function SacSiparisleriPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {sekmeDugme("siparis", "Sac siparişleri", siparisSuz.length)}
+            {sekmeDugme("siparis", "Sac siparişleri", isSuz.length)}
+            {sekmeDugme("genel", "Genel kullanım", genelSuz.length)}
             {sekmeDugme("ek", "Ek kesimler", ekSuz.length)}
             <input
               value={arama}
@@ -238,7 +252,7 @@ export default function SacSiparisleriPage() {
               <table className="min-w-full text-sm">
                 <thead className="bg-slate-50 text-slate-700">
                   <tr>
-                    {["Kaynak", "Tarih", "Müşteri", "Sipariş", "Araç", "İmalat no", "İş emri", "Siyah sac", "MC700", "Hardox", "Paslanmaz", "Alüminyum", "Diğer", "Toplam kg", "Ürünü belirli olmayan kg", "Not"].map((h) => (
+                    {["Kaynak", "Tarih", "Müşteri", "Sipariş", "Araç", "İmalat no", "İş emri", "Siyah sac", "MC700", "Hardox", "Paslanmaz", "Alüminyum", "Diğer", "Toplam kg", "Ürünü belirli olmayan kg", "Not", "İşlem"].map((h) => (
                       <th key={h} className="px-2 py-1.5 text-left whitespace-nowrap">
                         {h}
                       </th>
@@ -246,7 +260,7 @@ export default function SacSiparisleriPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {siparisSuz.map((s) => (
+                  {isSuz.map((s) => (
                     <tr key={s.id} className="border-t border-slate-100 hover:bg-slate-50">
                       <td className="px-2 py-1.5 whitespace-nowrap">{s.kaynak}</td>
                       <td className="px-2 py-1.5 whitespace-nowrap">{s.mail_tarihi || "-"}</td>
@@ -264,15 +278,35 @@ export default function SacSiparisleriPage() {
                       <td className="px-2 py-1.5 text-right font-semibold">{kg(s.toplam_kg)}</td>
                       <td className="px-2 py-1.5 text-right text-slate-600">{s.urun_belirsiz_kg ? kg(s.urun_belirsiz_kg) : ""}</td>
                       <td className="px-2 py-1.5 min-w-[14rem] text-slate-600">{s.notlar || ""}</td>
+                      <td className="px-2 py-1.5">{s.kaynak === "Mail" && duzenleDugme(s)}</td>
                     </tr>
                   ))}
-                  {siparisSuz.length === 0 && (
+                  {isSuz.length === 0 && (
                     <tr>
-                      <td colSpan={16} className="px-3 py-8 text-center text-slate-500">
-                        Kayıt yok. Veri Girişi sayfasından sac sipariş maili Excel'ini yükleyin.
+                      <td colSpan={17} className="px-3 py-8 text-center text-slate-500">
+                        Kayıt yok. Sac sipariş mailini Veri Girişi &gt; Mailden Al&apos;a bırakın.
                       </td>
                     </tr>
                   )}
+                </tbody>
+              </table>
+            ) : sekme === "genel" ? (
+              <table className="min-w-full text-sm">
+                <thead className="bg-slate-50 text-slate-700">
+                  <tr>{["Tarih", "Ne için", ...MALZEMELER.map((m) => m.ad), "Toplam kg", "Not", "İşlem"].map((h) => <th key={h} className="px-2 py-1.5 text-left whitespace-nowrap">{h}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {genelSuz.map((s) => (
+                    <tr key={s.id} className="border-t border-slate-100 hover:bg-slate-50">
+                      <td className="px-2 py-1.5 whitespace-nowrap">{s.mail_tarihi || "-"}</td>
+                      <td className="px-2 py-1.5 min-w-[14rem] font-semibold">{s.siparis || "-"}</td>
+                      {MALZEMELER.map((m) => <td key={m.key} className="px-2 py-1.5 text-right">{kg(s[m.key])}</td>)}
+                      <td className="px-2 py-1.5 text-right font-semibold">{kg(s.toplam_kg)}</td>
+                      <td className="px-2 py-1.5 min-w-[14rem] text-slate-600">{s.notlar || ""}</td>
+                      <td className="px-2 py-1.5">{duzenleDugme(s)}</td>
+                    </tr>
+                  ))}
+                  {!genelSuz.length && <tr><td colSpan={11} className="px-3 py-8 text-center text-slate-600">Kayıt yok. İş emri olmayan sac siparişi mailini Veri Girişi &gt; Mailden Al&apos;a bırakın.</td></tr>}
                 </tbody>
               </table>
             ) : (
@@ -308,6 +342,7 @@ export default function SacSiparisleriPage() {
             )}
           </div>
         </div>
+        {duzenle && <SacDuzenle kayit={duzenle} kapat={(degisti) => { setDuzenle(null); if (degisti) setSurum((v) => v + 1); }} />}
       </section>
     </main>
   );

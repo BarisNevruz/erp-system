@@ -2,18 +2,18 @@
 import { supabase } from "@/lib/supabase";
 import { hepsiniGetir } from "@/lib/hepsini-getir";
 import { birimleriSenkronla, imalatNoGecerliMi, kullanilanNumaralar } from "@/lib/uretime-al";
-import { KG_ALAN, gunAy, kiloToplam, sade, type Kilolar, type SacTaslak, type SiparisTaslak } from "@/lib/mail-ayristir";
+import { KG_ALAN, elleSayi, gunAy, kiloToplam, sade, type Kilolar, type SacTaslak, type SiparisTaslak } from "@/lib/mail-ayristir";
 import type { Mail } from "@/lib/msg-oku";
 
 export type Siparis = { id: string; siparis_no: string | null; is_emri_no: string | null; musteri: string | null; proje_adi: string | null; urun_tipi: string | null; adet: number | null; ulke: string | null; ms: string | null; termin_tarihi: string | null; siparis_tarihi: string | null; toplam_kg: number | null; sac_kesim_talep_tarihi: string | null; durum?: string | null } & Partial<Record<keyof Kilolar, number | null>>;
-export type SacKaydi = { id: string; mail_tarihi: string | null; musteri: string | null; siparis: string | null; arac_adedi: number | null; imalat_no: string | null; toplam_kg: number | null; customer_order_id: string | null; proje_kodu?: string | null; mail_id?: string | null } & Partial<Record<keyof Kilolar, number | null>>;
+export type SacKaydi = { id: string; mail_tarihi: string | null; musteri: string | null; siparis: string | null; arac_adedi: number | null; imalat_no: string | null; toplam_kg: number | null; customer_order_id: string | null; proje_kodu?: string | null; mail_id?: string | null; kullanim?: string | null; notlar?: string | null } & Partial<Record<keyof Kilolar, number | null>>;
 export type Baglam = { siparisler: Siparis[]; sac: SacKaydi[]; mailler: { id: string; kimlik: string; tur: string }[]; urunTipleri: string[]; musteriler: string[] };
 export type SiparisFormu = { is_emri_no: string; proje_adi: string; musteri: string; ulke: string; ms: string; urun_tipi: string; adet: string; siparis_tarihi: string; termin_tarihi: string; aciklama: string };
-export type SacFormu = { proje_kodu: string; musteri: string; siparis: string; adet: string; imalat_no: string; kilo: Record<keyof Kilolar, string>; siparisId: string; projeSiparisi: boolean; ulke: string; ayniKayit: "" | "ayri" | "yerine" };
+export type SacFormu = { proje_kodu: string; musteri: string; siparis: string; adet: string; imalat_no: string; kilo: Record<keyof Kilolar, string>; siparisId: string; projeSiparisi: boolean; ulke: string; /** İş emri ve sipariş no'su olmayan, kendi atölyemizin siparişi */ genel: boolean; notlar: string; ayniKayit: "" | "ayri" | "yerine" };
 
 const esit = (a: unknown, b: unknown) => sade(String(a ?? "")).replace(/\s/g, "") === sade(String(b ?? "")).replace(/\s/g, "") && !!String(a ?? "").trim();
 const dolu = (x: unknown) => String(x ?? "").trim() !== "";
-export const sayi = (s: string) => Number(String(s || "0").replace(",", ".")) || 0;
+export const sayi = (s: string) => elleSayi(String(s || ""));
 
 export async function baglamGetir(): Promise<{ veri: Baglam; hata?: string }> {
   const [o, s, m, u, c] = await Promise.all([
@@ -58,9 +58,17 @@ export function siparisBul(proje: string, imalat: string, b: Baglam) {
   const p = b.siparisler.filter((o) => esit(o.proje_adi, proje) && o.durum !== "İptal" && numaraUyar(o, imalat));
   return p.length === 1 ? p[0] : p.find((o) => imalat && o.siparis_no === imalat.split("-")[0]) || (p.length ? undefined : b.siparisler.find((o) => imalat && o.siparis_no === imalat.split("-")[0]));
 }
+/** İmalat no, iş emri no ve bilinen proje kodu yoksa kendi atölyemiz içindir. "KALIP-2" gibi ERP'de olmayan kodlar proje sayılmaz. */
+const genelMi = (t: SacTaslak, b: Baglam) => !t.imalat_no && !t.metinEmir && !(t.proje_adi && oncekiSiparis(t.proje_adi, b));
+export const ATOLYE = "ATÖLYE";
 export function sacFormu(t: SacTaslak, b: Baglam): SacFormu {
+  const kiloF = Object.fromEntries(KG_ALAN.map((k) => [k, t.kilo[k] ? String(t.kilo[k]).replace(".", ",") : ""])) as SacFormu["kilo"];
+  if (genelMi(t, b)) {
+    const e = t.excelEmir && b.siparisler.find((x) => esit(x.is_emri_no, t.excelEmir));
+    return { proje_kodu: "", musteri: ATOLYE, siparis: t.neIcin, adet: "", imalat_no: "", kilo: kiloF, siparisId: "", projeSiparisi: false, ulke: "", genel: true, ayniKayit: "", notlar: [t.parca && `${t.parca} çeşit parça${t.takim ? `, ${t.takim} takım` : ""}`, t.excelEmir && `Excel'de sipariş no ${t.excelEmir}${e ? ` (${e.musteri} ${e.proje_adi})` : ""} yazıyor, bağlanmadı`].filter(Boolean).join(". ") };
+  }
   const o = siparisBul(t.proje_adi, t.imalat_no, b);
-  return { proje_kodu: t.proje_adi, musteri: o?.musteri || musteriBul(t.proje_adi, t.musteriMail, b), siparis: `${t.adet || ""}x ${t.urun}${t.proje_adi ? ` (${t.proje_adi})` : ""}`.trim(), adet: t.adet ? String(t.adet) : "", imalat_no: t.imalat_no, kilo: Object.fromEntries(KG_ALAN.map((k) => [k, t.kilo[k] ? String(t.kilo[k]) : ""])) as SacFormu["kilo"], siparisId: o?.id || "", projeSiparisi: true, ulke: t.ulke, ayniKayit: "" };
+  return { proje_kodu: t.proje_adi, musteri: o?.musteri || musteriBul(t.proje_adi, t.musteriMail, b), siparis: `${t.adet || ""}x ${t.urun}${t.proje_adi ? ` (${t.proje_adi})` : ""}`.trim(), adet: t.adet ? String(t.adet) : "", imalat_no: t.imalat_no, kilo: kiloF, siparisId: o?.id || "", projeSiparisi: true, ulke: t.ulke, genel: false, notlar: "", ayniKayit: "" };
 }
 /** Mail hangi kayıtlı siparişe ait: önce iş emri no; iş emri no'su boş kayıtta proje adı ve adet. */
 export function kayitliSiparis(f: SiparisFormu, b: Baglam): { o?: Siparis; belirsiz?: boolean } {
@@ -79,6 +87,15 @@ export function siparisEngel(t: SiparisTaslak, f: SiparisFormu, b: Baglam): stri
 }
 export function sacEngel(t: SacTaslak, f: SacFormu, b: Baglam): string[] {
   const e = [...t.uyarilar], o = b.siparisler.find((x) => x.id === f.siparisId);
+  if (f.genel) {
+    if (!f.siparis) e.push("Ne için sipariş verildiği bulunamadı.");
+    // Müşteri adı geçiyorsa müşteri işi olabilir; kendiliğinden genel kullanıma yazılmaz.
+    const kelime = new Set(f.siparis.toLocaleUpperCase("tr-TR").split(/[^\p{L}\d]+/u)), m = b.musteriler.find((x) => { const i = x.toLocaleUpperCase("tr-TR").split(/[^\p{L}\d]+/u)[0]; return i.length > 2 && !["ATÖLYE", "STOK", "PORT", "ONE", "KEY"].includes(i) && kelime.has(i); });
+    if (m) e.push(`İş adında müşteri geçiyor (${m}). Kendi atölyeniz için değilse siparişini seçin.`);
+    return e;
+  }
+  if (!f.imalat_no) e.push("İmalat no bulunamadı.");
+  if (o && t.excelEmir && o.is_emri_no && !esit(o.is_emri_no, t.excelEmir)) e.push(`Excel'de sipariş no ${t.excelEmir}, siparişin iş emri ${o.is_emri_no}.`);
   if (!o && !f.proje_kodu) e.push("Proje adı bulunamadı."); if (o && Number(o.adet) !== Number(f.adet)) e.push(`Sipariş ${o.adet} adet, sac siparişi ${f.adet || "?"} araç.`);
   if (!o && b.siparisler.filter((x) => esit(x.proje_adi, f.proje_kodu) && x.durum !== "İptal" && numaraUyar(x, f.imalat_no)).length > 1) e.push(`${f.proje_kodu} adıyla birden çok sipariş var. Hangisi olduğunu seçin.`);
   return e;
@@ -103,8 +120,13 @@ export async function terminiYay(siparisId: string, termin: string): Promise<str
   return error ? ["Termin proje siparişine yazılamadı: " + error.message] : [];
 }
 /** Aynı imalat numaralı, kilosu da aynı (veya boş) sac kaydı: yeni kayıt açılmaz, boş alanları doldurulur. */
-export function kayitliSac(f: SacFormu, b: Baglam): SacKaydi | undefined {
-  const l = ayniSac(f.imalat_no, b), top = KG_ALAN.reduce((t, k) => t + sayi(f.kilo[k]), 0);
+export function kayitliSac(f: SacFormu, b: Baglam, mail?: Mail): SacKaydi | undefined {
+  const l = ayniSac(f, b), top = KG_ALAN.reduce((t, k) => t + sayi(f.kilo[k]), 0);
+  if (f.genel) {
+    // Aynı iş aylar sonra yeniden sipariş edilebilir; yalnız aynı mail ya da aynı günün aynı kilosu "zaten kayıtlı" sayılır.
+    const id = mail && b.mailler.find((m) => m.kimlik === mail.kimlik)?.id;
+    return b.sac.find((s) => id && s.mail_id === id) || l.find((s) => s.mail_tarihi === mail?.tarih && Math.abs(Number(s.toplam_kg) - top) <= 2);
+  }
   return l.length === 1 && (!Number(l[0].toplam_kg) || Math.abs(Number(l[0].toplam_kg) - top) <= 2) ? l[0] : undefined;
 }
 export async function sacDoldur(s: SacKaydi, f: SacFormu, mail: Mail, b: Baglam): Promise<{ ok: boolean; mesaj: string[] }> {
@@ -118,10 +140,10 @@ export async function sacDoldur(s: SacKaydi, f: SacFormu, mail: Mail, b: Baglam)
   if (Object.keys(y).length) { const { error } = await supabase.from("sac_siparisleri").update(y).eq("id", s.id); if (error) return { ok: false, mesaj: ["Boş alanlar doldurulamadı: " + error.message] }; }
   let not: string[] = [];
   if (o && (s.customer_order_id || y.customer_order_id)) { const a = await supabase.from("production_tracking").select("id").eq("customer_order_id", o.id).limit(1); not = await siparisiTamamla(o, { ...s, ...y } as SacKaydi, !a.error && !(a.data || []).length, undefined, f.ulke); }
-  return { ok: true, mesaj: [`${f.imalat_no} sac siparişi zaten kayıtlı, yeniden eklenmedi.`, yazilan.length ? "Boş alanlar dolduruldu: " + yazilan.join(", ") + "." : "Sac siparişinde boş alan yoktu.", ...(s.customer_order_id || y.customer_order_id ? [] : ["Bu imalat numarasına uyan sipariş bulunamadı, bağlanmayı bekliyor."]), ...not] };
+  return { ok: true, mesaj: [`${f.genel ? f.siparis : f.imalat_no} sac siparişi zaten kayıtlı, yeniden eklenmedi.`, yazilan.length ? "Boş alanlar dolduruldu: " + yazilan.join(", ") + "." : "Sac siparişinde boş alan yoktu.", ...(f.genel || s.customer_order_id || y.customer_order_id ? [] : ["Bu imalat numarasına uyan sipariş bulunamadı, bağlanmayı bekliyor."]), ...not] };
 }
-/** Aynı imalat numarasıyla daha önce kaydedilmiş sac siparişi. */
-export const ayniSac = (imalat: string, b: Baglam) => (imalat ? b.sac.filter((s) => esit(s.imalat_no, imalat)) : []);
+/** Aynı imalat numarasıyla (genel kullanımda aynı iş adıyla) daha önce kaydedilmiş sac siparişi. */
+export const ayniSac = (f: Pick<SacFormu, "genel" | "imalat_no" | "siparis">, b: Baglam) => (f.genel ? b.sac.filter((s) => s.kullanim === "genel" && esit(s.siparis, f.siparis)) : f.imalat_no ? b.sac.filter((s) => esit(s.imalat_no, f.imalat_no)) : []);
 
 async function mailKaydet(m: Mail, tur: "siparis" | "sac"): Promise<{ id?: string; hata?: string }> {
   const v = await supabase.from("mail_kayitlari").select("id").eq("kimlik", m.kimlik).maybeSingle();
@@ -192,8 +214,9 @@ export async function siparisKaydet(f: SiparisFormu, mail: Mail): Promise<{ ok: 
 }
 
 export async function sacKaydet(f: SacFormu, mail: Mail, b: Baglam): Promise<{ ok: boolean; mesaj: string[] }> {
-  const hata = (m: string) => ({ ok: false, mesaj: [m] }), kilo = Object.fromEntries(KG_ALAN.map((k) => [k, sayi(f.kilo[k])])) as Kilolar, toplam = kiloToplam(kilo), o = b.siparisler.find((x) => x.id === f.siparisId);
-  if (!toplam) return hata("Kilo yazın."); if (!o && !f.proje_kodu.trim()) return hata("Proje adını yazın ya da siparişi seçin.");
+  const hata = (m: string) => ({ ok: false, mesaj: [m] }), kilo = Object.fromEntries(KG_ALAN.map((k) => [k, sayi(f.kilo[k])])) as Kilolar, toplam = kiloToplam(kilo), o = f.genel ? undefined : b.siparisler.find((x) => x.id === f.siparisId);
+  if (f.genel && !f.siparis.trim()) return hata("Ne için sipariş verildiğini yazın.");
+  if (!toplam) return hata("Kilo yazın."); if (!o && !f.genel && !f.proje_kodu.trim()) return hata("Proje adını yazın, siparişi ya da Genel kullanım'ı seçin.");
   if (o && !numaraUyar(o, f.imalat_no)) return hata(`${o.proje_adi || "Seçilen"} siparişinin imalat numarası ${o.siparis_no}, bu sac siparişininki ${f.imalat_no || "yazılmamış"}. Farklı üretimler birleştirilmez; yeni siparişi seçin ya da "Sipariş açılmamış, beklesin" deyin.`);
   const im = f.imalat_no.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
   if (f.imalat_no.trim() && !im) return hata("İmalat no 26516 veya 26516-26518 biçiminde olmalı.");
@@ -202,13 +225,14 @@ export async function sacKaydet(f: SacFormu, mail: Mail, b: Baglam): Promise<{ o
     const c = await kullanilanNumaralar(Array.from({ length: son - Number(im[1]) + 1 }, (_, i) => String(Number(im[1]) + i)), o?.id);
     if (c.length) return hata("Bu imalat numaraları başka siparişte kullanılıyor: " + c.join(", "));
   }
-  const eski = ayniSac(f.imalat_no, b);
-  if (eski.length && !f.ayniKayit) return hata("Bu imalat numarasıyla sac siparişi var. Ne yapılacağını seçin.");
+  const eski = ayniSac(f, b);
+  if (eski.length && !f.ayniKayit) return hata(`${f.genel ? "Bu işe" : "Bu imalat numarasıyla"} kayıtlı sac siparişi var. Ne yapılacağını seçin.`);
   const m = await mailKaydet(mail, "sac"); if (m.hata) return hata("Mail kaydedilemedi: " + m.hata);
-  const y = { mail_tarihi: mail.tarih || null, musteri: f.musteri.trim() || null, siparis: f.siparis.trim(), arac_adedi: Number(f.adet) || null, imalat_no: f.imalat_no.trim() || null, ...Object.fromEntries(KG_ALAN.map((k) => [k, kilo[k] || null])), toplam_kg: toplam, proje_kodu: f.proje_kodu.trim() || null, is_emri_no: o?.is_emri_no || null, customer_order_id: o?.id || null, mail_id: m.id };
+  const y = { mail_tarihi: mail.tarih || null, musteri: f.musteri.trim() || null, siparis: f.siparis.trim(), arac_adedi: Number(f.adet) || null, imalat_no: f.imalat_no.trim() || null, ...Object.fromEntries(KG_ALAN.map((k) => [k, kilo[k] || null])), toplam_kg: toplam, proje_kodu: (!f.genel && f.proje_kodu.trim()) || null, ...(f.genel ? { kullanim: "genel", notlar: f.notlar.trim() || null } : {}), is_emri_no: o?.is_emri_no || null, customer_order_id: o?.id || null, mail_id: m.id };
   const r = f.ayniKayit === "yerine" ? await supabase.from("sac_siparisleri").update(y).eq("id", eski.at(-1)!.id).select("*") : await supabase.from("sac_siparisleri").insert(y).select("*");
   if (r.error || !r.data?.[0]) return hata("Sac siparişi kaydedilemedi: " + (r.error?.message || ""));
   const kg = `${toplam.toLocaleString("tr-TR")} kg sac siparişi kaydedildi`;
+  if (f.genel) return { ok: true, mesaj: [`Genel kullanıma ${toplam.toLocaleString("tr-TR")} kg kaydedildi: ${f.siparis.trim()}.`, ...(f.notlar.trim() ? [f.notlar.trim() + "."] : []), "Yeri: Kayıtlar > Sac Siparişleri > Genel kullanım."] };
   if (!o) return { ok: true, mesaj: [`${kg}. ${f.proje_kodu} siparişi henüz açılmadığı için bekliyor; sipariş açılınca kendiliğinden bağlanır.`] };
   return { ok: true, mesaj: [`${kg} ve ${o.proje_adi || o.siparis_no} siparişine bağlandı.`, ...(await siparisiTamamla({ ...o }, r.data[0], f.projeSiparisi, f.ayniKayit === "yerine" ? Number(eski.at(-1)!.toplam_kg || 0) : undefined, f.ulke))] };
 }

@@ -10,7 +10,7 @@ export const bosKilo = (): Kilolar => Object.fromEntries(KG_ALAN.map((k) => [k, 
 export const kiloToplam = (k: Kilolar) => Math.round(KG_ALAN.reduce((t, a) => t + (k[a] || 0), 0) * 100) / 100;
 
 export type SiparisTaslak = { is_emri_no: string; proje_adi: string; musteriMail: string; ulke: string; urun: string; adet: number; siparis_tarihi: string; terminler: { tarih: string; adet: number | null }[]; /** Kendiliğinden kaydı durdurur, kişinin bakması gerekir */ uyarilar: string[]; /** Yalnız haber verir */ bilgi: string[] };
-export type SacTaslak = { proje_adi: string; musteriMail: string; ulke: string; urun: string; adet: number; imalat_no: string; numaralar: string[]; kilo: Kilolar; excelKilo: Kilolar | null; parca: number; uyarilar: string[] };
+export type SacTaslak = { proje_adi: string; musteriMail: string; ulke: string; urun: string; adet: number; imalat_no: string; numaralar: string[]; kilo: Kilolar; excelKilo: Kilolar | null; parca: number; takim: number; /** İşin adı: "Ekteki parçalar ... projesinde" ya da mail konusu */ neIcin: string; /** Mail metninde geçen iş emri no */ metinEmir: string; /** Excel başlığındaki iş emri no; şablondan kalmış olabilir */ excelEmir: string; uyarilar: string[] };
 
 const b = (s: string) => s.toLocaleUpperCase("tr-TR").replace(/İ/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
 export const sade = b;
@@ -23,6 +23,11 @@ export function sayiOku(s: string): number {
   else if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, "");
   else t = t.replace(",", ".");
   return Number(t) || 0;
+}
+/** Elle yazılan sayı, Türkçe: "1.152" bin yüz elli iki, "13,199" on üç virgül yüz doksan dokuz. */
+export function elleSayi(s: string): number {
+  const t = s.replace(/\s/g, "");
+  return Number(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t) ? t.replace(/\./g, "").replace(",", ".") : t.replace(",", ".")) || 0;
 }
 /** Yanıtlanan veya iletilen eski mailin metni okunmaz. */
 const ustMetin = (m: string) => { const t = m.replace(/\r/g, "").replace(/\u00a0/g, " "), i = t.search(/\n\s*(Kimden|From|Gönderen)\s*:.*\n\s*(Gönderildi|Sent|Tarih|Date)\s*:/i); return i > 60 ? t.slice(0, i) : t; };
@@ -47,6 +52,8 @@ export function mailTuru(mail: MailBilgi, ekler: BelgeEki[]): "siparis" | "sac" 
   if (ekler.some((e) => /KESINLESMIS SIPARIS FORMU/.test(b(e.metin || "")))) return "siparis";
   if (/IMALAT\s*NO/.test(t) && /=\s*[\d.,]+\s*KG/.test(t)) return "sac";
   if (/SIPARIS\s*NO\s*:?\s*STR\d+/.test(t)) return "siparis";
+  // İmalat no olmayan sac siparişi (genel kullanım): malzeme satırı ya da parça listesi yeter.
+  if (/PARCA|SAC|KESIM/.test(t) && ([...t.matchAll(/^\s*([^=\n]+?)\s*=\s*[\d.,]+\s*KG/gm)].some((m) => malzemeAlani(m[1]) !== "diger_kg") || ekler.some((e) => e.tablo && parcaListesi(e.tablo)))) return "sac";
   return "";
 }
 
@@ -109,16 +116,18 @@ export function sacOku(mail: MailBilgi, ekler: BelgeEki[]): SacTaslak {
   let excelKilo: Kilolar | null = null;
   if (listeler.length) {
     const x = bosKilo(); listeler.forEach((l) => KG_ALAN.forEach((k) => (x[k] = Math.round((x[k] + l.kilo[k]) * 100) / 100))); excelKilo = x;
-    KG_ALAN.forEach((k) => { if (Math.abs(x[k] - kilo[k]) > Math.max(2, x[k] * 0.005)) uyarilar.push(`${KG_ADI[k]}: mailde ${kilo[k]} kg, Excel'de ${x[k]} kg.`); });
+    if (kiloToplam(kilo)) KG_ALAN.forEach((k) => { if (Math.abs(x[k] - kilo[k]) > Math.max(2, x[k] * 0.005)) uyarilar.push(`${KG_ADI[k]}: mailde ${kilo[k]} kg, Excel'de ${x[k]} kg.`); });
     const tk = [...new Set(listeler.flatMap((l) => l.takim))];
-    if (tk.some((n) => n !== adet)) uyarilar.push(`Mailde ${adet} araç, Excel'de ${tk.join(", ")} takım yazıyor.`);
+    if (adet && tk.some((n) => n !== adet)) uyarilar.push(`Mailde ${adet} araç, Excel'de ${tk.join(", ")} takım yazıyor.`);
     // Model kodu: H.800.000.14-E ile H.800.000.4E gibi farklar
     const kod = (s: string) => b(s).match(/[A-Z]\.\d{3}\.\d{3}\.[\dA-Z]+(?:-[A-Z])?/)?.[0].replace(/-/g, "") || "", k1 = kod(u?.[2] || ""), k2 = listeler.map((l) => kod(l.baslik)).find(Boolean) || "";
     if (k1 && k2 && k1 !== k2) uyarilar.push(`Model kodu mailde ${u![2]}, Excel'de ${k2} yazıyor.`);
   } else uyarilar.push("Parça listesi Excel'i ekte yok ya da okunamadı; kilolar yalnız mail metninden alındı.");
-  if (!numaralar.length) uyarilar.push("İmalat no bulunamadı.");
   if (numaralar.length && adet && numaralar.length !== adet) uyarilar.push(`${adet} araç yazıyor ama ${numaralar.length} imalat no var.`);
   if (konu.adet && adet && konu.adet < adet) uyarilar.push(`Mail konusunda ${konu.adet} adet, metinde ${adet} adet yazıyor.`);
-  if (!kiloToplam(kilo)) uyarilar.push("Mail metninde kilo bulunamadı.");
-  return { proje_adi: b(satir || metin).match(PROJE)?.[1] || "", musteriMail: konu.musteri, ulke: konu.ulke, urun: (u?.[2] || konu.urun).trim(), adet, imalat_no: numaralar.length > 1 ? `${numaralar[0]}-${numaralar.at(-1)}` : numaralar[0] || "", numaralar, kilo, excelKilo, parca: listeler.reduce((t, l) => t + l.parca, 0), uyarilar };
+  const metinKilo = kiloToplam(kilo);
+  if (!metinKilo) uyarilar.push(excelKilo ? "Mail metninde kilo yok, Excel listesindeki kilolar alındı." : "Mail metninde kilo bulunamadı.");
+  const is = metin.replace(/\s+/g, " ").match(/(?:parçalar[ıi]?|malzemeler[i]?|saclar[ıi]?|listedekiler)\s+(.{3,90}?)\s+(?:projesinde|projesi|işinde|imalat[ıi]nda|için|kullan[ıi]lmak)/i)?.[1];
+  const neIcin = (is || mail.konu.replace(/^\s*((re|fw|fwd|ynt|ilt)\s*:\s*)+/i, "")).trim();
+  return { proje_adi: b(satir || metin).match(PROJE)?.[1] || "", musteriMail: konu.musteri, ulke: konu.ulke, urun: (u?.[2] || konu.urun).trim(), adet, imalat_no: numaralar.length > 1 ? `${numaralar[0]}-${numaralar.at(-1)}` : numaralar[0] || "", numaralar, kilo: metinKilo || !excelKilo ? kilo : { ...excelKilo }, excelKilo, neIcin, metinEmir: (metin + " " + mail.konu).match(/STR\s*\d{4,}/i)?.[0].replace(/\s/g, "").toUpperCase() || "", excelEmir: listeler.map((l) => l.baslik.match(/STR\s*\d{4,}/i)?.[0]).find(Boolean)?.replace(/\s/g, "").toUpperCase() || "", takim: listeler.length === 1 && listeler[0].takim.length === 1 ? listeler[0].takim[0] : 0, parca: listeler.reduce((t, l) => t + l.parca, 0), uyarilar };
 }

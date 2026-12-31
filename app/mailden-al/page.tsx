@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { KG_ADI, KG_ALAN, gunAy, kiloToplam, mailTuru, sacOku, siparisOku, type BelgeEki, type Kilolar, type SacTaslak, type SiparisTaslak } from "@/lib/mail-ayristir";
-import { ayniSac, baglamGetir, kayitliSac, kayitliSiparis, sacBagla, sacDoldur, sacEngel, sacFormu, sacKaydet, sayi, siparisBul, siparisDoldur, siparisEngel, siparisFormu, siparisKaydet, type Baglam, type SacFormu, type SiparisFormu } from "@/lib/mail-kaydet";
+import { ATOLYE, ayniSac, baglamGetir, kayitliSac, kayitliSiparis, sacBagla, sacDoldur, sacEngel, sacFormu, sacKaydet, sayi, siparisBul, siparisDoldur, siparisEngel, siparisFormu, siparisKaydet, type Baglam, type SacFormu, type SiparisFormu } from "@/lib/mail-kaydet";
 import type { Mail } from "@/lib/msg-oku";
 import { yeniUstte } from "@/lib/siralama";
 
@@ -79,9 +79,9 @@ export default function MaildenAlPage() {
           else if (!k.engel.length) r = await siparisKaydet(k.sf, k.mail);
         } else if (k.sac) {
           k.cf = sacFormu(k.sac, b); k.engel = sacEngel(k.sac, k.cf, b);
-          const v = kayitliSac(k.cf, b);
+          const v = kayitliSac(k.cf, b, k.mail);
           if (v) r = await sacDoldur(v, k.cf, k.mail, b);
-          else if (!k.engel.length && !ayniSac(k.cf.imalat_no, b).length) r = await sacKaydet(k.cf, k.mail, b);
+          else if (!k.engel.length && !ayniSac(k.cf, b).length) r = await sacKaydet(k.cf, k.mail, b);
         }
         if (r?.ok) { k.sonuc = r.mesaj; b = (await yukle()) || b; } else if (r) k.engel = [...(k.engel || []), ...r.mesaj];
       } catch (e: any) { k.engel = [...(k.engel || []), "Kendiliğinden kaydedilemedi: " + (e?.message || e)]; }
@@ -129,19 +129,20 @@ export default function MaildenAlPage() {
   }
 
   function sacKarti(k: Kart) {
-    const f = k.cf!, x = k.sac!, o = baglam?.siparisler.find((y) => y.id === f.siparisId), eski = baglam ? ayniSac(f.imalat_no, baglam) : [], s = (y: Partial<SacFormu>) => degis(k.id, { cf: { ...f, ...y } }), kilo = Object.fromEntries(KG_ALAN.map((a) => [a, sayi(f.kilo[a])])) as Kilolar;
+    const f = k.cf!, x = k.sac!, o = baglam?.siparisler.find((y) => y.id === f.siparisId), eski = baglam ? ayniSac(f, baglam) : [], s = (y: Partial<SacFormu>) => degis(k.id, { cf: { ...f, ...y } }), kilo = Object.fromEntries(KG_ALAN.map((a) => [a, sayi(f.kilo[a])])) as Kilolar;
     return (
       <>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="sm:col-span-2"><Alan ad="Bağlanacak sipariş"><select data-siparis className={`${kutu} ${o ? "" : "border-amber-500"}`} value={f.siparisId} onChange={(e) => { const y = baglam?.siparisler.find((z) => z.id === e.target.value); s({ siparisId: e.target.value, ...(y?.musteri ? { musteri: y.musteri } : {}) }); }}>
+          <div className="sm:col-span-2"><Alan ad="Bağlanacak sipariş"><select data-siparis className={`${kutu} ${o || f.genel ? "" : "border-amber-500"}`} value={f.genel ? "genel" : f.siparisId} onChange={(e) => { if (e.target.value === "genel") return s({ genel: true, siparisId: "", musteri: ATOLYE, siparis: x.neIcin || f.siparis, ayniKayit: "" }); const y = baglam?.siparisler.find((z) => z.id === e.target.value); s({ siparisId: e.target.value, genel: false, ayniKayit: "", ...(y?.musteri ? { musteri: y.musteri } : {}) }); }}>
             <option value="">Sipariş açılmamış, beklesin</option>
+            <option value="genel">Genel kullanım (kendi atölyemiz)</option>
             {yeniUstte(baglam?.siparisler || [], (x) => x.siparis_tarihi, (x) => x.siparis_no).map((y) => <option key={y.id} value={y.id}>{[y.proje_adi, y.is_emri_no, y.musteri, y.siparis_no !== y.is_emri_no && y.siparis_no, `${y.adet} adet`].filter(Boolean).join(" · ")}</option>)}
           </select></Alan></div>
-          <Alan ad="Proje adı" zorunlu={!o}><input className={kutu} value={f.proje_kodu} onChange={(e) => s({ proje_kodu: e.target.value })} /></Alan>
+          {!f.genel && <Alan ad="Proje adı" zorunlu={!o}><input className={kutu} value={f.proje_kodu} onChange={(e) => s({ proje_kodu: e.target.value })} /></Alan>}
           <Alan ad="Müşteri"><input className={kutu} value={f.musteri} onChange={(e) => s({ musteri: e.target.value })} /></Alan>
-          <div className="sm:col-span-2"><Alan ad="Açıklama"><input className={kutu} value={f.siparis} onChange={(e) => s({ siparis: e.target.value })} /></Alan></div>
-          <Alan ad="Araç adedi"><input className={kutu} type="number" min={0} value={f.adet} onChange={(e) => s({ adet: e.target.value })} /></Alan>
-          <Alan ad="İmalat no"><input className={kutu} value={f.imalat_no} placeholder="26516-26518" onChange={(e) => s({ imalat_no: e.target.value, ayniKayit: "" })} /></Alan>
+          <div className="sm:col-span-2"><Alan ad={f.genel ? "Ne için" : "Açıklama"} zorunlu={f.genel}><input className={kutu} value={f.siparis} onChange={(e) => s({ siparis: e.target.value })} /></Alan></div>
+          {f.genel ? <div className="sm:col-span-2"><Alan ad="Not"><input className={kutu} value={f.notlar} onChange={(e) => s({ notlar: e.target.value })} /></Alan></div> : <><Alan ad="Araç adedi"><input className={kutu} type="number" min={0} value={f.adet} onChange={(e) => s({ adet: e.target.value })} /></Alan>
+          <Alan ad="İmalat no"><input className={kutu} value={f.imalat_no} placeholder="26516-26518" onChange={(e) => s({ imalat_no: e.target.value, ayniKayit: "" })} /></Alan></>}
         </div>
         <div className="overflow-x-auto">
           <table data-tf-skip="1" className="text-sm min-w-[24rem]">
@@ -152,9 +153,9 @@ export default function MaildenAlPage() {
             </tbody>
           </table>
         </div>
-        {!!eski.length && <div className="rounded-lg bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 text-sm"><p>Bu imalat numarasıyla kayıtlı sac siparişi var: {eski.map((y) => `${y.mail_tarihi ? gunAy(y.mail_tarihi) : "-"}, ${kgYaz(Number(y.toplam_kg || 0))} kg`).join(" · ")}</p>{([["yerine", "Güncel liste, eskisinin yerine yaz"], ["ayri", "Ayrı sipariş, ikisi de kalsın"]] as const).map(([a, ad]) => <label key={a} className="mr-4 inline-flex gap-1.5 items-center"><input type="radio" name={"ayni" + k.id} checked={f.ayniKayit === a} onChange={() => s({ ayniKayit: a })} />{ad}</label>)}</div>}
+        {!!eski.length && <div className="rounded-lg bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 text-sm"><p>{f.genel ? "Bu işe" : "Bu imalat numarasıyla"} kayıtlı sac siparişi var: {eski.map((y) => `${y.mail_tarihi ? gunAy(y.mail_tarihi) : "-"}, ${kgYaz(Number(y.toplam_kg || 0))} kg`).join(" · ")}</p>{([["yerine", "Güncel liste, eskisinin yerine yaz"], ["ayri", "Ayrı sipariş, ikisi de kalsın"]] as const).map(([a, ad]) => <label key={a} className="mr-4 inline-flex gap-1.5 items-center"><input type="radio" name={"ayni" + k.id} checked={f.ayniKayit === a} onChange={() => s({ ayniKayit: a })} />{ad}</label>)}</div>}
         {o && <label className="flex gap-2 items-start text-sm"><input type="checkbox" className="mt-1" checked={f.projeSiparisi} onChange={(e) => s({ projeSiparisi: e.target.checked })} /><span>Proje siparişini de bu kilolarla aç ve araçları &quot;Beklemede&quot; olarak hazırla. Proje siparişi varsa yeniden açılmaz.</span></label>}
-        <button type="button" disabled={!!mesgul} onClick={() => void kaydet(k)} className="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{mesgul === k.id ? "Kaydediliyor..." : o ? "Kaydet ve Siparişe Bağla" : "Kaydet, Siparişi Beklesin"}</button>
+        <button type="button" disabled={!!mesgul} onClick={() => void kaydet(k)} className="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50">{mesgul === k.id ? "Kaydediliyor..." : f.genel ? "Genel Kullanıma Kaydet" : o ? "Kaydet ve Siparişe Bağla" : "Kaydet, Siparişi Beklesin"}</button>
       </>
     );
   }
@@ -165,7 +166,7 @@ export default function MaildenAlPage() {
       <section className="flex-1 min-w-0 p-4 space-y-4">
         <div>
           <h1 className="text-2xl font-bold">Mailden Al</h1>
-          <p className="text-slate-600 text-sm">Satışın iş emri mailinden sipariş açılır, kesime giden sac siparişi maili o siparişe bağlanır. Kayıtlı siparişin boş alanları doldurulur. Şüpheli bir şey varsa kaydetmeden önce size sorar.</p>
+          <p className="text-slate-600 text-sm">Satışın iş emri mailinden sipariş açılır, kesime giden sac siparişi maili o siparişe bağlanır. İş emri olmayan atölye siparişi Genel kullanım'a yazılır. Kayıtlı siparişin boş alanları doldurulur. Şüpheli bir şey varsa kaydetmeden önce size sorar.</p>
         </div>
         <div data-birak onDragOver={(e) => { e.preventDefault(); setUzerinde(true); }} onDragLeave={() => setUzerinde(false)} onDrop={(e) => { e.preventDefault(); setUzerinde(false); void al(e.dataTransfer.files); }} className={`rounded-2xl border-2 border-dashed p-6 text-center ${uzerinde ? "border-blue-600 bg-blue-50" : "border-slate-300 bg-white"}`}>
           <p className="font-semibold">{mesgul === "oku" ? "Mail okunuyor..." : "Maili Outlook'tan buraya sürükleyin"}</p>
@@ -179,7 +180,7 @@ export default function MaildenAlPage() {
           <article key={k.id} data-kart={k.tur || "yok"} className={`bg-white border rounded-2xl p-4 space-y-3 ${k.sonuc ? "border-emerald-300" : "border-slate-200"}`}>
             <div className="flex flex-wrap gap-2 items-start">
               <div className="mr-auto min-w-0">
-                <h2 className="font-bold">{k.tur === "siparis" ? `Müşteri siparişi: ${k.sf!.proje_adi || k.sf!.is_emri_no}` : k.tur === "sac" ? `Sac siparişi: ${k.cf!.proje_kodu || k.cf!.imalat_no}` : k.dosya}</h2>
+                <h2 className="font-bold">{k.tur === "siparis" ? `Müşteri siparişi: ${k.sf!.proje_adi || k.sf!.is_emri_no}` : k.tur === "sac" ? k.cf?.genel ? `Genel kullanım: ${k.cf.siparis}` : `Sac siparişi: ${k.cf?.proje_kodu || k.cf?.imalat_no || k.cf?.siparis || k.dosya}` : k.dosya}</h2>
                 {k.mail && <p className="text-xs text-slate-600 break-words">{k.mail.konu} · {k.mail.gonderen} · {k.mail.tarih ? gunAy(k.mail.tarih) : ""}</p>}
               </div>
               <button type="button" onClick={() => setKartlar((l) => l.filter((x) => x.id !== k.id))} className="border border-slate-300 rounded-md px-3 py-1 text-sm font-semibold">{k.sonuc ? "Kapat" : "Vazgeç"}</button>
