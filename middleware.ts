@@ -65,6 +65,7 @@ export const config = {
     "/production-planning/:path*",
     "/production-capacity/:path*",
     "/arac-adam-saat/:path*",
+    "/mailden-al/:path*",
     "/production-dashboard/:path*",
     "/mail-settings/:path*",
   ],

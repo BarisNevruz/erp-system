@@ -199,6 +199,12 @@ export const SOZLUK: [string, string][] = [
 export const YENILIKLER: [string, string, string[], string[]][] = [
   [
     "2026-12-31",
+    "Mailden sipariş ve sac siparişi alma",
+    ["Veri Girişi altındaki yeni Mailden Al sekmesi iş emri mailinden siparişi açar.", "Sac siparişi maili kilolarıyla ilgili siparişe bağlanır, imalat numaraları yazılır.", "Mail ile Excel listesi tutmuyorsa kaydetmeden önce uyarır."],
+    ["veri-girisi--mailden-al", "kayitlar--musteri-siparisleri", "kayitlar--sac-siparisleri"],
+  ],
+  [
+    "2026-12-31",
     "Listeler daha hızlı açılıyor",
     ["Program sunucusu veritabanının yanına alındı.", "Listeler birbirini beklemeden aynı anda yüklenir.", "Bölümler arasında geçişte sekmeler hemen görünür."],
     ["uretim--takip", "kayitlar--faaliyet-kayitlari", "dashboard"],

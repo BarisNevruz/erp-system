@@ -23,6 +23,7 @@ function saatEsle(t: string, r: any) {
   if (r.kisi_saati && !(r.worker_names || []).length && r.kisi_sayisi) db.production_assignments.push({ id: yeniId("production_assignments"), created_at: new Date().toISOString(), worker_id: null, ...ortak, actual_hours: r.kisi_saati * r.kisi_sayisi, kisi_sayisi: r.kisi_sayisi });
   if (r.kisi_saati) for (const ad of new Set<string>(r.worker_names || [])) db.production_assignments.push({ id: yeniId("production_assignments"), created_at: new Date().toISOString(), ...ortak, worker_id: db.production_workers.find((w) => (w.full_name || w.name) === ad)?.id ?? null, actual_hours: r.kisi_saati });
 }
+if (!db.mail_kayitlari) db.mail_kayitlari = [];
 if (!db.is_kollari) db.is_kollari = ["Kaynakçı","Boyacı","Montajcı","Konfor Montajcı","Elektrikçi","Frenci","Robot Kaynak Operatörü","Abkant Operatörü","Kumlamacı","Kaliteci","Depocu","Üretim Mühendisi","Fabrika Müdürü","Üretim Müdürü","Proje Mühendisi","İK","Satınalma","Ustabaşı","Tornacı","Testereci","Dış Hizmet Alım"].map((name, i) => ({ id: "is-" + i, name, active: true }));
 const kaydet = () => { mesaiHesapla(); try { localStorage.setItem(ANAHTAR, JSON.stringify(db)); } catch (e) { console.warn("Deneme verisi saklanamadı", e); } };
 export const sifirla = () => { try { localStorage.removeItem(ANAHTAR); } catch {} location.reload(); };

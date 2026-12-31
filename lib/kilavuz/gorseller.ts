@@ -21,6 +21,7 @@ export const GORSELLER: Record<string, string> = {
   "veri-girisi--excel-aktarimi": "/kilavuz/veri-girisi--excel-aktarimi.webp",
   "veri-girisi--firma-ziyareti": "/kilavuz/veri-girisi--firma-ziyareti.webp",
   "veri-girisi--gunluk-faaliyet": "/kilavuz/veri-girisi--gunluk-faaliyet.webp",
+  "veri-girisi--mailden-al": "/kilavuz/veri-girisi--mailden-al.webp",
   "veri-girisi--musteri-siparisi": "/kilavuz/veri-girisi--musteri-siparisi.webp",
   "veri-girisi--proje-siparisi": "/kilavuz/veri-girisi--proje-siparisi.webp",
   "veri-girisi--toplanti-karari": "/kilavuz/veri-girisi--toplanti-karari.webp",

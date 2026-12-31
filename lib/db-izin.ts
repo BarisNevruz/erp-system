@@ -28,7 +28,7 @@ export const TABLOLAR = new Set([
   "mail_contacts", "mail_groups", "mail_recipients", "meeting_decisions", "product_types",
   "production_area_entries", "production_assignments", "production_plan_tasks",
   "production_progress", "production_projects", "production_tracking", "production_workers",
-  "profil_kesim_hesaplar", "profiles", "project_orders", "sac_siparisleri", "ek_kesimler",
+  "profil_kesim_hesaplar", "profiles", "project_orders", "sac_siparisleri", "ek_kesimler", "mail_kayitlari",
   "whatsapp_contacts", "whatsapp_groups", "degisiklik_gecmisi",
   "resmi_tatiller", "tedarikciler", "is_kollari", "firma_ziyaretleri", "firma_ziyaret_dosyalari", "toplanti_kayitlari",
 ]);
@@ -50,6 +50,8 @@ export function okuyabilirMi(y: Yetkiler, tablo: string): boolean {
   if (tablo === "degisiklik_gecmisi") return y.has("kullanici_yonet");
   // Toplantı konuşmaları: yalnız karar girebilenler okur.
   if (tablo === "toplanti_kayitlari") return y.has("karar_yaz");
+  // Mail yazışmaları: yalnız sipariş girebilenler okur.
+  if (tablo === "mail_kayitlari") return y.has("veri_yaz");
   if (ILETISIM.has(tablo)) {
     if (y.has("kisi_gor")) return true;
     return tablo === "whatsapp_groups" && y.has("uretim_yaz");
