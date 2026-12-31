@@ -2,9 +2,11 @@
 
 import { signOut } from "next-auth/react";
 import { useEffect } from "react";
+import { oturumUnut } from "@/lib/oturum";
 
 export default function LogoutPage() {
   useEffect(() => {
+    oturumUnut();
     signOut({ callbackUrl: "/login" });
   }, []);
 

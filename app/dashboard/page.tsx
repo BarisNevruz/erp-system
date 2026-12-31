@@ -159,9 +159,12 @@ function DashboardContent() {
 
   useEffect(() => {
     loadProfile();
+  }, [session?.user?.email]);
+
+  useEffect(() => {
     loadDashboardData();
     void hepsiniGetir((a, b) => supabase.from("production_assignments").select("id, work_date, actual_hours, fazla_mesai").order("id", { ascending: true }).range(a, b)).then((r) => setSaatler(r.data));
-  }, [session?.user?.email]);
+  }, []);
 
   async function loadProfile() {
     if (!session?.user?.email) return;

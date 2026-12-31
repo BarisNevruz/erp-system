@@ -49,11 +49,17 @@ export default function ProductionTrackingPage() {
   }, []);
 
   async function loadData() {
+    // Sorgular birbirini beklemeden aynı anda gider.
+    const istek1 = Promise.resolve(supabase
+      .from("customer_orders")
+      .select("*"));
+    const istek2 = Promise.resolve(supabase
+      .from("production_tracking")
+      .select("*")
+      .order("uretim_no", { ascending: true }));
     setLoading(true);
 
-    const { data: orders, error: orderError } = await supabase
-      .from("customer_orders")
-      .select("*");
+    const { data: orders, error: orderError } = await istek1;
 
     if (orderError) {
       alert("Müşteri siparişleri alınamadı: " + orderError.message);
@@ -61,10 +67,7 @@ export default function ProductionTrackingPage() {
       return;
     }
 
-    const { data: productions, error: productionError } = await supabase
-      .from("production_tracking")
-      .select("*")
-      .order("uretim_no", { ascending: true });
+    const { data: productions, error: productionError } = await istek2;
 
     if (productionError) {
       alert("Üretim kayıtları alınamadı: " + productionError.message);

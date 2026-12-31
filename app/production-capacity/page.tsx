@@ -40,23 +40,36 @@ export default function ProductionCapacityPage() {
   }, []);
 
   async function veriGetir() {
-    setYukleniyor(true);
-    const hatalar: string[] = [];
-
-    // Planlanacak işler: tamamlanmamış üretim kayıtları (Üretim Takip).
-    const { data: u, error: e1 } = await hepsiniGetir((a, b) => supabase
+    // Sorgular birbirini beklemeden aynı anda gider.
+    const istek1 = Promise.resolve(hepsiniGetir((a, b) => supabase
       .from("production_tracking")
       .select("id, uretim_no, uretim_durumu, customer_order_id")
       .order("uretim_no", { ascending: false })
       .order("id", { ascending: true })
-      .range(a, b));
-    if (e1) hatalar.push("Üretim kayıtları: " + e1.message);
-
-    const { data: siparisler } = await hepsiniGetir((a, b) => supabase
+      .range(a, b)));
+    const istek2 = Promise.resolve(hepsiniGetir((a, b) => supabase
       .from("customer_orders")
       .select("id, musteri, proje_adi")
       .order("id", { ascending: true })
-      .range(a, b));
+      .range(a, b)));
+    const istek3 = Promise.resolve(supabase
+      .from("production_workers")
+      .select("*")
+      .eq("active", true));
+    const istek4 = Promise.resolve(hepsiniGetir((x, y) => supabase
+      .from("production_assignments")
+      .select("*, production_tracking(uretim_no), production_workers(full_name, name)")
+      .order("work_date", { ascending: false })
+      .order("id", { ascending: true })
+      .range(x, y)));
+    setYukleniyor(true);
+    const hatalar: string[] = [];
+
+    // Planlanacak işler: tamamlanmamış üretim kayıtları (Üretim Takip).
+    const { data: u, error: e1 } = await istek1;
+    if (e1) hatalar.push("Üretim kayıtları: " + e1.message);
+
+    const { data: siparisler } = await istek2;
     const sMap = new Map<string, any>(siparisler.map((x: any) => [x.id, x]));
     const adli = u.map((x: any) => {
       const sp = sMap.get(x.customer_order_id);
@@ -66,18 +79,10 @@ export default function ProductionCapacityPage() {
     setIsAdlari(new Map(adli.map((x: any) => [x.id, x.ad])));
     const liste = adli.filter((x: any) => uretimeAlindiMi(x.uretim_durumu) && x.uretim_durumu !== "Tamamlandı");
 
-    const { data: w, error: e2 } = await supabase
-      .from("production_workers")
-      .select("*")
-      .eq("active", true);
+    const { data: w, error: e2 } = await istek3;
     if (e2) hatalar.push("Personel: " + e2.message);
 
-    const { data: a, error: e3 } = await hepsiniGetir((x, y) => supabase
-      .from("production_assignments")
-      .select("*, production_tracking(uretim_no), production_workers(full_name, name)")
-      .order("work_date", { ascending: false })
-      .order("id", { ascending: true })
-      .range(x, y));
+    const { data: a, error: e3 } = await istek4;
     if (e3) hatalar.push("Planlar: " + e3.message);
 
     setProjects(liste);

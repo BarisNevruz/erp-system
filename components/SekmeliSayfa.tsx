@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { getSession } from "next-auth/react";
+import { ayniYetki, bellektekiOturum, oturumAl, sonOturum } from "@/lib/oturum";
 import Sidebar from "@/components/Sidebar";
 import { GomuluContext } from "@/components/GomuluContext";
 import YardimBaglantisi from "@/components/YardimBaglantisi";
@@ -27,7 +27,7 @@ type Props = { baslik: string; aciklama: string; sekmeler: Sekme[] };
 // sonra gizlenir; böylece sekme değiştirince yarım kalan girişler silinmez.
 export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
   const yol = usePathname();
-  const [yetkiler, setYetkiler] = useState<string[] | null>(null);
+  const [yetkiler, setYetkiler] = useState<string[] | null>(() => bellektekiOturum()?.yetkiler ?? null);
   const [secili, setSecili] = useState("");
   const [acilmis, setAcilmis] = useState<string[]>([]);
   // Sekme uzun süre gizli kaldıysa verisi eskimiştir: geri dönünce yeniden yüklenir.
@@ -37,9 +37,11 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
 
   useEffect(() => {
     let iptal = false;
-    getSession().then((s: any) => {
-      if (!iptal) setYetkiler(Array.isArray(s?.yetkiler) ? s.yetkiler : []);
-    });
+    const koy = (y: string[]) => { if (!iptal) setYetkiler((eski) => (ayniYetki(eski, y) ? eski : y)); };
+    // Son bilinen yetkilerle hemen açılır, sunucudan gelen değerle düzeltilir.
+    const bilinen = sonOturum();
+    if (bilinen) koy(bilinen.yetkiler);
+    oturumAl().then((s) => koy(s?.yetkiler ?? [])).catch(() => { if (!bilinen) koy([]); });
     return () => {
       iptal = true;
     };
@@ -82,6 +84,14 @@ export default function SekmeliSayfa({ baslik, aciklama, sekmeler }: Props) {
     oku();
     window.addEventListener("hashchange", oku);
     return () => window.removeEventListener("hashchange", oku);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yetkiler, sekmeler]);
+
+  // Diğer sekmelerin kodu boş zamanda indirilir; tıklanınca yalnız veri beklenir.
+  useEffect(() => {
+    if (!yetkiler) return;
+    const t = setTimeout(() => sekmeler.filter(sekmeIzinli).forEach((s) => void s.yukle().catch(() => {})), 1500);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [yetkiler, sekmeler]);
 

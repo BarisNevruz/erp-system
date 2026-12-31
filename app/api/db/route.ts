@@ -18,6 +18,21 @@ function hata(mesaj: string, status: number, kod: string) {
   );
 }
 
+const PARCA = 1000, EN_COK = 5000;
+/** Veritabanı bir sorguda en çok 1000 satır verir. Daha geniş aralık istenirse parçalar burada birleştirilir (istek başına en çok 5000 satır). */
+async function genisOku(eylem: string, cagrilar: Cagri[], sorgu: (aralik?: [number, number]) => any) {
+  const araliklar = cagrilar.filter((c) => c[0] === "range"), [bas, son] = (araliklar[0]?.[1] ?? []).map(Number);
+  if (eylem !== "select" || araliklar.length !== 1 || !(son - bas >= PARCA)) return sorgu();
+  const hepsi: any[] = [], bitis = Math.min(son, bas + EN_COK - 1);
+  for (let b = bas; b <= bitis; b += PARCA) {
+    const r = await sorgu([b, Math.min(b + PARCA - 1, bitis)]);
+    if (r.error || !Array.isArray(r.data)) return r;
+    hepsi.push(...r.data);
+    if (r.data.length < PARCA) break;
+  }
+  return { data: hepsi, error: null, count: null, status: 200 };
+}
+
 export async function POST(req: Request) {
   const session: any = await getServerSession(authOptions);
   const email = String(session?.user?.email ?? "").trim().toLowerCase();
@@ -49,16 +64,19 @@ export async function POST(req: Request) {
       /* geçmiş kaydı asıl işlemi engellemez */
     }
   }
-  let q: any = db.from(sonuc.tablo);
-  for (let i = 0; i < cagrilar.length; i++) {
-    const [ad, arg] = cagrilar[i];
-    q = q[ad](...arg);
-    // Yönetici olmayan kullanıcı profil tablosunda yalnız kendi satırını görür.
-    if (i === 0 && sonuc.kendiSatiri) q = q.eq("email", email);
-  }
+  const sorgu = (aralik?: [number, number]) => {
+    let q: any = db.from(sonuc.tablo);
+    for (let i = 0; i < cagrilar.length; i++) {
+      const [ad, arg] = cagrilar[i];
+      q = ad === "range" && aralik ? q.range(...aralik) : q[ad](...arg);
+      // Yönetici olmayan kullanıcı profil tablosunda yalnız kendi satırını görür.
+      if (i === 0 && sonuc.kendiSatiri) q = q.eq("email", email);
+    }
+    return q;
+  };
 
   try {
-    const r: any = await q;
+    const r: any = await genisOku(sonuc.eylem, cagrilar, sorgu);
     return NextResponse.json({
       data: r.data ?? null,
       error: r.error

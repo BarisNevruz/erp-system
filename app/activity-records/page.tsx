@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { tarihMetni } from "@/lib/takvim";
 import { exportXlsx } from "@/lib/export";
+import { hepsiniGetir } from "@/lib/hepsini-getir";
 import { useTatiller } from "@/components/TakvimSeridi";
 import { mesaiEki, mesaileriGetir } from "@/lib/mesai";
 import CalismaAlani from "@/components/CalismaAlani";
@@ -104,27 +105,10 @@ export default function ActivityRecordsPage() {
   }
 
   async function veriGetir() {
-    // Supabase tek seferde en fazla 1000 satır verir; sayfa sayfa çekerek hepsini al.
-    const hepsi: any[] = [];
-    for (let bas = 0; bas < 100000; bas += 1000) {
-      const { data, error } = await supabase
-        .from("daily_activities")
-        .select("*")
-        .order("activity_date", { ascending: false })
-        .order("item_no", { ascending: true })
-        .order("id", { ascending: true })
-        .range(bas, bas + 999);
-
-      if (error) {
-        alert("Veri çekme hatası: " + error.message);
-        return;
-      }
-      const parca = data || [];
-      hepsi.push(...parca);
-      if (parca.length < 1000) break;
-    }
-
-    const m = await mesaileriGetir("faaliyet_id");
+    const mesaiIstegi = mesaileriGetir("faaliyet_id");
+    const { data: hepsi, error } = await hepsiniGetir((a, b) => supabase.from("daily_activities").select("*").order("activity_date", { ascending: false }).order("item_no", { ascending: true }).order("id", { ascending: true }).range(a, b));
+    if (error) return alert("Veri çekme hatası: " + error.message);
+    const m = await mesaiIstegi;
     if (m.hata) alert("Fazla mesailer alınamadı: " + m.hata);
     setMesai(m.veri);
     setKayitlar(hepsi);

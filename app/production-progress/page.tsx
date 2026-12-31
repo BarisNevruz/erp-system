@@ -110,30 +110,34 @@ export default function ProductionProjectsPage() {
   }, []);
 
   async function loadData() {
-    const { data: orders, error: orderError } = await supabase
+    // Sorgular birbirini beklemeden aynı anda gider.
+    const istek1 = Promise.resolve(supabase
       .from("customer_orders")
-      .select("*");
+      .select("*"));
+    const istek2 = Promise.resolve(supabase
+      .from("production_tracking")
+      .select("*")
+      .order("uretim_no", { ascending: true }));
+    const istek3 = Promise.resolve(supabase
+      .from("production_workers")
+      .select("*")
+      .eq("active", true)
+      .order("full_name", { ascending: true }));
+    const { data: orders, error: orderError } = await istek1;
 
     if (orderError) {
       alert("Müşteri siparişleri alınamadı: " + orderError.message);
       return;
     }
 
-    const { data: productions, error: productionError } = await supabase
-      .from("production_tracking")
-      .select("*")
-      .order("uretim_no", { ascending: true });
+    const { data: productions, error: productionError } = await istek2;
 
     if (productionError) {
       alert("Üretim kayıtları alınamadı: " + productionError.message);
       return;
     }
 
-    const { data: workerData } = await supabase
-      .from("production_workers")
-      .select("*")
-      .eq("active", true)
-      .order("full_name", { ascending: true });
+    const { data: workerData } = await istek3;
 
     // Üretim girişleri yalnızca üretime alınmış kayıtlarla yapılır
     const combined =

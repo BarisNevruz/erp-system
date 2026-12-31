@@ -1,5 +1,7 @@
 // İşi kim, hangi araçta, hangi aşamada, kaç saat yaptı: bütün giriş ekranlarının ortak kuralları.
 // Saatler veritabanında kendiliğinden production_assignments tablosuna işlenir; adam-saat yalnız oradan toplanır.
+import { hepsiniGetir } from "@/lib/hepsini-getir";
+export { hepsiniGetir };
 import { supabase } from "@/lib/supabase";
 import { ASAMALAR } from "@/lib/asama";
 import { kisiDegeriniAyir } from "@/lib/kisi";
@@ -15,17 +17,6 @@ export const kisiSayisi = (c: Calisma) => kisiDegeriniAyir(c.kisiler).length || 
 export const adamSaat = (c: Calisma) => kisiSayisi(c) * saatOku(c.saat);
 export const calismaDolu = (c: Calisma) => !!(c.is_kolu || c.kisiler || c.sayi.trim() || c.saat.trim());
 
-/** Supabase bir seferde en çok 1000 satır verir; hepsi sayfa sayfa okunur. */
-export async function hepsiniGetir(sorgu: (bas: number, son: number) => PromiseLike<{ data: any; error: { message: string } | null }>): Promise<{ data: any[]; error: { message: string } | null }> {
-  const hepsi: any[] = [];
-  for (let bas = 0; bas < 200000; bas += 1000) {
-    const { data, error } = await sorgu(bas, bas + 999);
-    if (error) return { data: hepsi, error };
-    hepsi.push(...(data || []));
-    if ((data || []).length < 1000) break;
-  }
-  return { data: hepsi, error: null };
-}
 
 /** Üretime alınmış araçlar, "26408 · müşteri · proje" adıyla. */
 export async function isleriGetir(): Promise<{ veri: IsSecenek[]; hata?: string }> {

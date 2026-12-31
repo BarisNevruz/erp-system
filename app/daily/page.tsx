@@ -27,9 +27,10 @@ export default function DailyPage() {
 
   const gunuGetir = useCallback(async () => {
     if (!tarih) return setKayitli([]);
+    const mesaiIstegi = mesaileriGetir("faaliyet_id");
     const { data, error } = await supabase.from("daily_activities").select("*").eq("activity_date", tarih).order("item_no", { ascending: true });
     if (error) setHata("Günün kayıtları okunamadı: " + error.message); else setKayitli(data || []);
-    const m = await mesaileriGetir("faaliyet_id");
+    const m = await mesaiIstegi;
     if (m.hata) setHata("Fazla mesailer okunamadı: " + m.hata); else setMesai(m.veri);
   }, [tarih]);
   useEffect(() => { void gunuGetir(); }, [gunuGetir]);

@@ -2,7 +2,7 @@
 // Tarayıcı tarafı yetki bilgisi. Asıl koruma sunucudadır (/api/db ve API uçları); burası düğmeleri gizler ve indirmeleri durdurur.
 // Yetki bilgisi gelene kadar hiçbir yetki yok sayılır (en kısıtlı durum).
 import { useEffect, useState } from "react";
-import { getSession } from "next-auth/react";
+import { oturumAl } from "@/lib/oturum";
 
 let yetkiler: Set<string> | null = null;
 let sonYukleme = 0;
@@ -13,9 +13,9 @@ const YENILEME_MS = 30_000;
 export function yetkileriYukle(zorla = false): Promise<void> {
   if (!zorla && yetkiler && Date.now() - sonYukleme < YENILEME_MS) return Promise.resolve();
   if (bekleyen) return bekleyen;
-  bekleyen = getSession()
-    .then((s: any) => {
-      const yeni = new Set<string>(Array.isArray(s?.yetkiler) ? s.yetkiler : []);
+  bekleyen = oturumAl(zorla)
+    .then((s) => {
+      const yeni = new Set<string>(s?.yetkiler ?? []);
       const degisti = !yetkiler || yeni.size !== yetkiler.size || [...yeni].some((k) => !yetkiler!.has(k));
       yetkiler = yeni;
       sonYukleme = Date.now();

@@ -199,6 +199,12 @@ export const SOZLUK: [string, string][] = [
 export const YENILIKLER: [string, string, string[], string[]][] = [
   [
     "2026-12-31",
+    "Listeler daha hızlı açılıyor",
+    ["Program sunucusu veritabanının yanına alındı.", "Listeler birbirini beklemeden aynı anda yüklenir.", "Bölümler arasında geçişte sekmeler hemen görünür."],
+    ["uretim--takip", "kayitlar--faaliyet-kayitlari", "dashboard"],
+  ],
+  [
+    "2026-12-31",
     "Araç, proje ve ürün tipi başına adam-saat",
     ["Üretim altındaki yeni Araç Adam-Saat sekmesi her aracın toplam saatini gösterir.", "Satıra basınca yalnız saat girilmiş işlemler açılır: aşama, iş bölümü, yapanlar ve fazla mesai.", "Proje ve ürün tipinde araç başına ortalama da yazar."],
     ["uretim--arac-adam-saat"],

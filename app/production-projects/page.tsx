@@ -90,12 +90,22 @@ export default function ProductionProjectsPage() {
   }, []);
 
   async function loadData() {
-    setLoading(true);
-
-    const { data: productions, error: productionError } = await supabase
+    // Sorgular birbirini beklemeden aynı anda gider.
+    const istek1 = Promise.resolve(supabase
       .from("production_tracking")
       .select("*")
-      .order("uretim_no", { ascending: true });
+      .order("uretim_no", { ascending: true }));
+    const istek2 = Promise.resolve(supabase
+      .from("customer_orders")
+      .select("*"));
+    const istek3 = Promise.resolve(supabase
+      .from("production_workers")
+      .select("*")
+      .eq("active", true)
+      .order("full_name", { ascending: true }));
+    setLoading(true);
+
+    const { data: productions, error: productionError } = await istek1;
 
     if (productionError) {
       alert("Üretim kayıtları alınamadı: " + productionError.message);
@@ -103,15 +113,9 @@ export default function ProductionProjectsPage() {
       return;
     }
 
-    const { data: orders } = await supabase
-      .from("customer_orders")
-      .select("*");
+    const { data: orders } = await istek2;
 
-    const { data: workerData } = await supabase
-      .from("production_workers")
-      .select("*")
-      .eq("active", true)
-      .order("full_name", { ascending: true });
+    const { data: workerData } = await istek3;
 
     const combined =
       (productions || []).filter((p: Production) => uretimeAlindiMi(p.uretim_durumu)).map((p: Production) => {

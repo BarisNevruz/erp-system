@@ -57,20 +57,29 @@ export default function ProductionDashboardPage() {
   }, []);
 
   async function loadData() {
-    setLoading(true);
-
-    const { data: workerData } = await supabase
+    // Sorgular birbirini beklemeden aynı anda gider.
+    const istek1 = Promise.resolve(supabase
       .from("production_workers")
-      .select("*");
-
-    const { data: orders } = await supabase
+      .select("*"));
+    const istek2 = Promise.resolve(supabase
       .from("customer_orders")
-      .select("*");
-
-    const { data: productionData, error: productionError } = await supabase
+      .select("*"));
+    const istek3 = Promise.resolve(supabase
       .from("production_tracking")
       .select("*")
-      .order("uretim_no", { ascending: true });
+      .order("uretim_no", { ascending: true }));
+    const istek4 = Promise.resolve(supabase
+      .from("production_area_entries")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(20));
+    setLoading(true);
+
+    const { data: workerData } = await istek1;
+
+    const { data: orders } = await istek2;
+
+    const { data: productionData, error: productionError } = await istek3;
 
     if (productionError) {
       alert("Üretim takip verileri alınamadı: " + productionError.message);
@@ -78,11 +87,7 @@ export default function ProductionDashboardPage() {
       return;
     }
 
-    const { data: entryData } = await supabase
-      .from("production_area_entries")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(20);
+    const { data: entryData } = await istek4;
 
     const combined =
       (productionData || []).map((p: Production) => {

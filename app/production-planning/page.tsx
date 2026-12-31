@@ -130,31 +130,37 @@ export default function ProductionPlanningPage() {
   }
 
   async function loadData() {
-    const { data: productionData, error: productionError } = await supabase
+    // Sorgular birbirini beklemeden aynı anda gider.
+    const istek1 = Promise.resolve(supabase
       .from("production_tracking")
       .select("*")
-      .order("uretim_no", { ascending: true });
+      .order("uretim_no", { ascending: true }));
+    const istek2 = Promise.resolve(supabase.from("customer_orders").select("*"));
+    const istek3 = Promise.resolve(supabase
+      .from("production_workers")
+      .select("id,name,full_name,department,active")
+      .order("full_name", { ascending: true }));
+    const istek4 = Promise.resolve(supabase
+      .from("production_area_entries")
+      .select("*")
+      .order("created_at", { ascending: false }));
+    const istek5 = Promise.resolve(mesaileriGetir("alan_kaydi_id"));
+    const { data: productionData, error: productionError } = await istek1;
 
     if (productionError) {
       alert("Üretim kayıtları alınamadı: " + productionError.message);
       return;
     }
 
-    const { data: orders } = await supabase.from("customer_orders").select("*");
+    const { data: orders } = await istek2;
 
-    const { data: workerData, error: workerError } = await supabase
-      .from("production_workers")
-      .select("id,name,full_name,department,active")
-      .order("full_name", { ascending: true });
+    const { data: workerData, error: workerError } = await istek3;
 
     if (workerError) {
       alert("Personeller alınamadı: " + workerError.message);
     }
 
-    const { data: entryData } = await supabase
-      .from("production_area_entries")
-      .select("*")
-      .order("created_at", { ascending: false });
+    const { data: entryData } = await istek4;
 
     const combined =
       (productionData || []).filter((p: Production) => uretimeAlindiMi(p.uretim_durumu)).map((p: Production) => {
@@ -169,7 +175,7 @@ export default function ProductionPlanningPage() {
     setProductions(combined);
     setWorkers(workerData || []);
     setEntries(entryData || []);
-    const m = await mesaileriGetir("alan_kaydi_id");
+    const m = await istek5;
     if (m.hata) alert("Fazla mesailer alınamadı: " + m.hata);
     setMesai(m.veri);
   }

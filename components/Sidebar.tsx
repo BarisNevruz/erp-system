@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext, useEffect, useState } from "react";
-import { getSession, signIn } from "next-auth/react";
+import { signIn } from "next-auth/react";
+import { bellektekiOturum, oturumAl, sonOturum, type OturumOzeti } from "@/lib/oturum";
 import { rolDuzelt, type Rol } from "@/lib/roller";
 import { GomuluContext } from "@/components/GomuluContext";
 import { usePathname } from "next/navigation";
@@ -66,12 +67,12 @@ export default function Sidebar({
 
   // Ad ve rol, giriş yapan kişinin oturumundan gelir (sayfalardan elle verilen değer kullanılmaz).
   // Oturum gelene kadar en kısıtlı menü gösterilir.
-  const [oturum, setOturum] = useState<{ ad: string; rol: string; ms: boolean; yetkiler: string[] } | null>(null);
+  const [oturum, setOturum] = useState<OturumOzeti | null>(() => bellektekiOturum());
   useEffect(() => {
     let iptal = false;
-    getSession().then((s: any) => {
-      if (!iptal && s) setOturum({ ad: s.adSoyad || s.user?.name || "", rol: s.rol || "Görüntüleyici", ms: !!s.microsoftBagli, yetkiler: Array.isArray(s.yetkiler) ? s.yetkiler : [] });
-    });
+    const bilinen = sonOturum();
+    if (bilinen) setOturum(bilinen);
+    oturumAl().then((s) => { if (!iptal && s) setOturum(s); }).catch(() => {});
     return () => {
       iptal = true;
     };

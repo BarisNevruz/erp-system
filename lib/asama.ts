@@ -1,4 +1,5 @@
 // Üretim aşamaları: diyagram, ilerleme hesabı ve rapor için ortak mantık.
+import { hepsiniGetir } from "@/lib/hepsini-getir";
 import { supabase } from "@/lib/supabase";
 
 export const ASAMALAR = [
@@ -60,19 +61,8 @@ export async function asamalariGetir(productionId: string): Promise<{ veri: Asam
 
 /** Tüm üretimlerin aşama kayıtları (rapor için), 1000'erli sayfalarla. */
 export async function tumAsamalariGetir(): Promise<{ veri: AsamaKayit[]; hata?: string }> {
-  const hepsi: AsamaKayit[] = [];
-  for (let bas = 0; bas < 50000; bas += 1000) {
-    const { data, error } = await supabase
-      .from("production_plan_tasks")
-      .select("*")
-      .order("created_at", { ascending: true })
-      .range(bas, bas + 999);
-    if (error) return { veri: hepsi, hata: error.message };
-    const parca = (data || []) as AsamaKayit[];
-    hepsi.push(...parca);
-    if (parca.length < 1000) break;
-  }
-  return { veri: hepsi };
+  const { data, error } = await hepsiniGetir((a, b) => supabase.from("production_plan_tasks").select("*").order("created_at", { ascending: true }).order("id", { ascending: true }).range(a, b));
+  return { veri: data as AsamaKayit[], hata: error?.message };
 }
 
 /**

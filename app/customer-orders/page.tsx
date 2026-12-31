@@ -135,6 +135,7 @@ export default function CustomerOrdersPage() {
   async function loadOrders() {
     setLoading(true);
 
+    const birimIstegi = Promise.resolve(supabase.from("production_tracking").select("customer_order_id, uretim_durumu"));
     const { data, error } = await supabase
       .from("customer_orders")
       .select("*")
@@ -148,7 +149,7 @@ export default function CustomerOrdersPage() {
     }
 
     setOrders(data || []);
-    const { data: birimler } = await supabase.from("production_tracking").select("customer_order_id, uretim_durumu");
+    const { data: birimler } = await birimIstegi;
     const sayi: Record<string, { bekleyen: number; alinan: number }> = {};
     (birimler || []).forEach((b: any) => {
       const k = String(b.customer_order_id || "");
