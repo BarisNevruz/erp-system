@@ -351,6 +351,7 @@ export const SAYFALAR: KilavuzSayfa[] = [
     etki: [
       ["kayitlar--faaliyet-kayitlari", "Maddeler o günün altına eklenir"],
       ["uretim--kapasite", "Kişi ve saatler adam-saat özetine işlenir"],
+      ["uretim--arac-adam-saat", "Aracın toplam adam-saatine eklenir"],
     ],
     dikkat: [
       "İş bölümü, kişi ve saat birlikte girilir. Biri eksikse program kaydetmez ve hangi satır olduğunu yazar.",
@@ -390,6 +391,7 @@ export const SAYFALAR: KilavuzSayfa[] = [
     etki: [
       ["kayitlar--faaliyet-kayitlari", "Yapılan iş o günün maddelerine eklenir"],
       ["uretim--kapasite", "Kişi ve saatler adam-saat özetine işlenir"],
+      ["uretim--arac-adam-saat", "Aracın toplam adam-saatine eklenir"],
       ["uretim--takip", "Durum, yüzde, sorumlu ve not değişir"],
       ["uretim--dashboard", "Üretim sayıları ve ilerleme değişir"],
       ["kayitlar--siparis-akisi", "Biten araç sayısı ve yüzde değişir"],
@@ -749,6 +751,7 @@ export const SAYFALAR: KilavuzSayfa[] = [
     okur: ["production_tracking", "production_workers", "resmi_tatiller", "production_assignments", "is_kollari"],
     etki: [
       ["uretim--kapasite", "Kişi ve saatler adam-saat özetine işlenir"],
+      ["uretim--arac-adam-saat", "Aracın toplam adam-saatine eklenir"],
       ["uretim--takip", "Aşama şeması hiç kullanılmamış araçta yüzde ve son aşama değişir"],
       ["uretim--dashboard", "Son girişler listesine eklenir"],
     ],
@@ -757,6 +760,32 @@ export const SAYFALAR: KilavuzSayfa[] = [
       "Yüzde 0 girilirse aracın durumu ve yüzdesi değişmez.",
       "Kişi başı saat yazılmazsa giriş kaydedilir ama adam-saate ve fazla mesaiye girmez.",
       "Fazla mesai kendiliğinden ayrılır: kişi başı günde 9 saatten sonrası, cumartesi, pazar ve resmi tatilde saatin tamamı.",
+    ],
+  },
+  {
+    id: "uretim--arac-adam-saat",
+    bolum: "Üretim",
+    ad: "Araç Adam-Saat",
+    simge: "⏱️",
+    yol: "/uretim#arac-adam-saat",
+    ozet: "Bir araca, projeye veya ürün tipine toplam kaç adam-saat harcandığı. Başından beri girilen bütün saatler toplanır.",
+    isaret: [
+      ["button[aria-pressed]:has-text('Proje')", "Araç, Proje veya Ürün tipi bazında toplayın."],
+      ["[aria-label='Araç adam-saat listesinde ara']", "Üretim no, müşteri, proje veya ürün yazıp arayın."],
+      ["button[title='Dökümü aç'] >> nth=0", "Numaraya basınca o aracın dökümü açılır."],
+      ["button:has-text('Excel indir') >> nth=0", "Aşamaları ve iş bölümlerini yan yana gösteren sayfalarla iner."],
+    ],
+    adim: [
+      "Araç, Proje veya Ürün tipi düğmesine basın.",
+      "Satıra basın. Yalnız saat girilmiş işlemler açılır: aşama, iş bölümü, yapanlar, normal saat ve fazla mesai.",
+      "Teklif hazırlarken Ürün tipi'ne basıp \"Biten araç ortalaması\" sütununa bakın.",
+      "Tek dökümü almak için Dökümü Excel indir veya Dökümü PDF indir, bütün liste için üstteki düğmeleri kullanın.",
+    ],
+    okur: ["production_assignments", "production_tracking", "customer_orders", "production_workers"],
+    dikkat: [
+      "Saat girilmemiş araç ve işlem burada görünmez.",
+      "Ortalama yalnız saat girilmiş araçlardan alınır. Saatleri baştan girilmemiş araç ortalamayı düşürür.",
+      "Burada düzeltme yapılmaz. Yanlış saat, girildiği yerden düzeltilir.",
     ],
   },
   {
@@ -1148,6 +1177,7 @@ export const GOSTERGELER: [string, string, string, string][] = [
   ["Proje Siparişleri", "Proje süresi", "Bitiş − başlama + 1 gün. İlk ve son gün sayılır, hafta sonları dahildir", "kayitlar--proje-siparisleri"],
   ["Sac Siparişleri", "Malzeme kg", "Sac maili Excel'i; mail yoksa proje siparişi", "veri-girisi--excel-aktarimi"],
   ["Ana Sayfa", "Adam-saat ve Fazla Mesai", "Seçili dönemde çalışılan saatler ve bunun fazla mesai kısmı", "uretim--kapasite"],
+  ["Araç Adam-Saat", "Araç başına ortalama", "Toplam adam-saat ÷ saat girilmiş araç sayısı", "uretim--arac-adam-saat"],
   ["Kapasite Planlama", "Fazla mesai", "Kişi başı günde 9 saati aşan süre; cumartesi, pazar ve resmi tatilde saatin tamamı; yarım gün tatilde 4,5 saatten sonrası", "uretim--kapasite"],
   ["Kapasite Planlama", "Tatil adam-saat", "Cumartesi, pazar ve resmi tatile girilen Gerçekleşen Saat toplamı", "uretim--kapasite"],
 ];

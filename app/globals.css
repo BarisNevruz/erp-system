@@ -292,6 +292,7 @@ html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]), se
 html[data-theme="dark"] .td { background: #1e293b; color: #e2e8f0; }
 html[data-theme="dark"] :is(.text-red-600, .text-red-700, .text-red-800) { color: #f87171; }
 html[data-theme="dark"] :is(.text-amber-600, .text-amber-700, .text-yellow-700, .text-orange-600, .text-orange-700) { color: #fbbf24; }
+html[data-theme="dark"] .text-orange-800:not([class*="bg-"]) { color: #fbbf24; }
 html[data-theme="dark"] :is(.text-green-600, .text-green-700, .text-green-800, .text-emerald-600, .text-emerald-700) { color: #4ade80; }
 html[data-theme="dark"] :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-indigo-700) { color: #93c5fd; }
 html[data-theme="dark"] :is(.bg-blue-50, .bg-green-50, .bg-red-50, .bg-yellow-50, .bg-amber-50, .bg-emerald-50, .bg-indigo-50, .bg-orange-50, .bg-cyan-50, .bg-rose-50) { background-color: #1e293b; }

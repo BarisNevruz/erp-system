@@ -199,6 +199,12 @@ export const SOZLUK: [string, string][] = [
 export const YENILIKLER: [string, string, string[], string[]][] = [
   [
     "2026-12-31",
+    "Araç, proje ve ürün tipi başına adam-saat",
+    ["Üretim altındaki yeni Araç Adam-Saat sekmesi her aracın toplam saatini gösterir.", "Satıra basınca yalnız saat girilmiş işlemler açılır: aşama, iş bölümü, yapanlar ve fazla mesai.", "Proje ve ürün tipinde araç başına ortalama da yazar."],
+    ["uretim--arac-adam-saat"],
+  ],
+  [
+    "2026-12-31",
     "Fazla mesai kendiliğinden ayrılıyor",
     ["Kişi başı günde 9 saatten sonrası fazla mesai yazılır. Kişinin o günkü bütün işleri birlikte toplanır.", "Cumartesi, pazar ve resmi tatilde çalışılan saatin tamamı fazla mesaidir. Yarım gün tatilde sınır 4,5 saattir.", "Kapasite Planlama'daki özette Normal saat ve Fazla mesai ayrı sütundur, Excel'inde kişi bazında \"Fazla mesai\" sayfası vardır.", "Günlük Faaliyet, Faaliyet Kayıtları, Üretim Planlama, Üretim İlerlemesi, Üretim Takip, Üretim Projeleri ve Ana Sayfa raporlarında da yazar.", "Önceden girilen saatler de aynı kuralla hesaplandı."],
     ["uretim--kapasite", "veri-girisi--gunluk-faaliyet", "veri-girisi--uretim-ilerlemesi", "uretim--planlama", "kayitlar--faaliyet-kayitlari", "settings--tatiller", "dashboard"],

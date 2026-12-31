@@ -12,6 +12,7 @@ export const GORSELLER: Record<string, string> = {
   "settings--mail-ayarlari": "/kilavuz/settings--mail-ayarlari.webp",
   "settings--personeller": "/kilavuz/settings--personeller.webp",
   "settings--tatiller": "/kilavuz/settings--tatiller.webp",
+  "uretim--arac-adam-saat": "/kilavuz/uretim--arac-adam-saat.webp",
   "uretim--dashboard": "/kilavuz/uretim--dashboard.webp",
   "uretim--kapasite": "/kilavuz/uretim--kapasite.webp",
   "uretim--planlama": "/kilavuz/uretim--planlama.webp",
